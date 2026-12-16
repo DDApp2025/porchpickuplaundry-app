@@ -1,0 +1,135 @@
+import { createClient } from "@supabase/supabase-js";
+import { expect, test } from "@playwright/test";
+import { service, signInAsRunner, uniqueEmail } from "./helpers";
+
+test("Session 3: Runner accepts an order, works it to delivered, and sees 89 percent in earnings", async ({ page }) => {
+  const db = service();
+  const runnerEmail = uniqueEmail("s3-runner");
+  const { data: runner, error: runnerError } = await db
+    .from("runners")
+    .insert({
+      name: "Riley Runner",
+      email: runnerEmail,
+      phone: "7025550111",
+      status: "approved",
+      approved_at: new Date().toISOString(),
+      service_zips: ["89101"],
+      payout_method: "zelle",
+      payout_handle: runnerEmail,
+    })
+    .select("id")
+    .single();
+  expect(runnerError).toBeNull();
+
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  const { data: order, error: orderError } = await db
+    .from("orders")
+    .insert({
+      name: "Casey Customer",
+      phone: "7025550122",
+      email: uniqueEmail("s3-customer"),
+      street: "200 Fremont St",
+      city: "Las Vegas",
+      state: "NV",
+      zip: "89101",
+      pickup_date: tomorrow,
+      window: "am",
+      estimated_bags: 2,
+      status: "pending",
+      per_bag_cents: 3500,
+      total_cents: 7000,
+      platform_fee_cents: 770,
+      runner_payout_cents: 6230,
+      source: "e2e",
+    })
+    .select("id")
+    .single();
+  expect(orderError).toBeNull();
+  const orderId = order!.id;
+
+  await signInAsRunner(page, runnerEmail);
+
+  // Available orders: shows area and pay, not the customer's name or street.
+  const card = page.getByTestId(`available-order-${orderId}`);
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("$62.30");
+  await expect(card).not.toContainText("Casey");
+  await expect(card).not.toContainText("Fremont");
+
+  await card.getByRole("button", { name: "Accept" }).click();
+  await expect(page).toHaveURL(new RegExp(`/runner/order/${orderId}`));
+  await expect(page.getByTestId("order-status")).toContainText("Accepted");
+  await expect(page.getByText("200 Fremont St")).toBeVisible();
+
+  await page.goto("/runner");
+  await expect(page.getByTestId(`available-order-${orderId}`)).toHaveCount(0);
+  await page.goto("/runner/my-orders");
+  await expect(page.getByTestId(`my-order-${orderId}`)).toBeVisible();
+
+  await page.getByTestId(`my-order-${orderId}`).click();
+  await page.getByLabel("How many bags did you pick up?").fill("3");
+  await page.getByRole("button", { name: "Mark picked up" }).click();
+  await expect(page.getByTestId("order-status")).toContainText("Picked up");
+  await expect(page.getByTestId("order-earns")).toHaveText("$93.45");
+
+  await page.getByRole("button", { name: "Start washing" }).click();
+  await expect(page.getByTestId("order-status")).toContainText("Washing");
+  await page.getByRole("button", { name: "Out for delivery" }).click();
+  await expect(page.getByTestId("order-status")).toContainText("Out for delivery");
+  await page.getByRole("button", { name: "Mark delivered" }).click();
+  await expect(page.getByTestId("order-status")).toContainText("Delivered");
+
+  // 3 bags x $35 = $105.00; Runner share 89 percent = $93.45.
+  await page.goto("/runner/earnings");
+  await expect(page.getByTestId("earnings-this-week")).toHaveText("$93.45");
+  await expect(page.getByTestId("earnings-lifetime")).toHaveText("$93.45");
+
+  const { data: finalOrder } = await db.from("orders").select("status, total_cents, runner_payout_cents, runner_id").eq("id", orderId).single();
+  expect(finalOrder).toMatchObject({ status: "delivered", total_cents: 10500, runner_payout_cents: 9345, runner_id: runner!.id });
+  const { data: invoice } = await db.from("invoices").select("amount_cents, status").eq("order_id", orderId).single();
+  expect(invoice).toMatchObject({ amount_cents: 10500, status: "unpaid" });
+});
+
+async function runnerSession(email: string) {
+  const db = service();
+  await db.from("runners").insert({
+    name: "Race Runner", email, phone: "7025550144", status: "approved",
+    approved_at: new Date().toISOString(), service_zips: ["89101"],
+  });
+  await db.auth.admin.createUser({ email, email_confirm: true });
+  const { data } = await db.auth.admin.generateLink({ type: "magiclink", email });
+  const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false },
+  });
+  const { error } = await client.auth.verifyOtp({ type: "magiclink", token_hash: data.properties!.hashed_token });
+  expect(error).toBeNull();
+  return client;
+}
+
+test("Session 3: claim_order lets only the first of two Runners accept", async () => {
+  const db = service();
+  const { data: o } = await db
+    .from("orders")
+    .insert({
+      name: "Race Test", phone: "7025550133", street: "1 Test", city: "Las Vegas", zip: "89101",
+      pickup_date: new Date().toISOString().slice(0, 10), window: "pm", estimated_bags: 2, status: "pending", source: "e2e",
+    })
+    .select("id")
+    .single();
+  const a = await runnerSession(uniqueEmail("s3-race-a"));
+  const b = await runnerSession(uniqueEmail("s3-race-b"));
+
+  const [ra, rb] = await Promise.all([
+    a.rpc("claim_order", { p_order_id: o!.id }),
+    b.rpc("claim_order", { p_order_id: o!.id }),
+  ]);
+  expect(ra.error).toBeNull();
+  expect(rb.error).toBeNull();
+  const wins = [ra.data, rb.data].filter((d) => Array.isArray(d) && d.length === 1);
+  expect(wins).toHaveLength(1);
+
+  const { data: final } = await db.from("orders").select("status, runner_id").eq("id", o!.id).single();
+  expect(final?.status).toBe("accepted");
+  const { count } = await db.from("order_events").select("id", { count: "exact", head: true }).eq("order_id", o!.id).eq("to_status", "accepted");
+  expect(count).toBe(1);
+});

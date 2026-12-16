@@ -104,3 +104,15 @@ export async function submitRunnerApplication(page: Page, r: { name: string; ema
   await page.getByRole("button", { name: "Submit application" }).click();
   await expect(page).toHaveURL(/\/apply\/thanks$/);
 }
+
+/** Signs in as a Runner through the real email-link flow (the Runner must be approved or suspended). */
+export async function signInAsRunner(page: Page, email: string) {
+  const since = new Date(Date.now() - 1000);
+  await page.goto("/runner/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByTestId("link-sent")).toBeVisible();
+  const mail = await latestEmail(email, { template: "sign-in-link", since });
+  await openSignInLink(page, extractLink(mail.body_text));
+  await expect(page).toHaveURL(/\/runner$/);
+}

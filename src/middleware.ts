@@ -31,6 +31,8 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
+  // Match whole path segments, so /runner-agreement is not treated as part of /runner.
+  const inArea = (area: string) => path === area || path.startsWith(`${area}/`);
 
   const redirect = (to: string) => {
     const target = request.nextUrl.clone();
@@ -41,13 +43,13 @@ export async function middleware(request: NextRequest) {
     return res;
   };
 
-  if (path.startsWith("/admin") && path !== "/admin/login") {
+  if (inArea("/admin") && path !== "/admin/login") {
     if (!user) return redirect("/admin/login");
     const { data: isAdmin } = await supabase.rpc("is_admin");
     if (!isAdmin) return redirect("/");
   }
 
-  if (path.startsWith("/runner") && path !== "/runner/login") {
+  if (inArea("/runner") && path !== "/runner/login") {
     if (!user) return redirect("/runner/login");
   }
 
