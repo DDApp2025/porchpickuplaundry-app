@@ -1,0 +1,132 @@
+/**
+ * Demo data for local development: 3 approved Runners, 5 orders in different statuses, and an admin user.
+ *
+ *   npm run seed                  (uses .env.local)
+ *   npm run seed -- --allow-remote (required to run against anything that is not localhost)
+ *
+ * Safe to run more than once: demo Runners are matched by email and demo orders (source = 'seed')
+ * are replaced each run.
+ */
+import { config } from "dotenv";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "../src/lib/supabase/database.types";
+
+config({ path: ".env.local" });
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!url || !key) {
+  console.error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local first.");
+  process.exit(1);
+}
+const isLocal = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?/.test(url);
+if (!isLocal && !process.argv.includes("--allow-remote")) {
+  console.error(`Refusing to seed ${url}. This is not a local database. Pass --allow-remote if you really mean it.`);
+  process.exit(1);
+}
+
+const db = createClient<Database>(url, key, { auth: { persistSession: false } });
+
+const PER_BAG = 3500;
+const FEE_PCT = 11;
+
+function price(bags: number) {
+  const delivery = bags < 2 ? 1000 : 0;
+  const total = bags * PER_BAG + delivery;
+  const fee = Math.round((total * FEE_PCT) / 100);
+  return { delivery_fee_cents: delivery, total_cents: total, platform_fee_cents: fee, runner_payout_cents: total - fee };
+}
+
+function dayOffset(days: number) {
+  const d = new Date(Date.now() + days * 86_400_000);
+  return d.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+}
+
+function hoursAgo(h: number) {
+  return new Date(Date.now() - h * 3_600_000).toISOString();
+}
+
+const RUNNERS = [
+  { name: "Alex Rivera", email: "demo-runner-1@example.com", zips: ["89101", "89102", "89104", "89106", "89107"], payout_method: "zelle" as const },
+  { name: "Bri Chen", email: "demo-runner-2@example.com", zips: ["89012", "89014", "89052", "89074"], payout_method: "venmo" as const },
+  { name: "Chris Okafor", email: "demo-runner-3@example.com", zips: ["89134", "89135", "89138", "89144", "89145"], payout_method: "zelle" as const },
+];
+
+async function upsertRunner(r: (typeof RUNNERS)[number]) {
+  const row = {
+    name: r.name,
+    email: r.email,
+    phone: "7025550100",
+    home_address: { street: "1 Demo Way", city: "Las Vegas", state: "NV", zip: r.zips[0] },
+    service_zips: r.zips,
+    vehicle: { make: "Toyota", model: "Corolla", year: 2020, plate: "DEMO1" },
+    drivers_license: { number: "DEMO123", state: "NV", expires_on: dayOffset(700) },
+    insurance: { carrier: "Demo Mutual", policy_number: "DM-1", expires_on: dayOffset(300) },
+    washer: { brand: "Maytag", type: "front_load" },
+    dryer: { brand: "Maytag", type: "electric" },
+    reference: { name: "Demo Reference", phone: "7025550199", relationship: "Former manager" },
+    status: "approved" as const,
+    approved_at: new Date().toISOString(),
+    payout_method: r.payout_method,
+    payout_handle: r.payout_method === "zelle" ? r.email : "@demo-runner",
+  };
+  const { data: existing } = await db.from("runners").select("id").eq("email", r.email).maybeSingle();
+  if (existing) {
+    await db.from("runners").update(row).eq("id", existing.id);
+    return existing.id;
+  }
+  const { data, error } = await db.from("runners").insert(row).select("id").single();
+  if (error || !data) throw new Error(`Runner ${r.email}: ${error?.message}`);
+  return data.id;
+}
+
+async function main() {
+  console.log(`Seeding ${url}`);
+
+  // Admin user: the first email on the admin allowlist (the database trigger gives it the admin role).
+  const { data: adminSetting } = await db.from("settings").select("value").eq("key", "admin_emails").single();
+  const adminEmail = ((adminSetting?.value as string[]) ?? [])[0];
+  if (adminEmail) {
+    const { error } = await db.auth.admin.createUser({ email: adminEmail, email_confirm: true });
+    if (error && !/already|exists|registered/i.test(error.message)) throw error;
+    console.log(`Admin user ready: ${adminEmail} (sign in at /admin/login)`);
+  }
+
+  const runnerIds = [];
+  for (const r of RUNNERS) runnerIds.push(await upsertRunner(r));
+  console.log(`Approved Runners: ${RUNNERS.map((r) => r.email).join(", ")}`);
+
+  await db.from("settings").upsert({ key: "launch_ready", value: true }, { onConflict: "key" });
+
+  // Replace previous demo orders.
+  await db.from("orders").delete().eq("source", "seed");
+
+  const base = { phone: "7025550142", state: "NV", source: "seed", per_bag_cents: PER_BAG };
+  const orders = [
+    { ...base, name: "Dana Pending", email: "demo-customer-1@example.com", street: "200 Fremont St", city: "Las Vegas", zip: "89101", pickup_date: dayOffset(1), window: "am" as const, estimated_bags: 2, status: "pending" as const, ...price(2) },
+    { ...base, name: "Eli Accepted", email: "demo-customer-2@example.com", street: "55 Water St", city: "Henderson", zip: "89014", pickup_date: dayOffset(1), window: "pm" as const, estimated_bags: 3, status: "accepted" as const, runner_id: runnerIds[1], accepted_at: hoursAgo(2), ...price(3) },
+    { ...base, name: "Fran Washing", email: "demo-customer-3@example.com", street: "10 Summerlin Pkwy", city: "Las Vegas", zip: "89135", pickup_date: dayOffset(0), window: "am" as const, estimated_bags: 3, actual_bags: 4, status: "washing" as const, runner_id: runnerIds[2], accepted_at: hoursAgo(20), picked_up_at: hoursAgo(6), ...price(4) },
+    { ...base, name: "Gus Delivered", email: "demo-customer-4@example.com", street: "400 Main St", city: "Las Vegas", zip: "89101", pickup_date: dayOffset(-2), window: "pm" as const, estimated_bags: 2, actual_bags: 2, status: "delivered" as const, runner_id: runnerIds[0], accepted_at: hoursAgo(60), picked_up_at: hoursAgo(50), delivered_at: hoursAgo(4), ...price(2) },
+    { ...base, name: "Hana Completed", email: "demo-customer-5@example.com", street: "900 Charleston Blvd", city: "Las Vegas", zip: "89104", pickup_date: dayOffset(-6), window: "am" as const, estimated_bags: 5, actual_bags: 5, status: "completed" as const, runner_id: runnerIds[0], accepted_at: hoursAgo(150), picked_up_at: hoursAgo(144), delivered_at: hoursAgo(100), completed_at: hoursAgo(90), ...price(5) },
+  ];
+  const { data: inserted, error } = await db.from("orders").insert(orders).select("id, status, total_cents, delivered_at");
+  if (error || !inserted) throw new Error(`Orders: ${error?.message}`);
+
+  for (const o of inserted) {
+    await db.from("order_events").insert({ order_id: o.id, event_type: "status_change", to_status: o.status, note: "Seeded demo order" });
+    if (o.status === "delivered") {
+      await db.from("invoices").insert({ order_id: o.id, amount_cents: o.total_cents, status: "unpaid" });
+    }
+    if (o.status === "completed") {
+      await db.from("invoices").insert({ order_id: o.id, amount_cents: o.total_cents, status: "paid", method: "zelle", reference: "DEMO-PAID", paid_at: hoursAgo(90) });
+    }
+  }
+
+  console.log(`Orders: ${inserted.map((o) => o.status).join(", ")}`);
+  console.log("Done.");
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

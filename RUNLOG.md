@@ -168,3 +168,19 @@ The new E2E check caught it: the middleware guarded every path starting with `/r
 - `npm run lint`: pass. `npm run typecheck`: pass. `npm test`: 37 of 37. `npm run check:emdash`: none. `npx tsx scripts/render-emails.ts`: 14 of 14 templates rendered. `npm run build`: pass (legal pages prerendered from /legal).
 - `npx playwright test`: 18 of 18 pass after the middleware fix (S2 x2, S3 x2 including a two-Runner race on claim_order, S4 x2 including payout report, invoice paid and non-admin redirect, S5 x6 including the real marketing form against the local app and the Formspree fallback, S6 x6).
 - Commits for Sessions 3 to 6 are made in order from the verified tree. Each session's commit carries the email templates its own code imports; intermediate commits were not built one by one, the final tree was.
+
+## 2026-12-16T14:55:00-08:00 | Sessions 3-6 | Pushed
+Commits b4d2b26 [S3], 86cdab4 [S4], 35e4b6a [S5], b0beb64 [S6] pushed to origin main. Marketing repo: commit on branch `app-backend-form` ("Point pickup form to new app backend") pushed as that branch; `main` (live site) untouched at 9ac2e46. Local marketing checkout returned to `main`; Robert's untracked `index-old.html` and `porchpickuplaundry-flyer.pdf` left as they were.
+
+## 2026-12-16T15:05:00-08:00 | Session 7 | Full happy path E2E
+`e2e/s7-happy-path.spec.ts` with separate browser sessions for admin, Runner and customer: Runner application, admin approval (LAUNCH READY shown), Runner sign-in from the approval email, customer booking through `/api/bookings`, Runner accepts and moves the order through every status to delivered, all four customer status emails sent, customer opens the status link and sees the $70.00 invoice with Zelle and Venmo instructions and the Runner's first name, admin generates the payout report showing $62.30 (89 percent). Passes.
+The Session 5 marketing-form tests now read the form from branch `app-backend-form` (via `git show`) when the checked-out marketing `index.html` does not have it yet, and skip when the marketing repo is absent (CI).
+
+## 2026-12-16T15:10:00-08:00 | Session 7 | Seed, CI, Docker, docs
+- `scripts/seed.ts` (`npm run seed`): admin user (first admin email), 3 approved demo Runners (Las Vegas, Henderson, Summerlin), 5 demo orders (pending, accepted, washing, delivered with unpaid invoice, completed with paid invoice), launch_ready on. Re-runnable. Refuses non-local databases unless `--allow-remote`. Ran twice locally: pass.
+- `.github/workflows/ci.yml`: em-dash check, lint, type check, unit tests, local Supabase in the runner, build, Playwright E2E against `next start`.
+- `Dockerfile` (optional) and `.dockerignore`. Not built in this run (optional per playbook).
+- `README.md` rewritten (local setup, env vars, Supabase local vs production, Vercel and DNS); `DEPLOYMENT.md` runbook. Neither contains a TODO.
+
+## 2026-12-16T15:12:00-08:00 | Session 7 | Verification on a fresh database
+`npx supabase db reset` then `npx playwright test`: 19 of 19 pass (same as CI will run, minus the marketing repo). `npm run check:emdash`, lint, typecheck: pass.

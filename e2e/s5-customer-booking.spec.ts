@@ -1,10 +1,28 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { extractLink, latestEmail, openSignInLink, service, uniqueEmail } from "./helpers";
 
 const MARKETING_ORIGIN = "http://marketing.test";
-const MARKETING_INDEX = path.resolve(__dirname, "../../porchpickuplaundry.com/index.html");
+const MARKETING_REPO = path.resolve(__dirname, "../../porchpickuplaundry.com");
+const MARKETING_INDEX = path.join(MARKETING_REPO, "index.html");
+
+/**
+ * The marketing page with the app-backend form. Uses the checked-out index.html when it already has the
+ * new form (after the branch is merged), otherwise reads it from branch app-backend-form.
+ */
+function marketingHtml(): string | null {
+  if (fs.existsSync(MARKETING_INDEX)) {
+    const html = fs.readFileSync(MARKETING_INDEX, "utf8");
+    if (html.includes("data-fallback-action")) return html;
+  }
+  try {
+    return execFileSync("git", ["-C", MARKETING_REPO, "show", "app-backend-form:index.html"], { encoding: "utf8" });
+  } catch {
+    return null;
+  }
+}
 
 function tomorrow() {
   const d = new Date(Date.now() + 36 * 3600_000);
@@ -98,11 +116,11 @@ test("Session 5: customer opens the status link, sees the order, and cancels for
 });
 
 test.describe("Session 5: marketing site form", () => {
-  test.skip(!fs.existsSync(MARKETING_INDEX), "marketing site repo not checked out next to this repo");
+  const html = marketingHtml();
+  test.skip(!html, "marketing site repo (with branch app-backend-form) not checked out next to this repo");
 
   async function openMarketing(page: import("@playwright/test").Page) {
-    const html = fs.readFileSync(MARKETING_INDEX, "utf8");
-    await page.route(`${MARKETING_ORIGIN}/`, (route) => route.fulfill({ status: 200, contentType: "text/html", body: html }));
+    await page.route(`${MARKETING_ORIGIN}/`, (route) => route.fulfill({ status: 200, contentType: "text/html", body: html! }));
     await page.goto(`${MARKETING_ORIGIN}/`);
   }
 
