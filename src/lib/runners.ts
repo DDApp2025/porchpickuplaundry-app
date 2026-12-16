@@ -55,7 +55,7 @@ export async function refreshLaunchReady(actorId?: string | null) {
       .from("orders")
       .update({ status: "pending" })
       .eq("status", "waiting_for_runners")
-      .select("id");
+      .select("*");
     if (released?.length) {
       await supabase.from("order_events").insert(
         released.map((o) => ({
@@ -67,6 +67,9 @@ export async function refreshLaunchReady(actorId?: string | null) {
           actor_id: actorId ?? null,
         })),
       );
+      // Tell Runners serving each ZIP that these orders are now open (imported here to avoid a module cycle).
+      const { notifyRunnersOfNewOrder } = await import("@/lib/bookings");
+      for (const order of released) await notifyRunnersOfNewOrder(order);
     }
   }
   return { ready, approvedCount: count ?? 0 };
