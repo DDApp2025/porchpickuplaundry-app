@@ -1,0 +1,236 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { StatusBadge } from "@/components/status-badge";
+import { SubmitButton } from "@/components/submit-button";
+import { requireAdmin } from "@/lib/auth/session";
+import { formatDate, formatDateTime, formatPhone, statusLabel, windowLabel } from "@/lib/format";
+import { invoiceNumber } from "@/lib/order-notifications";
+import { formatCents } from "@/lib/pricing";
+import { createServiceClient } from "@/lib/supabase/service";
+import type { Database } from "@/lib/supabase/database.types";
+import { addNoteAction, assignRunnerAction, cancelOrderAction, overrideStatusAction, unassignRunnerAction } from "./actions";
+
+export const metadata = { title: "Order" };
+export const dynamic = "force-dynamic";
+
+type OrderStatus = Database["public"]["Enums"]["order_status"];
+const STATUSES: OrderStatus[] = [
+  "pending", "pending_out_of_area", "waiting_for_runners", "accepted", "picked_up", "washing",
+  "out_for_delivery", "delivered", "completed", "canceled", "no_show",
+];
+
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4 py-1.5 border-b border-cream-2 last:border-0 text-sm">
+      <span className="text-muted">{label}</span>
+      <span className="text-right font-medium">{value === "" || value === null || value === undefined ? <span className="text-muted">None</span> : value}</span>
+    </div>
+  );
+}
+
+export default async function AdminOrderDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ notice?: string; error?: string }>;
+}) {
+  await requireAdmin();
+  const { id } = await params;
+  const { notice, error } = await searchParams;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const supabase = createServiceClient();
+
+  const { data: o } = await supabase.from("orders").select("*").eq("id", id).maybeSingle();
+  if (!o) notFound();
+
+  const [{ data: events }, { data: invoice }, { data: runner }, { data: approvedRunners }, { data: payoutLine }] = await Promise.all([
+    supabase.from("order_events").select("*").eq("order_id", id).order("created_at", { ascending: true }),
+    supabase.from("invoices").select("*").eq("order_id", id).maybeSingle(),
+    o.runner_id ? supabase.from("runners").select("id, name, email, phone").eq("id", o.runner_id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from("runners").select("id, name, service_zips").eq("status", "approved").order("name"),
+    supabase.from("payout_lines").select("payout_id").eq("order_id", id).maybeSingle(),
+  ]);
+
+  const actorIds = Array.from(new Set((events ?? []).map((e) => e.actor_id).filter((v): v is string => Boolean(v))));
+  const { data: actors } = actorIds.length
+    ? await supabase.from("profiles").select("id, email, role").in("id", actorIds)
+    : { data: [] as { id: string; email: string; role: string }[] };
+  const actorLabel = new Map((actors ?? []).map((a) => [a.id, `${a.email} (${a.role})`]));
+
+  const bags = o.actual_bags ?? o.estimated_bags;
+  const bagsCents = o.late_cancel_fee_cents > 0 ? 0 : bags * o.per_bag_cents;
+  const canAssign = ["pending", "pending_out_of_area", "waiting_for_runners", "accepted"].includes(o.status);
+  const canCancel = !["canceled", "no_show", "completed"].includes(o.status);
+  const sortedRunners = [...(approvedRunners ?? [])].sort((a, b) => Number(b.service_zips.includes(o.zip)) - Number(a.service_zips.includes(o.zip)));
+
+  return (
+    <div className="space-y-5">
+      <Link href="/admin/orders" className="text-sm text-navy hover:underline">
+        Back to orders
+      </Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-3xl text-navy">Order {invoiceNumber(o.id)}</h1>
+        <StatusBadge status={o.status} />
+      </div>
+      {notice ? <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status">{notice}</div> : null}
+      {error ? <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">{error}</div> : null}
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="card">
+          <h2 className="text-lg text-navy mb-2">Customer and pickup</h2>
+          <Row label="Name" value={o.name} />
+          <Row label="Phone" value={formatPhone(o.phone)} />
+          <Row label="Email" value={o.email ?? ""} />
+          <Row label="Address" value={`${o.street}, ${o.city}, ${o.state} ${o.zip}`} />
+          <Row label="Pickup" value={`${formatDate(o.pickup_date)}, ${windowLabel(o.window)}`} />
+          <Row label="Details" value={o.order_details ?? ""} />
+          <Row label="Booked" value={formatDateTime(o.created_at)} />
+          <Row label="Source" value={o.source} />
+        </div>
+        <div className="card">
+          <h2 className="text-lg text-navy mb-2">Price</h2>
+          <Row label="Bags" value={o.actual_bags ? `${o.actual_bags} picked up (estimated ${o.estimated_bags})` : `${o.estimated_bags} estimated`} />
+          {bagsCents ? <Row label={`Bags at ${formatCents(o.per_bag_cents)}`} value={formatCents(bagsCents)} /> : null}
+          {o.delivery_fee_cents ? <Row label="Under minimum delivery fee" value={formatCents(o.delivery_fee_cents)} /> : null}
+          {o.late_cancel_fee_cents ? <Row label="Late cancel fee" value={formatCents(o.late_cancel_fee_cents)} /> : null}
+          <Row label="Total" value={formatCents(o.total_cents)} />
+          <Row label="Platform share" value={formatCents(o.platform_fee_cents)} />
+          <Row label="Runner share" value={formatCents(o.runner_payout_cents)} />
+          <Row
+            label="Invoice"
+            value={
+              invoice ? (
+                <span>
+                  <StatusBadge status={invoice.status} /> {formatCents(invoice.amount_cents)}
+                  {invoice.paid_at ? ` paid ${formatDateTime(invoice.paid_at)}` : ""}
+                </span>
+              ) : (
+                "Not issued yet"
+              )
+            }
+          />
+          <Row label="Runner payout" value={payoutLine ? "Included in a payout report" : "Not paid out yet"} />
+        </div>
+        <div className="card">
+          <h2 className="text-lg text-navy mb-2">Runner</h2>
+          {runner ? (
+            <>
+              <Row label="Name" value={runner.name} />
+              <Row label="Phone" value={formatPhone(runner.phone)} />
+              <Row label="Email" value={runner.email} />
+              <Row label="Accepted" value={formatDateTime(o.accepted_at)} />
+              <Row label="Picked up" value={formatDateTime(o.picked_up_at)} />
+              <Row label="Delivered" value={formatDateTime(o.delivered_at)} />
+            </>
+          ) : (
+            <p className="text-sm text-muted">No Runner yet.</p>
+          )}
+          {o.canceled_at ? <p className="text-sm text-muted mt-2">Canceled {formatDateTime(o.canceled_at)}: {o.canceled_reason}</p> : null}
+        </div>
+        <div className="card">
+          <h2 className="text-lg text-navy mb-2">History</h2>
+          {events?.length ? (
+            <ol className="text-sm space-y-2" data-testid="audit-trail">
+              {events.map((e) => (
+                <li key={e.id} className="border-l-2 border-gold pl-3">
+                  <span className="text-muted">{formatDateTime(e.created_at)}</span>{" "}
+                  {e.event_type === "status_change" ? (
+                    <span>
+                      {e.from_status ? statusLabel(e.from_status) : "New"} to <strong>{e.to_status ? statusLabel(e.to_status) : ""}</strong>
+                    </span>
+                  ) : (
+                    <span className="font-medium">{e.event_type.replace(/_/g, " ")}</span>
+                  )}
+                  {e.note ? <span className="block text-muted">{e.note}</span> : null}
+                  <span className="block text-xs text-muted">By {e.actor_id ? actorLabel.get(e.actor_id) ?? "a user" : "the system"}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-sm text-muted">No history yet.</p>
+          )}
+        </div>
+      </div>
+
+      <div className="card space-y-6">
+        <h2 className="text-lg text-navy">Admin actions</h2>
+
+        <form action={addNoteAction} className="space-y-2">
+          <input type="hidden" name="order_id" value={o.id} />
+          <label className="block">
+            <span className="field-label">Add a note</span>
+            <textarea name="note" rows={2} className="field" placeholder="Visible to admins only" />
+          </label>
+          <SubmitButton className="btn btn-outline" pendingLabel="Saving...">
+            Add note
+          </SubmitButton>
+        </form>
+
+        {canAssign ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            <form action={assignRunnerAction} className="space-y-2">
+              <input type="hidden" name="order_id" value={o.id} />
+              <label className="block">
+                <span className="field-label">Assign to a Runner</span>
+                <select name="runner_id" className="field" defaultValue="">
+                  <option value="">Choose a Runner</option>
+                  {sortedRunners.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                      {r.service_zips.includes(o.zip) ? " (serves this ZIP)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <SubmitButton className="btn btn-outline" pendingLabel="Assigning...">
+                Assign Runner
+              </SubmitButton>
+            </form>
+            {o.status === "accepted" ? (
+              <form action={unassignRunnerAction} className="space-y-2">
+                <input type="hidden" name="order_id" value={o.id} />
+                <p className="field-label">Remove the Runner</p>
+                <p className="text-sm text-muted">The order goes back to the pending pool for any Runner to accept.</p>
+                <SubmitButton className="btn btn-outline" pendingLabel="Removing...">
+                  Remove Runner
+                </SubmitButton>
+              </form>
+            ) : null}
+          </div>
+        ) : null}
+
+        <form action={overrideStatusAction} className="space-y-2">
+          <input type="hidden" name="order_id" value={o.id} />
+          <label className="block">
+            <span className="field-label">Correct the status (no email is sent to the customer)</span>
+            <select name="status" className="field" defaultValue={o.status}>
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {statusLabel(s)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <input name="note" className="field" placeholder="Why (kept in history)" aria-label="Why" />
+          <SubmitButton className="btn btn-outline" pendingLabel="Saving...">
+            Save status
+          </SubmitButton>
+        </form>
+
+        {canCancel ? (
+          <form action={cancelOrderAction} className="space-y-2">
+            <input type="hidden" name="order_id" value={o.id} />
+            <label className="block">
+              <span className="field-label">Cancel this order (no fee is charged when an admin cancels)</span>
+              <input name="reason" className="field" placeholder="Reason (kept in history)" />
+            </label>
+            <SubmitButton className="btn btn-danger" pendingLabel="Canceling...">
+              Cancel order
+            </SubmitButton>
+          </form>
+        ) : null}
+      </div>
+    </div>
+  );
+}
