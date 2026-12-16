@@ -56,3 +56,36 @@ Created DDApp2025/porchpickuplaundry-app as public repo. gh returned success. Re
 - `npm run lint`: pass. `npm run typecheck`: pass. `npm test`: 7 of 7 pass (pricing).
 - `npm run build`: pass.
 - Em-dash scan of all project files: none found.
+
+## 2026-12-16T13:00:00-08:00 | Session 1 | Pushed
+Commit 20106ce `[S1] Scaffold Next.js, Supabase schema, auth plumbing` pushed to origin main.
+
+## 2026-12-16T13:05:00-08:00 | Session 2 | Email foundation
+`src/lib/email/send.ts`: renders React Email templates, sends through Resend with 3 attempts and backoff, writes an `email_log` row for every outcome. Without `RESEND_API_KEY` it logs instead of sending and keeps the plain-text body (migration `20261216000004`) so local testing and E2E can read sign-in links. Bodies of real sends are not stored. Shared branded layout in `src/emails/components/layout.tsx` (navy header with gold rule, cream page, Playfair Display headings, Jost body). Email fonts load from the same Google Fonts stylesheet URL as the marketing site.
+
+## 2026-12-16T13:10:00-08:00 | Session 2 | ASSUMPTION: driver's license details column
+The application collects license number, state and expiration. Section 6 has no field for them, so migration `20261216000005` adds `runners.drivers_license` (JSONB). The license photo is a `runner_documents` row.
+
+## 2026-12-16T13:12:00-08:00 | Session 2 | ASSUMPTION: service area chosen by area name
+The application asks Runners to pick areas (Las Vegas, Henderson, Summerlin, North Las Vegas) instead of individual ZIPs. Each area expands to its served ZIPs from `settings.service_area_zips` (grouping in `src/lib/service-areas.ts`). Admin can edit a Runner's exact ZIPs later (Session 4).
+
+## 2026-12-16T13:15:00-08:00 | Session 2 | Upload safety
+`src/lib/uploads.ts`: rejects path traversal, control characters, double extensions that hide executables (for example `license.exe.jpg`), anything other than jpg, png or pdf, files over 10 MB, and files whose first bytes are not a real JPEG, PNG or PDF. The sniffed type is stored. Storage bucket `runner-docs` is private and also enforces the MIME allowlist and 10 MB cap. Server action body limit raised to 45 MB for four uploads.
+
+## 2026-12-16T13:20:00-08:00 | Session 2 | ASSUMPTION: Request Info flow
+"Request Info" sets the Runner to `needs_info` and emails the admin's note. The applicant replies by email; the admin attaches anything new and approves from the same page. No applicant-side re-upload page in Phase 1.
+
+## 2026-12-16T13:22:00-08:00 | Session 2 | ASSUMPTION: approval email link lifetime
+The approval email carries a Runner sign-in link, so it follows the 15 minute Runner lifetime. The email tells the Runner to use /runner/login for a fresh link after that.
+
+## 2026-12-16T13:25:00-08:00 | Session 2 | ASSUMPTION: who can request sign-in links
+Admin links go only to emails in `settings.admin_emails`; Runner links only to approved or suspended Runners. The form shows the same "check your email" reply either way so it cannot be used to discover accounts.
+
+## 2026-12-16T13:30:00-08:00 | Session 2 | Launch gating implemented
+Every approval, rejection of an approved Runner, or status change recounts approved Runners. At 3 or more, `settings.launch_ready` turns on and any orders queued as `waiting_for_runners` move to `pending` (each with an `order_events` row).
+
+## 2026-12-16T13:45:00-08:00 | Session 2 | Verification
+- Playwright set up (`playwright.config.ts`, Chromium, 390x844 viewport). E2E sign-in uses the real email-link flow by reading `email_log`; tests add `e2e-admin@example.com` to the local admin list.
+- `e2e/s2-runner-application.spec.ts`: 2 of 2 pass. Seed application submitted end to end, appears in /admin/applications with all 4 documents, approved, approval email logged with a sign-in link, runner status approved. Unsafe filename refused.
+- First run failed on a test selector (two fields matched "Email"); fixed in the test helper, not the app.
+- `npm run lint`, `npm run typecheck`, `npm test` (15 of 15), `npm run build`: pass.

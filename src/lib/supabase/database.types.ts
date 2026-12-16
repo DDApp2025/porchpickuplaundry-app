@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"email_log": {
                   Row: {
-                    "attempts": number,"created_at": string,"error": string | null,"id": string,"provider_id": string | null,"related_order_id": string | null,"related_runner_id": string | null,"status": string,"subject": string,"template": string,"to_email": string,"updated_at": string
+                    "attempts": number,"body_text": string | null,"created_at": string,"error": string | null,"id": string,"provider_id": string | null,"related_order_id": string | null,"related_runner_id": string | null,"status": string,"subject": string,"template": string,"to_email": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"created_at"?: string,"error"?: string | null,"id"?: string,"provider_id"?: string | null,"related_order_id"?: string | null,"related_runner_id"?: string | null,"status": string,"subject": string,"template": string,"to_email": string,"updated_at"?: string
+                    "attempts"?: number,"body_text"?: string | null,"created_at"?: string,"error"?: string | null,"id"?: string,"provider_id"?: string | null,"related_order_id"?: string | null,"related_runner_id"?: string | null,"status": string,"subject": string,"template": string,"to_email": string,"updated_at"?: string
                   }
                   Update: {
-                    "attempts"?: number,"created_at"?: string,"error"?: string | null,"id"?: string,"provider_id"?: string | null,"related_order_id"?: string | null,"related_runner_id"?: string | null,"status"?: string,"subject"?: string,"template"?: string,"to_email"?: string,"updated_at"?: string
+                    "attempts"?: number,"body_text"?: string | null,"created_at"?: string,"error"?: string | null,"id"?: string,"provider_id"?: string | null,"related_order_id"?: string | null,"related_runner_id"?: string | null,"status"?: string,"subject"?: string,"template"?: string,"to_email"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -269,14 +269,14 @@ isOneToOne: false
                   ]
                 },"runners": {
                   Row: {
-                    "agreements": NonNullable<Json>,"approved_at": string | null,"approved_by": string | null,"created_at": string,"dryer": NonNullable<Json>,"email": string,"home_address": NonNullable<Json>,"id": string,"insurance": NonNullable<Json>,"name": string,"payout_handle": string | null,"payout_method": Database["public"]['Enums']["payout_method"] | null,"phone": string,"profile_id": string | null,"reference": NonNullable<Json>,"rejected_reason": string | null,"service_zips": (string)[],"status": Database["public"]['Enums']["runner_status"],"updated_at": string,"vehicle": NonNullable<Json>,"washer": NonNullable<Json>
+                    "agreements": NonNullable<Json>,"approved_at": string | null,"approved_by": string | null,"created_at": string,"drivers_license": NonNullable<Json>,"dryer": NonNullable<Json>,"email": string,"home_address": NonNullable<Json>,"id": string,"insurance": NonNullable<Json>,"name": string,"payout_handle": string | null,"payout_method": Database["public"]['Enums']["payout_method"] | null,"phone": string,"profile_id": string | null,"reference": NonNullable<Json>,"rejected_reason": string | null,"service_zips": (string)[],"status": Database["public"]['Enums']["runner_status"],"updated_at": string,"vehicle": NonNullable<Json>,"washer": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "agreements"?: NonNullable<Json>,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"dryer"?: NonNullable<Json>,"email": string,"home_address"?: NonNullable<Json>,"id"?: string,"insurance"?: NonNullable<Json>,"name": string,"payout_handle"?: string | null,"payout_method"?: Database["public"]['Enums']["payout_method"] | null,"phone": string,"profile_id"?: string | null,"reference"?: NonNullable<Json>,"rejected_reason"?: string | null,"service_zips"?: (string)[],"status"?: Database["public"]['Enums']["runner_status"],"updated_at"?: string,"vehicle"?: NonNullable<Json>,"washer"?: NonNullable<Json>
+                    "agreements"?: NonNullable<Json>,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"drivers_license"?: NonNullable<Json>,"dryer"?: NonNullable<Json>,"email": string,"home_address"?: NonNullable<Json>,"id"?: string,"insurance"?: NonNullable<Json>,"name": string,"payout_handle"?: string | null,"payout_method"?: Database["public"]['Enums']["payout_method"] | null,"phone": string,"profile_id"?: string | null,"reference"?: NonNullable<Json>,"rejected_reason"?: string | null,"service_zips"?: (string)[],"status"?: Database["public"]['Enums']["runner_status"],"updated_at"?: string,"vehicle"?: NonNullable<Json>,"washer"?: NonNullable<Json>
                   }
                   Update: {
-                    "agreements"?: NonNullable<Json>,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"dryer"?: NonNullable<Json>,"email"?: string,"home_address"?: NonNullable<Json>,"id"?: string,"insurance"?: NonNullable<Json>,"name"?: string,"payout_handle"?: string | null,"payout_method"?: Database["public"]['Enums']["payout_method"] | null,"phone"?: string,"profile_id"?: string | null,"reference"?: NonNullable<Json>,"rejected_reason"?: string | null,"service_zips"?: (string)[],"status"?: Database["public"]['Enums']["runner_status"],"updated_at"?: string,"vehicle"?: NonNullable<Json>,"washer"?: NonNullable<Json>
+                    "agreements"?: NonNullable<Json>,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"drivers_license"?: NonNullable<Json>,"dryer"?: NonNullable<Json>,"email"?: string,"home_address"?: NonNullable<Json>,"id"?: string,"insurance"?: NonNullable<Json>,"name"?: string,"payout_handle"?: string | null,"payout_method"?: Database["public"]['Enums']["payout_method"] | null,"phone"?: string,"profile_id"?: string | null,"reference"?: NonNullable<Json>,"rejected_reason"?: string | null,"service_zips"?: (string)[],"status"?: Database["public"]['Enums']["runner_status"],"updated_at"?: string,"vehicle"?: NonNullable<Json>,"washer"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
