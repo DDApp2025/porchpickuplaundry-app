@@ -20,7 +20,7 @@ insert into public.settings (key, value) values
     "89139","89141","89142","89143","89144","89145","89146","89147","89148","89149",
     "89156","89158","89166","89169","89178","89179","89183"
   ]'::jsonb),
-  ('admin_emails', '["robert@spiregroup.com","info@nraai.com","robert@porchpickuplaundry.com"]'::jsonb),
+  ('admin_emails', '["rsmith@spiregroupinc.com","info@nraai.com"]'::jsonb),
   ('payment_zelle', '"payments@porchpickuplaundry.com"'::jsonb),
   ('payment_venmo', '"@PorchPickupLaundry"'::jsonb),
   ('launch_ready', 'false'::jsonb)

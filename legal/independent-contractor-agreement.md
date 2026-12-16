@@ -39,7 +39,7 @@ You must keep your documents current. If your insurance or license expires or is
 
 4.1 New orders in your service area appear in the Runner portal. Orders go to the first Runner who accepts them.
 
-4.2 Once you accept an order, you agree to pick it up during the customer's chosen window, keep the customer's laundry separate from all other laundry, and return it within [TURNAROUND, for example 48 hours] of pickup unless the customer agrees otherwise.
+4.2 Once you accept an order, you agree to pick it up during the customer's chosen window, keep the customer's laundry separate from all other laundry, and return it within [TURNAROUND, for example 24 hours] of pickup unless the customer agrees otherwise.
 
 4.3 If you cannot complete an accepted order before pickup, release it in the portal as early as possible so another Runner can take it.
 

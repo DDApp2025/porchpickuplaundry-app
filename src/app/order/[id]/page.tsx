@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { LINK_TTL_MINUTES } from "@/lib/auth/links";
 import { formatDate, formatDateTime, windowLabel } from "@/lib/format";
 import { firstNameOf, invoiceLines, invoiceNumber } from "@/lib/order-notifications";
+import { estimatedReturn } from "@/lib/estimated-return";
 import { cancelQuote, orderNumber, type OrderRow } from "@/lib/orders";
 import { formatCents } from "@/lib/pricing";
 import { getSettings } from "@/lib/settings";
@@ -43,14 +44,6 @@ function maskEmail(email: string | null) {
   const [user, domain] = email.split("@");
   if (!domain) return null;
   return `${user.slice(0, 1)}${"*".repeat(Math.max(2, user.length - 1))}@${domain}`;
-}
-
-/** Return estimate: about 48 hours after pickup (or after the scheduled pickup date before pickup). */
-function estimatedReturn(order: OrderRow): string | null {
-  if (["canceled", "no_show", "delivered", "completed"].includes(order.status)) return null;
-  const base = order.picked_up_at ? new Date(order.picked_up_at) : new Date(`${order.pickup_date}T12:00:00`);
-  const est = new Date(base.getTime() + 48 * 3600_000);
-  return formatDate(est);
 }
 
 function stateMessage(order: OrderRow) {
