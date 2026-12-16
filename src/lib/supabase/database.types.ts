@@ -1,0 +1,496 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "customers": {
+                  Row: {
+                    "addresses": NonNullable<Json>,"created_at": string,"email": string | null,"id": string,"name": string,"phone": string | null,"profile_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "addresses"?: NonNullable<Json>,"created_at"?: string,"email"?: string | null,"id"?: string,"name": string,"phone"?: string | null,"profile_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "addresses"?: NonNullable<Json>,"created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string,"phone"?: string | null,"profile_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customers_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"email_log": {
+                  Row: {
+                    "attempts": number,"created_at": string,"error": string | null,"id": string,"provider_id": string | null,"related_order_id": string | null,"related_runner_id": string | null,"status": string,"subject": string,"template": string,"to_email": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"error"?: string | null,"id"?: string,"provider_id"?: string | null,"related_order_id"?: string | null,"related_runner_id"?: string | null,"status": string,"subject": string,"template": string,"to_email": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"error"?: string | null,"id"?: string,"provider_id"?: string | null,"related_order_id"?: string | null,"related_runner_id"?: string | null,"status"?: string,"subject"?: string,"template"?: string,"to_email"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_log_related_order_id_fkey"
+      columns: ["related_order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "email_log_related_runner_id_fkey"
+      columns: ["related_runner_id"]
+isOneToOne: false
+      referencedRelation: "runners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invoices": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"id": string,"last_reminder_at": string | null,"method": Database["public"]['Enums']["invoice_method"] | null,"order_id": string,"paid_at": string | null,"reference": string | null,"status": Database["public"]['Enums']["invoice_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"id"?: string,"last_reminder_at"?: string | null,"method"?: Database["public"]['Enums']["invoice_method"] | null,"order_id": string,"paid_at"?: string | null,"reference"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"id"?: string,"last_reminder_at"?: string | null,"method"?: Database["public"]['Enums']["invoice_method"] | null,"order_id"?: string,"paid_at"?: string | null,"reference"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"login_links": {
+                  Row: {
+                    "created_at": string,"email": string,"expires_at": string,"id": string,"purpose": string,"redirect_to": string,"token_hash": string,"updated_at": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"expires_at": string,"id"?: string,"purpose": string,"redirect_to"?: string,"token_hash": string,"updated_at"?: string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"purpose"?: string,"redirect_to"?: string,"token_hash"?: string,"updated_at"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"order_events": {
+                  Row: {
+                    "actor_id": string | null,"created_at": string,"event_type": Database["public"]['Enums']["order_event_type"],"from_status": Database["public"]['Enums']["order_status"] | null,"id": string,"note": string | null,"order_id": string,"to_status": Database["public"]['Enums']["order_status"] | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"created_at"?: string,"event_type": Database["public"]['Enums']["order_event_type"],"from_status"?: Database["public"]['Enums']["order_status"] | null,"id"?: string,"note"?: string | null,"order_id": string,"to_status"?: Database["public"]['Enums']["order_status"] | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"created_at"?: string,"event_type"?: Database["public"]['Enums']["order_event_type"],"from_status"?: Database["public"]['Enums']["order_status"] | null,"id"?: string,"note"?: string | null,"order_id"?: string,"to_status"?: Database["public"]['Enums']["order_status"] | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_events_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"orders": {
+                  Row: {
+                    "accepted_at": string | null,"actual_bags": number | null,"canceled_at": string | null,"canceled_reason": string | null,"city": string,"completed_at": string | null,"created_at": string,"customer_id": string | null,"delivered_at": string | null,"delivery_fee_cents": number,"email": string | null,"estimated_bags": number,"id": string,"late_cancel_fee_cents": number,"name": string,"order_details": string | null,"per_bag_cents": number,"phone": string,"picked_up_at": string | null,"pickup_date": string,"platform_fee_cents": number,"runner_id": string | null,"runner_payout_cents": number,"source": string,"state": string,"status": Database["public"]['Enums']["order_status"],"street": string,"total_cents": number,"updated_at": string,"window": Database["public"]['Enums']["pickup_window"],"zip": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"actual_bags"?: number | null,"canceled_at"?: string | null,"canceled_reason"?: string | null,"city": string,"completed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"delivered_at"?: string | null,"delivery_fee_cents"?: number,"email"?: string | null,"estimated_bags": number,"id"?: string,"late_cancel_fee_cents"?: number,"name": string,"order_details"?: string | null,"per_bag_cents"?: number,"phone": string,"picked_up_at"?: string | null,"pickup_date": string,"platform_fee_cents"?: number,"runner_id"?: string | null,"runner_payout_cents"?: number,"source"?: string,"state"?: string,"status"?: Database["public"]['Enums']["order_status"],"street": string,"total_cents"?: number,"updated_at"?: string,"window": Database["public"]['Enums']["pickup_window"],"zip": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"actual_bags"?: number | null,"canceled_at"?: string | null,"canceled_reason"?: string | null,"city"?: string,"completed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"delivered_at"?: string | null,"delivery_fee_cents"?: number,"email"?: string | null,"estimated_bags"?: number,"id"?: string,"late_cancel_fee_cents"?: number,"name"?: string,"order_details"?: string | null,"per_bag_cents"?: number,"phone"?: string,"picked_up_at"?: string | null,"pickup_date"?: string,"platform_fee_cents"?: number,"runner_id"?: string | null,"runner_payout_cents"?: number,"source"?: string,"state"?: string,"status"?: Database["public"]['Enums']["order_status"],"street"?: string,"total_cents"?: number,"updated_at"?: string,"window"?: Database["public"]['Enums']["pickup_window"],"zip"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_runner_id_fkey"
+      columns: ["runner_id"]
+isOneToOne: false
+      referencedRelation: "runners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payout_lines": {
+                  Row: {
+                    "created_at": string,"id": string,"order_id": string,"order_total_cents": number,"payout_id": string,"runner_share_cents": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"order_id": string,"order_total_cents": number,"payout_id": string,"runner_share_cents": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"order_id"?: string,"order_total_cents"?: number,"payout_id"?: string,"runner_share_cents"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payout_lines_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payout_lines_payout_id_fkey"
+      columns: ["payout_id"]
+isOneToOne: false
+      referencedRelation: "payouts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payouts": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"id": string,"method": Database["public"]['Enums']["payout_method"] | null,"paid_at": string | null,"period_end": string,"period_start": string,"reference": string | null,"runner_id": string,"status": Database["public"]['Enums']["payout_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents"?: number,"created_at"?: string,"id"?: string,"method"?: Database["public"]['Enums']["payout_method"] | null,"paid_at"?: string | null,"period_end": string,"period_start": string,"reference"?: string | null,"runner_id": string,"status"?: Database["public"]['Enums']["payout_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"id"?: string,"method"?: Database["public"]['Enums']["payout_method"] | null,"paid_at"?: string | null,"period_end"?: string,"period_start"?: string,"reference"?: string | null,"runner_id"?: string,"status"?: Database["public"]['Enums']["payout_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payouts_runner_id_fkey"
+      columns: ["runner_id"]
+isOneToOne: false
+      referencedRelation: "runners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"email": string,"id": string,"role": Database["public"]['Enums']["user_role"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"id": string,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"id"?: string,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"runner_documents": {
+                  Row: {
+                    "created_at": string,"id": string,"mime_type": string | null,"original_filename": string | null,"runner_id": string,"storage_path": string,"type": Database["public"]['Enums']["runner_document_type"],"updated_at": string,"uploaded_at": string,"verified_at": string | null,"verified_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"mime_type"?: string | null,"original_filename"?: string | null,"runner_id": string,"storage_path": string,"type": Database["public"]['Enums']["runner_document_type"],"updated_at"?: string,"uploaded_at"?: string,"verified_at"?: string | null,"verified_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"mime_type"?: string | null,"original_filename"?: string | null,"runner_id"?: string,"storage_path"?: string,"type"?: Database["public"]['Enums']["runner_document_type"],"updated_at"?: string,"uploaded_at"?: string,"verified_at"?: string | null,"verified_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "runner_documents_runner_id_fkey"
+      columns: ["runner_id"]
+isOneToOne: false
+      referencedRelation: "runners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "runner_documents_verified_by_fkey"
+      columns: ["verified_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"runner_events": {
+                  Row: {
+                    "actor_id": string | null,"created_at": string,"event_type": string,"from_status": Database["public"]['Enums']["runner_status"] | null,"id": string,"note": string | null,"runner_id": string,"to_status": Database["public"]['Enums']["runner_status"] | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"created_at"?: string,"event_type": string,"from_status"?: Database["public"]['Enums']["runner_status"] | null,"id"?: string,"note"?: string | null,"runner_id": string,"to_status"?: Database["public"]['Enums']["runner_status"] | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"created_at"?: string,"event_type"?: string,"from_status"?: Database["public"]['Enums']["runner_status"] | null,"id"?: string,"note"?: string | null,"runner_id"?: string,"to_status"?: Database["public"]['Enums']["runner_status"] | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "runner_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "runner_events_runner_id_fkey"
+      columns: ["runner_id"]
+isOneToOne: false
+      referencedRelation: "runners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"runners": {
+                  Row: {
+                    "agreements": NonNullable<Json>,"approved_at": string | null,"approved_by": string | null,"created_at": string,"dryer": NonNullable<Json>,"email": string,"home_address": NonNullable<Json>,"id": string,"insurance": NonNullable<Json>,"name": string,"payout_handle": string | null,"payout_method": Database["public"]['Enums']["payout_method"] | null,"phone": string,"profile_id": string | null,"reference": NonNullable<Json>,"rejected_reason": string | null,"service_zips": (string)[],"status": Database["public"]['Enums']["runner_status"],"updated_at": string,"vehicle": NonNullable<Json>,"washer": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agreements"?: NonNullable<Json>,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"dryer"?: NonNullable<Json>,"email": string,"home_address"?: NonNullable<Json>,"id"?: string,"insurance"?: NonNullable<Json>,"name": string,"payout_handle"?: string | null,"payout_method"?: Database["public"]['Enums']["payout_method"] | null,"phone": string,"profile_id"?: string | null,"reference"?: NonNullable<Json>,"rejected_reason"?: string | null,"service_zips"?: (string)[],"status"?: Database["public"]['Enums']["runner_status"],"updated_at"?: string,"vehicle"?: NonNullable<Json>,"washer"?: NonNullable<Json>
+                  }
+                  Update: {
+                    "agreements"?: NonNullable<Json>,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"dryer"?: NonNullable<Json>,"email"?: string,"home_address"?: NonNullable<Json>,"id"?: string,"insurance"?: NonNullable<Json>,"name"?: string,"payout_handle"?: string | null,"payout_method"?: Database["public"]['Enums']["payout_method"] | null,"phone"?: string,"profile_id"?: string | null,"reference"?: NonNullable<Json>,"rejected_reason"?: string | null,"service_zips"?: (string)[],"status"?: Database["public"]['Enums']["runner_status"],"updated_at"?: string,"vehicle"?: NonNullable<Json>,"washer"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "runners_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "runners_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"settings": {
+                  Row: {
+                    "created_at": string,"key": string,"updated_at": string,"value": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"key": string,"updated_at"?: string,"value": NonNullable<Json>
+                  }
+                  Update: {
+                    "created_at"?: string,"key"?: string,"updated_at"?: string,"value"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "claim_order":
+{ Args: { "p_order_id": string }; Returns: {
+              "accepted_at": string | null,
+"actual_bags": number | null,
+"canceled_at": string | null,
+"canceled_reason": string | null,
+"city": string,
+"completed_at": string | null,
+"created_at": string,
+"customer_id": string | null,
+"delivered_at": string | null,
+"delivery_fee_cents": number,
+"email": string | null,
+"estimated_bags": number,
+"id": string,
+"late_cancel_fee_cents": number,
+"name": string,
+"order_details": string | null,
+"per_bag_cents": number,
+"phone": string,
+"picked_up_at": string | null,
+"pickup_date": string,
+"platform_fee_cents": number,
+"runner_id": string | null,
+"runner_payout_cents": number,
+"source": string,
+"state": string,
+"status": Database["public"]['Enums']["order_status"],
+"street": string,
+"total_cents": number,
+"updated_at": string,
+"window": Database["public"]['Enums']["pickup_window"],
+"zip": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"current_approved_runner_id":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"current_customer_ids":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"current_runner_id":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"current_runner_zips":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"is_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           }
+          }
+          Enums: {
+            "invoice_method": "zelle"|"venmo"|"other","invoice_status": "unpaid"|"paid"|"waived","order_event_type": "status_change"|"note"|"issue_reported"|"bag_count_adjusted","order_status": "pending"|"pending_out_of_area"|"waiting_for_runners"|"accepted"|"picked_up"|"washing"|"out_for_delivery"|"delivered"|"completed"|"canceled"|"no_show","payout_method": "zelle"|"venmo","payout_status": "pending"|"paid","pickup_window": "am"|"pm","runner_document_type": "drivers_license"|"vehicle_reg"|"insurance_card"|"equipment_photo"|"w9","runner_status": "pending"|"needs_info"|"approved"|"suspended"|"rejected","user_role": "customer"|"runner"|"admin"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            "invoice_method": ["zelle", "venmo", "other"],"invoice_status": ["unpaid", "paid", "waived"],"order_event_type": ["status_change", "note", "issue_reported", "bag_count_adjusted"],"order_status": ["pending", "pending_out_of_area", "waiting_for_runners", "accepted", "picked_up", "washing", "out_for_delivery", "delivered", "completed", "canceled", "no_show"],"payout_method": ["zelle", "venmo"],"payout_status": ["pending", "paid"],"pickup_window": ["am", "pm"],"runner_document_type": ["drivers_license", "vehicle_reg", "insurance_card", "equipment_photo", "w9"],"runner_status": ["pending", "needs_info", "approved", "suspended", "rejected"],"user_role": ["customer", "runner", "admin"]
+          }
+        }
+} as const

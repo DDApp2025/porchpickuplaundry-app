@@ -1,26 +1,131 @@
 @import "tailwindcss";
 
+/* Porch Pickup Laundry brand tokens (match porchpickuplaundry.com) */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --navy: #1a2744;
+  --navy-deep: #0f1a2e;
+  --navy-mid: #2d4070;
+  --cream: #faf7f2;
+  --cream-2: #f5f0e8;
+  --stone: #e2d9c8;
+  --gold: #b8942a;
+  --gold-light: #f5ecd0;
+  --text: #0f1a2e;
+  --muted: #3a4a6b;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-navy: var(--navy);
+  --color-navy-deep: var(--navy-deep);
+  --color-navy-mid: var(--navy-mid);
+  --color-cream: var(--cream);
+  --color-cream-2: var(--cream-2);
+  --color-stone: var(--stone);
+  --color-gold: var(--gold);
+  --color-gold-light: var(--gold-light);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --font-display: var(--font-playfair), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-jost), "Helvetica Neue", Arial, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--cream);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
+/* Shared form controls */
+.field {
+  display: block;
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid var(--stone);
+  background: #fff;
+  padding: 0.65rem 0.8rem;
+  font-size: 1rem;
+  color: var(--text);
+}
+.field:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-color: var(--gold);
+}
+.field-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--navy);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 0.7rem 1.4rem;
+  font-weight: 500;
+  font-size: 0.95rem;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--navy);
+  color: var(--cream);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--navy-mid);
+}
+.btn-gold {
+  background: var(--gold);
+  color: #fff;
+}
+.btn-gold:hover:not(:disabled) {
+  background: #a3821f;
+}
+.btn-outline {
+  border: 1px solid var(--navy);
+  color: var(--navy);
+  background: transparent;
+}
+.btn-outline:hover:not(:disabled) {
+  background: var(--cream-2);
+}
+.btn-danger {
+  background: #9b2c2c;
+  color: #fff;
+}
+.card {
+  background: #fff;
+  border: 1px solid var(--stone);
+  border-radius: 0.9rem;
+  padding: 1.25rem;
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--cream-2) 25%, var(--stone) 50%, var(--cream-2) 75%);
+  background-size: 200% 100%;
+  animation: skeleton 1.2s ease-in-out infinite;
+  border-radius: 0.5rem;
+}
+@keyframes skeleton {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
