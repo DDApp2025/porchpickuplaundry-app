@@ -46,6 +46,9 @@ export function BrandShell({
           <Link href="/runner-agreement" className="hover:underline">
             Runner Agreement
           </Link>
+          <Link href="/liability" className="hover:underline">
+            Liability
+          </Link>
         </div>
       </footer>
     </div>

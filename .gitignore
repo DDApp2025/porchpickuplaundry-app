@@ -49,3 +49,6 @@ supabase/.temp
 /test-results/
 /playwright-report/
 /playwright/.cache/
+
+# Rendered email previews
+email-previews/

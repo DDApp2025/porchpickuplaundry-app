@@ -89,3 +89,82 @@ Every approval, rejection of an approved Runner, or status change recounts appro
 - `e2e/s2-runner-application.spec.ts`: 2 of 2 pass. Seed application submitted end to end, appears in /admin/applications with all 4 documents, approved, approval email logged with a sign-in link, runner status approved. Unsafe filename refused.
 - First run failed on a test selector (two fields matched "Email"); fixed in the test helper, not the app.
 - `npm run lint`, `npm run typecheck`, `npm test` (15 of 15), `npm run build`: pass.
+
+## 2026-12-16T13:50:00-08:00 | Session 2 | Pushed
+Commit 4b4f971 `[S2] Runner application + admin review` pushed to origin main.
+
+## 2026-12-16T13:55:00-08:00 | Sessions 3-6 | Shared order logic and parallel build
+Wrote `src/lib/orders.ts` (status steps, conditional updates so double taps cannot double-apply, repricing at pickup with the real bag count, audit events, invoices on delivery and late fees, cancel rules, admin override, invoice paid moves the order to completed) and `src/lib/order-notifications.ts` (customer emails on ACCEPTED, PICKED_UP, OUT_FOR_DELIVERY, DELIVERED with invoice). Then ran three parallel agents with strict file boundaries: Session 3 Runner portal, Session 4 admin dashboard, Session 6 email templates, legal pages and error pages. The main thread built Session 5. Agents did not build, commit or run E2E; all verification is run afterwards in one place.
+
+## 2026-12-16T13:56:00-08:00 | Session 3-5 | ASSUMPTION: order lifecycle rules
+- Runner steps: accepted, picked up (bag count required, order repriced), washing, out for delivery, delivered. Delivered creates the invoice. Invoice marked paid moves the order to completed.
+- A Runner may release an accepted order before pickup (back to pending, no fee).
+- A Runner may report a no show before pickup: charged like a late cancel ($10: $7 Runner, $3 platform), invoiced to the customer.
+- Customer cancel: free until a Runner accepts; after acceptance and before pickup the $10 late cancel fee applies; after pickup the order cannot be canceled online.
+- Platform fee is recalculated with the current `platform_fee_pct` when the real bag count is entered; the per-bag price stays the one stored on the order at booking.
+- The under-2-bag $10 delivery fee is part of the order total and is split 89/11 like the rest of the order.
+
+## 2026-12-16T14:05:00-08:00 | Session 5 | Booking API
+`POST /api/bookings` accepts the exact fields the marketing form sends (multipart, urlencoded or JSON): name, phone, street, city, state, zip, pickup_date, window ("AM (8am to 12pm)" or "am"), bags ("2 bags", "5 or more bags", "Under 2 bags ($10 delivery fee)"), details, plus the honeypot `_gotcha` (filled means spam: reply ok, store nothing). Validation errors return 422 in Formspree's shape `{ errors: [{ message }] }` so the site's existing error display works unchanged. Success returns 201 with `orderId`, `orderNumber`, `status`, `statusUrl`. Without an Accept: application/json header (a plain HTML form post) it redirects to the order page.
+
+## 2026-12-16T14:06:00-08:00 | Session 5 | CORS
+Allowed origins: `NEXT_PUBLIC_MARKETING_URL` (https://porchpickuplaundry.com), its www form, and any in `BOOKING_ALLOWED_ORIGINS`. Cross-site posts from any other origin get 403.
+
+## 2026-12-16T14:07:00-08:00 | Session 5 | ASSUMPTION: email added to the marketing form
+The live form has no email field, but booking confirmation, status emails, invoices and the customer sign-in link all need one. Added a required Email field to the marketing form. The API still accepts bookings without email (for visitors on an old cached copy of the page); those orders get no emails and the admin follows up by text.
+
+## 2026-12-16T14:08:00-08:00 | Session 5 | ASSUMPTION: booking status rules
+ZIP not in `service_area_zips`: `pending_out_of_area` and every admin email is notified. In area but fewer than 3 approved Runners: `waiting_for_runners`. Otherwise `pending`, and approved Runners whose ZIP list includes the order ZIP get the "new pickup available" email. When the third Runner is approved, waiting orders move to pending and those Runners are emailed.
+
+## 2026-12-16T14:10:00-08:00 | Session 5 | Customer order page
+`/order/[id]`: without signing in it shows only the order number and a "Check status: email me a link" button that sends a 30 minute single-use link to the email on the order (never to a typed address; at most one link per address per minute). Signed in with the order's email (or as admin) it shows progress, the Runner's first name once accepted, estimated return, totals, the invoice with Zelle and Venmo instructions, and the cancel button with the fee rule. The booking confirmation email also carries a 30 minute status link.
+
+## 2026-12-16T14:11:00-08:00 | Session 5 | ASSUMPTION: estimated return
+Shown as about 48 hours after pickup (or 48 hours after the scheduled pickup date before pickup). Not stated in the playbook; adjust in `src/app/order/[id]/page.tsx` (`estimatedReturn`).
+
+## 2026-12-16T14:15:00-08:00 | Session 5 | DECISION: marketing site change pushed to a branch, not to the live site
+GitHub Pages serves porchpickuplaundry.com from `main`. The app is not deployed yet (Vercel, DNS and Supabase cloud are operator steps), so pointing the live form at app.porchpickuplaundry.com today would break live bookings. Playbook rule 9 (preserve the live deployment) wins over "push both": the form change is committed on branch `app-backend-form` in DDApp2025/porchpickuplaundry.com and pushed as that branch only. No PR opened (playbook says no PRs without the operator). Merging it is in DEFERRED.md and RESUME_HERE.md, after the app is live. The new form script also falls back to Formspree automatically on network or server errors, so even an early merge would not lose bookings.
+
+## 2026-12-16T14:20:00-08:00 | Session 3 | Runner portal built (parallel agent)
+Pages under `src/app/runner/(portal)/` guarded by `requireRunner` (every server action uses `requireApprovedRunner`): `/runner` Available Orders polled every 30 seconds with SWR from `/api/runner/available`, accept with optimistic removal through the `claim_order` SQL function (first accept wins), `/runner/my-orders` (Active and History), `/runner/order/[id]` (one next-step button, bag count required at pickup, release, customer-not-there), `/runner/earnings`, `/runner/profile` (phone, areas, payout, insurance re-upload, W-9 upload). `/runner/login` sends 15 minute links. Loading skeletons on each page. Week math in `src/lib/runner-portal.ts` with unit tests.
+
+## 2026-12-16T14:20:00-08:00 | Session 3 | ASSUMPTIONS
+- Available orders show area, ZIP, date, window, estimated bags and estimated pay only. Customer name, phone and street appear after the Runner accepts.
+- Available orders are read with the Runner's own session, so Row Level Security applies on top of the filters.
+- Non-approved Runners see a status message and cannot act. Suspended Runners can view history, earnings and profile.
+- Earnings count delivered and completed orders by `delivered_at`, and late cancel or no show fees by `canceled_at`. "Last week, paid" sums paid payouts whose period starts last Sunday.
+- Saving the profile rewrites `service_zips` only when the chosen areas change, so ZIPs an admin set by hand are kept.
+- Profile changes and document uploads write `runner_events` rows; new documents stay unverified for admin review.
+
+## 2026-12-16T14:25:00-08:00 | Session 3 | FIX: free cancels kept an estimated payout
+Found during the Session 3 review: a free cancel left the booking estimate in `runner_payout_cents`, which would count toward earnings and payouts if any query missed the fee check. `cancelOrder` (free path) and the admin cancel or no-show override now zero all money fields when no late fee applies.
+
+## 2026-12-16T14:30:00-08:00 | Session 4 | Admin dashboard built (parallel agent)
+`/admin` (stats, LAUNCH READY banner at 3 approved Runners, attention list), `/admin/runners` (filters, inline status and exact ZIP edit), `/admin/orders` and `/admin/orders/[id]` (filters, full audit trail, status override, cancel, assign or unassign Runner, notes), `/admin/payouts` (weekly Sunday to Saturday report, Mark Paid with reference, payout email, CSV export), `/admin/invoices` (aged buckets, Mark Paid, Waive, Send reminder), `/admin/settings`. Every page and action calls `requireAdmin`; middleware sends non-admins from /admin to /. Week math in `src/lib/payouts.ts` with unit tests.
+
+## 2026-12-16T14:30:00-08:00 | Session 4 | ASSUMPTIONS
+- "Revenue this week" on admin home is the platform share (`platform_fee_cents`) of orders delivered this week plus late fees charged this week. Gross order total and Runner payouts owed are shown next to it.
+- Payout report per Runner: delivered or completed orders with `delivered_at` in the week, plus late cancel and no show shares by `canceled_at`, skipping orders already in a payout. Re-running tops up a pending payout and never double-counts (`payout_lines.order_id` is unique). Orders that arrive after a payout was marked paid are reported in the notice for manual handling.
+- Mark Paid on a payout needs the method and a reference number, then emails the Runner. Invoice Mark Paid accepts Zelle, Venmo or Other; the order becomes completed.
+- Waive sets the invoice to waived and keeps the reason in `invoices.reference`.
+- Admin can assign any approved Runner to an order not yet picked up (covers out-of-area orders) and unassign back to pending. Neither emails the customer.
+- Status override never emails the customer; admin cancel charges no late fee.
+- Settings are entered in dollars and stored in cents. The admin list cannot be emptied and cannot drop the signed-in admin. The Venmo handle is stored with a leading @. Changing the launch threshold re-checks launch readiness.
+- The payout CSV neutralizes cells beginning with = + - @ so a spreadsheet will not run them as formulas.
+
+## 2026-12-16T14:35:00-08:00 | Session 6 | Templates, legal, polish built (parallel agent)
+14 React Email templates in `src/emails/` on the shared branded layout; `npm run email:render` writes all of them to `email-previews/` and fails on any render error or em-dash. Legal drafts in `/legal/` (Independent Contractor Agreement, Terms of Service, Privacy Policy, Liability Disclaimer), each starting with `<!-- REQUIRES ATTORNEY REVIEW BEFORE PUBLIC USE -->`, with clear `[PLACEHOLDERS]` and `[CONFIRM WITH COUNSEL: ...]` notes. Public pages `/terms`, `/privacy`, `/runner-agreement` and `/liability` render them with the banner "Draft terms, pending legal review. Not yet in force." controlled by `SHOW_DRAFT_BANNER` in `src/app/(legal)/draft-banner.tsx`. Branded 404, error and global error pages. Reusable skeletons in `src/components/skeletons.tsx`. Added the `marked` package for markdown; raw HTML in the legal files is escaped.
+
+## 2026-12-16T14:35:00-08:00 | Session 6 | ASSUMPTION: fourth legal page
+Added `/liability` so the Liability Disclaimer is reachable like the other three, and linked it in the footer.
+
+## 2026-12-16T14:40:00-08:00 | ALL | CORRECTION: earlier em-dash scans were invalid
+The Session 1 and Session 2 entries above say an em-dash scan found none. That scan used `grep $'\u2014'`, which in this Git Bash searches for the literal text `\u2014`, not the character (confirmed with a test file). A real scan found 2 em-dashes in comments of the CLI-generated `supabase/config.jsonc`; both replaced. Added `npm run check:emdash` (`scripts/check-no-emdash.mjs`, a real UTF-8 scan) and put it in CI. It now reports none in the app repo and in the marketing site repo.
+
+## 2026-12-16T14:45:00-08:00 | Session 6 | FIX: /runner-agreement was behind the Runner sign-in
+The new E2E check caught it: the middleware guarded every path starting with `/runner`, which included `/runner-agreement`, so signed-out applicants could not read the agreement linked from /apply. The guard now matches whole path segments (`/runner` or `/runner/...`, same for `/admin`).
+
+## 2026-12-16T14:50:00-08:00 | Sessions 3-6 | Verification (whole tree)
+- `npm run lint`: pass. `npm run typecheck`: pass. `npm test`: 37 of 37. `npm run check:emdash`: none. `npx tsx scripts/render-emails.ts`: 14 of 14 templates rendered. `npm run build`: pass (legal pages prerendered from /legal).
+- `npx playwright test`: 18 of 18 pass after the middleware fix (S2 x2, S3 x2 including a two-Runner race on claim_order, S4 x2 including payout report, invoice paid and non-admin redirect, S5 x6 including the real marketing form against the local app and the Formspree fallback, S6 x6).
+- Commits for Sessions 3 to 6 are made in order from the verified tree. Each session's commit carries the email templates its own code imports; intermediate commits were not built one by one, the final tree was.

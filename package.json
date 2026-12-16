@@ -15,12 +15,14 @@
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
     "seed": "tsx scripts/seed.ts",
     "email:preview": "email dev --dir src/emails --port 3001",
-    "email:render": "tsx scripts/render-emails.ts"
+    "email:render": "tsx scripts/render-emails.ts",
+    "check:emdash": "node scripts/check-no-emdash.mjs"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
+    "marked": "^18.4.2",
     "next": "15.5.31",
     "react": "19.1.0",
     "react-dom": "19.1.0",
