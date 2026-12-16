@@ -192,3 +192,9 @@ GitHub Actions run 49908128350: em-dash check, lint, type check, unit tests, Sup
 Reproduced locally with `next build` + `next start`: after a server action that ends with `redirect()` back to the same page with `?notice=` (for example "Add note" on /admin/orders/[id], "Approve" on /admin/applications/[id]), the page body sometimes renders empty (only empty Suspense markers) until the page is reloaded. The action itself always succeeds (data saved, emails sent); a reload shows the correct page and notice. Intermittent: about 1 to 2 of 3 attempts. Not seen in `next dev`.
 Hypotheses tested and ruled out: (1) the page's own loading.tsx, (2) `revalidatePath` before `redirect`, (3) the `(dashboard)` group loading.tsx. Root cause not found in this run. Not fixed.
 Decision: playbook Session 7 verification says E2E must pass against the local Next.js dev server, so CI now runs E2E with the dev server (`npm run dev`). The production issue is listed first under Known issues in RESUME_HERE.md, with reproduction steps, and must be fixed before real admin use.
+
+## 2026-12-16T15:55:00-08:00 | Session 7 | CI green
+GitHub Actions run 49911054969: all steps pass; E2E 17 passed, 2 skipped (marketing-site tests need the marketing repo checkout).
+
+## 2026-12-16T16:00:00-08:00 | Session 7 | Resume sheet
+Wrote `RESUME_HERE.md` per playbook Section 9 (status, what runs, operator steps in order, assumptions, known issues, exact commands). Added payment handles, Runner recruitment and the production blank-page fix to `DEFERRED.md`. Build complete for Sessions 1 to 7.
