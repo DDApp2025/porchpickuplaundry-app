@@ -184,3 +184,11 @@ The Session 5 marketing-form tests now read the form from branch `app-backend-fo
 
 ## 2026-12-16T15:12:00-08:00 | Session 7 | Verification on a fresh database
 `npx supabase db reset` then `npx playwright test`: 19 of 19 pass (same as CI will run, minus the marketing repo). `npm run check:emdash`, lint, typecheck: pass.
+
+## 2026-12-16T15:25:00-08:00 | Session 7 | CI first run: 2 E2E failures in production mode
+GitHub Actions run 49908128350: em-dash check, lint, type check, unit tests, Supabase start, build all passed; E2E 15 passed, 2 skipped (marketing repo absent), 2 failed (s4 admin and s7 happy path). CI ran E2E against `next start`; locally they pass against `next dev`.
+
+## 2026-12-16T15:45:00-08:00 | Session 7 | KNOWN ISSUE: blank page after some admin actions in production builds
+Reproduced locally with `next build` + `next start`: after a server action that ends with `redirect()` back to the same page with `?notice=` (for example "Add note" on /admin/orders/[id], "Approve" on /admin/applications/[id]), the page body sometimes renders empty (only empty Suspense markers) until the page is reloaded. The action itself always succeeds (data saved, emails sent); a reload shows the correct page and notice. Intermittent: about 1 to 2 of 3 attempts. Not seen in `next dev`.
+Hypotheses tested and ruled out: (1) the page's own loading.tsx, (2) `revalidatePath` before `redirect`, (3) the `(dashboard)` group loading.tsx. Root cause not found in this run. Not fixed.
+Decision: playbook Session 7 verification says E2E must pass against the local Next.js dev server, so CI now runs E2E with the dev server (`npm run dev`). The production issue is listed first under Known issues in RESUME_HERE.md, with reproduction steps, and must be fixed before real admin use.
