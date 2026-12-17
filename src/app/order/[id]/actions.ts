@@ -3,6 +3,7 @@
 import { createElement } from "react";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { getLocale, getT } from "@/i18n/server";
 import { createLoginLink, LINK_TTL_MINUTES } from "@/lib/auth/links";
 import { getCurrentUser } from "@/lib/auth/session";
 import { sendEmail } from "@/lib/email/send";
@@ -20,13 +21,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * address typed by the visitor). At most one link per address per minute.
  */
 export async function requestOrderLink(_prev: OrderLinkState, formData: FormData): Promise<OrderLinkState> {
+  const t = await getT("order");
   const orderId = String(formData.get("order_id") ?? "");
-  if (!UUID.test(orderId)) return { error: "This order link is not valid." };
+  if (!UUID.test(orderId)) return { error: t("linkInvalid") };
 
   const supabase = createServiceClient();
   const { data: order } = await supabase.from("orders").select("id, email").eq("id", orderId).maybeSingle();
-  if (!order) return { error: "We could not find this order." };
-  if (!order.email) return { error: `This order has no email address. Please email us at ${CONTACT_EMAIL} for an update.` };
+  if (!order) return { error: t("orderNotFound") };
+  if (!order.email) return { error: t("noEmail", { email: CONTACT_EMAIL }) };
 
   const oneMinuteAgo = new Date(Date.now() - 60_000).toISOString();
   const { count } = await supabase
@@ -39,10 +41,10 @@ export async function requestOrderLink(_prev: OrderLinkState, formData: FormData
   const link = await createLoginLink({ email: order.email, purpose: "customer", redirectTo: `/order/${order.id}` });
   await sendEmail({
     to: order.email,
-    subject: "Your Porch Pickup Laundry order link",
+    subject: t("linkSubject"),
     template: "sign-in-link",
     relatedOrderId: order.id,
-    react: createElement(SignInLink, { url: link.url, ttlMinutes: LINK_TTL_MINUTES.customer, area: "Customer" }),
+    react: createElement(SignInLink, { url: link.url, ttlMinutes: LINK_TTL_MINUTES.customer, area: "Customer", locale: await getLocale() }),
   });
   return { sent: true };
 }
@@ -58,7 +60,7 @@ export async function cancelMyOrder(formData: FormData) {
   if (!order || !order.email || order.email.toLowerCase() !== user.email.toLowerCase()) redirect(`/order/${orderId}`);
 
   const reason = String(formData.get("reason") ?? "").trim().slice(0, 300) || null;
-  const result = await cancelOrder({ orderId, actorId: user.id, reason, by: "customer" });
+  const result = await cancelOrder({ orderId, actorId: user.id, reason, by: "customer", locale: await getLocale() });
   revalidatePath(`/order/${orderId}`);
   const q = result.ok ? "notice=canceled" : `error=${encodeURIComponent(result.message)}`;
   redirect(`/order/${orderId}?${q}`);

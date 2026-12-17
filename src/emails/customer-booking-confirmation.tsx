@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n/config";
+import { translator } from "../i18n/translate";
 import { CONTACT_EMAIL } from "../lib/contact";
 import { CTA, Callout, Details, EmailLayout, Muted, P } from "./components/layout";
 
@@ -14,15 +16,15 @@ export type CustomerBookingConfirmationProps = {
   statusUrl: string;
   ttlMinutes: number;
   state: "pending" | "waiting_for_runners" | "pending_out_of_area";
+  /** The order's language. */
+  locale?: Locale;
 };
 
-const NEXT_STEP: Record<CustomerBookingConfirmationProps["state"], string> = {
-  pending: "A local Runner will accept your pickup soon. We will email you as soon as they do.",
-  waiting_for_runners:
-    "We are bringing on Runners in your area right now. We will confirm your pickup by email before your pickup day.",
-  pending_out_of_area:
-    "Your address may be outside our current service area. We will contact you shortly to let you know if we can serve you.",
-};
+const NEXT_STEP = {
+  pending: "bkNextPending",
+  waiting_for_runners: "bkNextWaiting",
+  pending_out_of_area: "bkNextOutOfArea",
+} as const satisfies Record<CustomerBookingConfirmationProps["state"], string>;
 
 export default function CustomerBookingConfirmation({
   firstName,
@@ -36,32 +38,31 @@ export default function CustomerBookingConfirmation({
   statusUrl,
   ttlMinutes,
   state,
+  locale = "en",
 }: CustomerBookingConfirmationProps) {
+  const t = translator(locale, "email");
   return (
-    <EmailLayout preview={`We got your pickup request, order ${orderNumber}`} heading="We got your pickup request">
-      <P>Hi {firstName},</P>
-      <P>Thanks for booking with Porch Pickup Laundry. Here are the details we have:</P>
+    <EmailLayout preview={t("bkPreview", { order: orderNumber })} heading={t("bkHeading")} locale={locale}>
+      <P>{t("hi", { name: firstName })}</P>
+      <P>{t("bkThanks")}</P>
       <Details
         rows={[
-          ["Order", orderNumber],
-          ["Pickup day", pickupDate],
-          ["Pickup window", windowLabel],
-          ["Bags", bags],
-          ["Rush service", rush ? "Yes (+25 percent)" : "No"],
-          ...(rush && rushReturn ? [["Estimated return", rushReturn] as [string, string]] : []),
-          ["Estimated total", estimatedTotal],
+          [t("rowOrder"), orderNumber],
+          [t("rowPickupDay"), pickupDate],
+          [t("rowPickupWindow"), windowLabel],
+          [t("rowBags"), bags],
+          [t("rowRushService"), rush ? t("bkRushYes") : t("no")],
+          ...(rush && rushReturn ? [[t("rowEstimatedReturn"), rushReturn] as [string, string]] : []),
+          [t("rowEstimatedTotal"), estimatedTotal],
         ]}
       />
       <Callout>
-        <P>{NEXT_STEP[state]}</P>
+        <P>{t(NEXT_STEP[state])}</P>
       </Callout>
-      <CTA href={statusUrl}>Check your order status</CTA>
-      <Muted>
-        This status link works once and expires in {ttlMinutes} minutes. After that, open any of our order emails and ask
-        for a fresh link.
-      </Muted>
-      <Muted>The final total is set when your Runner counts the bags at pickup.</Muted>
-      <Muted>Need to change something? Reply to this email or write to us at {CONTACT_EMAIL}.</Muted>
+      <CTA href={statusUrl}>{t("bkCta")}</CTA>
+      <Muted>{t("bkLink", { minutes: ttlMinutes })}</Muted>
+      <Muted>{t("bkFinal")}</Muted>
+      <Muted>{t("bkChange", { email: CONTACT_EMAIL })}</Muted>
     </EmailLayout>
   );
 }

@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n/config";
+import { translator } from "../i18n/translate";
 import { CTA, Callout, Details, EmailLayout, Muted, P } from "./components/layout";
 
 export type CustomerOrderAcceptedProps = {
@@ -6,25 +8,28 @@ export type CustomerOrderAcceptedProps = {
   runnerFirstName: string;
   pickupDate: string;
   windowLabel: string;
+  /** The order's language. */
+  locale?: Locale;
 };
 
-export default function CustomerOrderAccepted({ firstName, orderUrl, runnerFirstName, pickupDate, windowLabel }: CustomerOrderAcceptedProps) {
+export default function CustomerOrderAccepted({ firstName, orderUrl, runnerFirstName, pickupDate, windowLabel, locale = "en" }: CustomerOrderAcceptedProps) {
+  const t = translator(locale, "email");
   return (
-    <EmailLayout preview={`${runnerFirstName} will pick up your laundry`} heading="Your pickup is confirmed">
-      <P>Hi {firstName},</P>
-      <P>Good news: {runnerFirstName}, a local Porch Pickup Laundry Runner, accepted your pickup.</P>
+    <EmailLayout preview={t("accPreview", { runner: runnerFirstName })} heading={t("accHeading")} locale={locale}>
+      <P>{t("hi", { name: firstName })}</P>
+      <P>{t("accBody", { runner: runnerFirstName })}</P>
       <Details
         rows={[
-          ["Pickup day", pickupDate],
-          ["Pickup window", windowLabel],
-          ["Your Runner", runnerFirstName],
+          [t("rowPickupDay"), pickupDate],
+          [t("rowPickupWindow"), windowLabel],
+          [t("accRowRunner"), runnerFirstName],
         ]}
       />
       <Callout>
-        <P>Please leave your bags on the porch or by the front door before your pickup window starts. Tie them closed and keep delicates in a separate bag.</P>
+        <P>{t("accCallout")}</P>
       </Callout>
-      <CTA href={orderUrl}>View your order</CTA>
-      <Muted>Plans changed? You can cancel from your order page. A $10 fee applies once a Runner has accepted.</Muted>
+      <CTA href={orderUrl}>{t("viewOrder")}</CTA>
+      <Muted>{t("accCancel")}</Muted>
     </EmailLayout>
   );
 }

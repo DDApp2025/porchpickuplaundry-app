@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n/config";
+import { translator } from "../i18n/translate";
 import { CTA, Details, EmailLayout, Muted, P } from "./components/layout";
 
 export type CustomerOrderPickedUpProps = {
@@ -12,29 +14,29 @@ export type CustomerOrderPickedUpProps = {
   totalFormatted: string;
   /** For a Rush order, when it comes back, like "today by 8 PM". */
   rushReturn?: string | null;
+  /** The order's language. */
+  locale?: Locale;
 };
 
-export default function CustomerOrderPickedUp({ firstName, orderUrl, payUrl, invoiceNumber, runnerFirstName, bags, lines, totalFormatted, rushReturn }: CustomerOrderPickedUpProps) {
+export default function CustomerOrderPickedUp({ firstName, orderUrl, payUrl, invoiceNumber, runnerFirstName, bags, lines, totalFormatted, rushReturn, locale = "en" }: CustomerOrderPickedUpProps) {
+  const t = translator(locale, "email");
   return (
-    <EmailLayout preview={`Your laundry is picked up. Total ${totalFormatted}`} heading="We have your laundry">
-      <P>Hi {firstName},</P>
-      <P>{runnerFirstName} picked up your laundry and will wash and fold it with fragrance-free detergent.</P>
+    <EmailLayout preview={t("puPreview", { total: totalFormatted })} heading={t("puHeading")} locale={locale}>
+      <P>{t("hi", { name: firstName })}</P>
+      <P>{t("puBody", { runner: runnerFirstName })}</P>
       <Details
         rows={[
-          ["Bags picked up", String(bags)],
-          ["Invoice", invoiceNumber],
+          [t("puRowBags"), String(bags)],
+          [t("rowInvoice"), invoiceNumber],
           ...lines.map((l) => [l.label, l.amount] as [string, string]),
-          ["Total", totalFormatted],
-          ...(rushReturn ? [["Estimated return", rushReturn] as [string, string]] : []),
+          [t("rowTotal"), totalFormatted],
+          ...(rushReturn ? [[t("rowEstimatedReturn"), rushReturn] as [string, string]] : []),
         ]}
       />
-      <P>Your total is final now that the bags are counted. You can pay securely by card or bank account with Stripe using the button below, any time before or after delivery.</P>
-      <CTA href={payUrl}>Pay {totalFormatted}</CTA>
-      <P>{rushReturn ? `This is a Rush order, so it comes back ${rushReturn}. ` : ""}We will email you again when your laundry is on its way back.</P>
-      <Muted>
-        Payments are processed by Stripe. Please pay Porch Pickup Laundry through this link, not your Runner. If the bag count looks wrong, reply to
-        this email before paying and we will sort it out. Order details: {orderUrl}
-      </Muted>
+      <P>{t("puFinal")}</P>
+      <CTA href={payUrl}>{t("payAmount", { amount: totalFormatted })}</CTA>
+      <P>{(rushReturn ? `${t("puRush", { when: rushReturn })} ` : "") + t("puAgain")}</P>
+      <Muted>{t("puNote", { url: orderUrl })}</Muted>
     </EmailLayout>
   );
 }

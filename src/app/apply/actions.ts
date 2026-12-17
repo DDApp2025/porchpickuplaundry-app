@@ -11,7 +11,10 @@ import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import { checkUpload } from "@/lib/uploads";
 import ApplicationReceived from "@/emails/application-received";
-import { applicationSchema, DOCUMENT_FIELDS, type ApplyState } from "./schema";
+import { getLocale } from "@/i18n/server";
+import { translator, type Translator } from "@/i18n/translate";
+import { saveRunnerLanguage } from "@/lib/language";
+import { buildApplicationSchema, DOCUMENT_FIELDS, type ApplyState } from "./schema";
 
 const TEXT_FIELDS = [
   "name", "email", "phone", "street", "city", "state", "zip",
@@ -23,6 +26,18 @@ const TEXT_FIELDS = [
   "confirm_age", "confirm_equipment", "consent_verify", "agree_ic", "agree_terms",
 ] as const;
 
+// checkUpload (src/lib/uploads.ts) returns English text. Each message is shown in the applicant's language
+// by matching it to an "apply" key; anything unexpected gets a general file message.
+const UPLOAD_MESSAGES: Record<string, Parameters<Translator<"apply">>[0]> = {
+  "The file is empty.": "fileEmpty",
+  "Each file must be 10 MB or smaller.": "fileTooBig",
+  "The file name is missing or too long.": "fileNameMissing",
+  "The file name contains characters we cannot accept.": "fileNameChars",
+  "Please upload a JPG, PNG or PDF file.": "fileType",
+  "That file name looks unsafe. Please rename the file and try again.": "fileNameUnsafe",
+  "That file does not look like a real JPG, PNG or PDF.": "fileNotReal",
+};
+
 export async function submitApplication(_prev: ApplyState, formData: FormData): Promise<ApplyState> {
   const raw: Record<string, string | string[]> = {};
   for (const f of TEXT_FIELDS) {
@@ -31,8 +46,11 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
   }
   raw.areas = formData.getAll("areas").map(String);
 
+  const locale = await getLocale();
+  const t = translator(locale, "apply");
+
   const fieldErrors: Record<string, string> = {};
-  const parsed = applicationSchema.safeParse(raw);
+  const parsed = buildApplicationSchema(t).safeParse(raw);
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
       const key = String(issue.path[0] ?? "form");
@@ -45,13 +63,13 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
   for (const doc of DOCUMENT_FIELDS) {
     const file = formData.get(doc.field);
     if (!(file instanceof File) || file.size === 0) {
-      fieldErrors[doc.field] = `Please attach your ${doc.label.toLowerCase()}.`;
+      fieldErrors[doc.field] = t(doc.missing);
       continue;
     }
     const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
     const check = checkUpload(file, head);
     if (!check.ok) {
-      fieldErrors[doc.field] = check.message;
+      fieldErrors[doc.field] = t(UPLOAD_MESSAGES[check.message] ?? "fileProblem");
       continue;
     }
     files.push({ type: doc.type, file, mime: check.mime, ext: check.ext });
@@ -60,7 +78,7 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
   const values = { ...raw };
   if (!parsed.success || Object.keys(fieldErrors).length > 0) {
     return {
-      message: "Please fix the highlighted fields. For safety, attached files must be chosen again.",
+      message: t("fixFields"),
       fieldErrors,
       values,
     };
@@ -75,11 +93,8 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
   const { data: existing } = await supabase.from("runners").select("id, status").ilike("email", input.email).maybeSingle();
   if (existing) {
     return {
-      message:
-        existing.status === "rejected"
-          ? "We already have an application from this email. Reply to our last email if your situation has changed."
-          : "We already have an application from this email. We will be in touch soon.",
-      fieldErrors: { email: "An application with this email already exists." },
+      message: existing.status === "rejected" ? t("alreadyRejected") : t("alreadyApplied"),
+      fieldErrors: { email: t("emailExists") },
       values,
     };
   }
@@ -114,8 +129,11 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
 
   if (insertError || !runner) {
     console.error("[apply] insert failed", insertError?.message);
-    return { message: "We could not save your application. Please try again in a few minutes.", values };
+    return { message: t("saveFailed"), values };
   }
+
+  // Emails to this Runner go out in the language they applied in. Never throws.
+  await saveRunnerLanguage(runner.id, locale);
 
   const uploaded: string[] = [];
   for (const f of files) {
@@ -128,7 +146,7 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
       // Undo the partial application so the person can simply try again.
       if (uploaded.length) await supabase.storage.from("runner-docs").remove(uploaded);
       await supabase.from("runners").delete().eq("id", runner.id);
-      return { message: "We could not upload your documents. Please try again in a few minutes.", values };
+      return { message: t("uploadFailed"), values };
     }
     uploaded.push(path);
     await supabase.from("runner_documents").insert({
@@ -144,10 +162,10 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
 
   await sendEmail({
     to: input.email,
-    subject: "We received your Runner application",
+    subject: t("emailSubject"),
     template: "application-received",
     relatedRunnerId: runner.id,
-    react: createElement(ApplicationReceived, { firstName: firstName(input.name) }),
+    react: createElement(ApplicationReceived, { firstName: firstName(input.name), locale }),
   });
 
   await alertAdminsNewApplication({

@@ -2,6 +2,8 @@ import "server-only";
 import { createElement } from "react";
 import type Stripe from "stripe";
 import CustomerBankPaymentFailed from "@/emails/customer-bank-payment-failed";
+import { toLocale } from "@/i18n/config";
+import { translator } from "@/i18n/translate";
 import { payUrl } from "@/lib/checkout";
 import { sendEmail } from "@/lib/email/send";
 import { firstNameOf, invoiceNumber, orderUrl } from "@/lib/order-notifications";
@@ -69,19 +71,23 @@ async function recordBankPaymentFailed(invoiceId: string, reference: string): Pr
     .maybeSingle();
   if (!invoice) return "invoice is not unpaid";
   await logOrderEvent({ orderId: invoice.order_id, eventType: "note", note: `Bank payment failed (${reference}). The customer was emailed to pay again.` });
-  const { data: order } = await supabase.from("orders").select("id, name, email").eq("id", invoice.order_id).single();
+  const { data: order } = await supabase.from("orders").select("id, name, email, language").eq("id", invoice.order_id).single();
   if (order?.email) {
+    // Sent in the language the order was booked in.
+    const locale = toLocale(order.language);
+    const t = translator(locale, "email");
     await sendEmail({
       to: order.email,
-      subject: `Your bank payment did not go through: invoice ${invoiceNumber(order.id)}`,
+      subject: t("subjBankFailed", { invoice: invoiceNumber(order.id) }),
       template: "customer-bank-payment-failed",
       relatedOrderId: order.id,
       react: createElement(CustomerBankPaymentFailed, {
-        firstName: firstNameOf(order.name),
+        firstName: firstNameOf(order.name, t("there")),
         orderUrl: orderUrl(order.id),
         payUrl: payUrl(order.id),
         invoiceNumber: invoiceNumber(order.id),
         totalFormatted: formatCents(invoice.amount_cents),
+        locale,
       }),
     });
   }

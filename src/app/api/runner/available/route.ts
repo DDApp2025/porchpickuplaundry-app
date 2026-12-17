@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { loadAvailableOrders } from "@/app/runner/available-data";
+import { getT } from "@/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ export async function GET() {
     if (!result.ok) return NextResponse.json({ error: result.message }, { status: result.status });
     return NextResponse.json({ orders: result.orders }, { headers: { "Cache-Control": "no-store" } });
   } catch {
-    return NextResponse.json({ error: "Could not load orders." }, { status: 500 });
+    const t = await getT("runner");
+    return NextResponse.json({ error: t("loadFailed") }, { status: 500 });
   }
 }

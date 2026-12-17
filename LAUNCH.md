@@ -5,7 +5,8 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 ## Part A: Fix the gaps in the code
 
 - [x] Item 0: platform keeps 14 percent, Runner gets 86, in the live setting, the default for a new database, every page, email, test and doc
-- [ ] Items 14 and 15: Robert says they are new, but LAUNCH_PLAN.md (saved 00:38) has no items 14 or 15 yet. Waiting for the saved plan.
+- [x] Item 14: Rush means same day (morning pickup, back by 8 PM; book by 8 PM the evening before; late Rush flagged and emailed to admins)
+- [x] Item 15: fixed specialty prices on the website ($30, $20, $15), live
 - [x] Runner home page with the plan's copy; same pitch, shorter, on /apply. Numbers come from settings.
 - [x] Reply-to info@nraai.com on every email
 - [x] Admin alerts: new application, new booking, order not accepted for 2 hours
@@ -19,11 +20,11 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 - [x] Committed and pushed both repos
 - [ ] **Waiting on Robert:** database update. Run in plain PowerShell, press the left arrow to choose Yes, press Enter:
       `cd C:\Projects\porchpickuplaundry-app; npx supabase db push --remote`
-      It should list 1 item: `20261217000002_rush_specialty_alerts.sql`.
+      It should list 1 item: `20261217000002_rush_specialty_alerts.sql` (Rush, specialty items, alerts, 14 percent fee, Rush late alert, language columns).
 - [x] Runner share is 86 percent: the live setting is already 14 percent platform fee. The app computes every number from it; the website section, contractor agreement draft and README now say 86.
 - [x] New home page live at https://app.porchpickuplaundry.com (shows $60.20 and 86%)
 - [x] Become a Runner menu link, footer link and section published early to the live site https://porchpickuplaundry.com (Robert's request)
-- [ ] Item 13: English and Spanish with an English | Español switch in the nav bar (app and marketing site, emails, Stripe locale). Not started. Do after items 0 to 12 work, before Part D.
+- [x] Item 13: English and Spanish with an English | Español switch in the top bar, live on both sites; emails in each person's language; Stripe Checkout in Spanish; legal pages translated (English governs)
 
 ## Part B: Email key
 
@@ -37,5 +38,6 @@ Not started. See `LAUNCH_PLAN.md`.
 ## Part F: Things that are not code
 
 - [ ] A native Spanish speaker should read the Spanish pages and emails before launch
-- [ ] Attorney review of the legal drafts (including the Spanish translations, which say the English version governs)
+- [ ] If you change specialty prices in admin settings, tell Claude Code to update the website to match.
+- [ ] Attorney review of the legal drafts (including the Spanish translations, which say the English version governs, and the Spanish wording for "not an employee")
 - See `LAUNCH_PLAN.md` Part F for the rest.

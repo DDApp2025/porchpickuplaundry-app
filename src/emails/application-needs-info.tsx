@@ -1,17 +1,20 @@
+import type { Locale } from "../i18n/config";
+import { translator } from "../i18n/translate";
 import { Callout, EmailLayout, Muted, P } from "./components/layout";
 
-export type ApplicationNeedsInfoProps = { firstName: string; note: string };
+export type ApplicationNeedsInfoProps = { firstName: string; note: string; locale?: Locale };
 
-export default function ApplicationNeedsInfo({ firstName, note }: ApplicationNeedsInfoProps) {
+export default function ApplicationNeedsInfo({ firstName, note, locale = "en" }: ApplicationNeedsInfoProps) {
+  const t = translator(locale, "email");
   return (
-    <EmailLayout preview="We need a little more information" heading="We need a little more information" badge="RUNNER">
-      <P>Hi {firstName},</P>
-      <P>We are reviewing your Runner application and need one more thing before we can finish:</P>
+    <EmailLayout preview={t("niHeading")} heading={t("niHeading")} badge="RUNNER" locale={locale}>
+      <P>{t("hi", { name: firstName })}</P>
+      <P>{t("niBody")}</P>
       <Callout>
         <P>{note}</P>
       </Callout>
-      <P>Reply to this email with the information or files and we will pick your application back up.</P>
-      <Muted>Thanks for your patience.</Muted>
+      <P>{t("niReply")}</P>
+      <Muted>{t("niThanks")}</Muted>
     </EmailLayout>
   );
 }

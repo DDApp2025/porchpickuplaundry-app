@@ -1,5 +1,8 @@
 // Order pricing. Pure functions, no I/O, covered by unit tests in pricing.test.ts.
 
+import type { Locale } from "@/i18n/config";
+import { translator, type Translator } from "@/i18n/translate";
+
 /** Rush service adds this percent to the order subtotal. */
 export const RUSH_PCT = 25;
 
@@ -112,10 +115,19 @@ export function readSpecialtyItems(value: unknown): SpecialtyItem[] {
   });
 }
 
-/** "2 Comforters", "1 Dog bed". */
-export function specialtyLabel(item: Pick<SpecialtyItem, "kind" | "count" | "label">): string {
-  const k = SPECIALTY_KINDS.find((x) => x.kind === item.kind);
-  const name = k ? (item.count === 1 ? k.label : k.plural) : item.label;
+type OrderTextKey = Parameters<Translator<"order">>[0];
+
+/** Translation keys (namespace "order") for each specialty item name, singular and plural. */
+const SPECIALTY_TEXT: Record<SpecialtyKind, [OrderTextKey, OrderTextKey]> = {
+  comforter: ["comforterOne", "comforterMany"],
+  dog_bed: ["dogBedOne", "dogBedMany"],
+  large_blanket: ["largeBlanketOne", "largeBlanketMany"],
+};
+
+/** "2 Comforters", "1 Dog bed" (Spanish: "2 edredones", "1 cama de perro"). */
+export function specialtyLabel(item: Pick<SpecialtyItem, "kind" | "count" | "label">, locale: Locale = "en"): string {
+  const keys = SPECIALTY_TEXT[item.kind] as [OrderTextKey, OrderTextKey] | undefined;
+  const name = keys ? translator(locale, "order")(item.count === 1 ? keys[0] : keys[1]) : item.label;
   return `${item.count} ${name}`;
 }
 
@@ -133,15 +145,18 @@ export type InvoiceLineOrder = {
  * Invoice line items from an order's stored prices: bags, under-minimum delivery fee, each specialty item,
  * and the rush fee. A late cancel or no show invoice is the fee alone. The lines add up to the order total.
  */
-export function invoiceLineItems(order: InvoiceLineOrder): { label: string; cents: number }[] {
-  if (order.late_cancel_fee_cents > 0) return [{ label: "Late cancel fee", cents: order.late_cancel_fee_cents }];
+export function invoiceLineItems(order: InvoiceLineOrder, locale: Locale = "en"): { label: string; cents: number }[] {
+  const t = translator(locale, "order");
+  if (order.late_cancel_fee_cents > 0) return [{ label: t("lineLateCancel"), cents: order.late_cancel_fee_cents }];
   const bags = order.actual_bags ?? order.estimated_bags;
-  const lines = [{ label: `${bags} bag${bags === 1 ? "" : "s"} at ${formatCents(order.per_bag_cents)}`, cents: bags * order.per_bag_cents }];
-  if (order.delivery_fee_cents > 0) lines.push({ label: "Under 2 bag delivery fee", cents: order.delivery_fee_cents });
+  const lines = [
+    { label: t(bags === 1 ? "lineBagsOne" : "lineBagsMany", { count: bags, price: formatCents(order.per_bag_cents) }), cents: bags * order.per_bag_cents },
+  ];
+  if (order.delivery_fee_cents > 0) lines.push({ label: t("lineUnderMinimum"), cents: order.delivery_fee_cents });
   for (const item of readSpecialtyItems(order.specialty_items)) {
-    lines.push({ label: `${specialtyLabel(item)} at ${formatCents(item.unit_cents)}`, cents: item.count * item.unit_cents });
+    lines.push({ label: t("lineSpecialty", { item: specialtyLabel(item, locale), price: formatCents(item.unit_cents) }), cents: item.count * item.unit_cents });
   }
-  if (order.rush_fee_cents > 0) lines.push({ label: `Rush service (+${RUSH_PCT} percent)`, cents: order.rush_fee_cents });
+  if (order.rush_fee_cents > 0) lines.push({ label: t("lineRush", { pct: RUSH_PCT }), cents: order.rush_fee_cents });
   return lines;
 }
 

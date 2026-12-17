@@ -13,12 +13,15 @@ import CustomerOrderDeliveredInvoice from "@/emails/customer-order-delivered-inv
 import CustomerOrderOutForDelivery from "@/emails/customer-order-out-for-delivery";
 import CustomerOrderPickedUp from "@/emails/customer-order-picked-up";
 import { rushReturnLabel } from "@/lib/rush";
+import { toLocale, type Locale } from "@/i18n/config";
+import { translator } from "@/i18n/translate";
 
 type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
 type OrderStatus = Database["public"]["Enums"]["order_status"];
 
-export function firstNameOf(name: string | null | undefined) {
-  return String(name ?? "").trim().split(/\s+/)[0] || "there";
+/** First word of a name. Emails pass a translated fallback for a blank name ("there" in English). */
+export function firstNameOf(name: string | null | undefined, fallback = "there") {
+  return String(name ?? "").trim().split(/\s+/)[0] || fallback;
 }
 
 export function orderUrl(orderId: string) {
@@ -30,12 +33,12 @@ export function invoiceNumber(orderId: string) {
 }
 
 /** Line items for an invoice, built from the order's stored prices (bags, delivery fee, specialty items, rush). */
-export function invoiceLines(order: OrderRow): { label: string; amount: string }[] {
-  return invoiceLineItems(order).map((l) => ({ label: l.label, amount: formatCents(l.cents) }));
+export function invoiceLines(order: OrderRow, locale: Locale = "en"): { label: string; amount: string }[] {
+  return invoiceLineItems(order, locale).map((l) => ({ label: l.label, amount: formatCents(l.cents) }));
 }
 
-async function runnerFirstName(runnerId: string | null) {
-  if (!runnerId) return "your Runner";
+async function runnerFirstName(runnerId: string | null, locale: Locale) {
+  if (!runnerId) return translator(locale, "email")("yourRunner");
   const supabase = createServiceClient();
   const { data } = await supabase.from("runners").select("name").eq("id", runnerId).maybeSingle();
   return firstNameOf(data?.name);
@@ -48,45 +51,48 @@ async function runnerFirstName(runnerId: string | null) {
  */
 export async function notifyOrderStatus(order: OrderRow, to: OrderStatus) {
   if (!order.email) return;
-  const common = { firstName: firstNameOf(order.name), orderUrl: orderUrl(order.id) };
+  // Each customer email goes out in the language the order was booked in.
+  const locale = toLocale(order.language);
+  const t = translator(locale, "email");
+  const common = { firstName: firstNameOf(order.name, t("there")), orderUrl: orderUrl(order.id), locale };
 
   if (to === "accepted") {
     await sendEmail({
       to: order.email,
-      subject: "A Runner accepted your laundry pickup",
+      subject: t("subjAccepted"),
       template: "customer-order-accepted",
       relatedOrderId: order.id,
       react: createElement(CustomerOrderAccepted, {
         ...common,
-        runnerFirstName: await runnerFirstName(order.runner_id),
-        pickupDate: formatDate(order.pickup_date),
-        windowLabel: windowLabel(order.window),
+        runnerFirstName: await runnerFirstName(order.runner_id, locale),
+        pickupDate: formatDate(order.pickup_date, locale),
+        windowLabel: windowLabel(order.window, locale),
       }),
     });
   } else if (to === "picked_up") {
     await sendEmail({
       to: order.email,
-      subject: `We picked up your laundry: ${formatCents(order.total_cents)} due, pay online`,
+      subject: t("subjPickedUp", { total: formatCents(order.total_cents) }),
       template: "customer-order-picked-up",
       relatedOrderId: order.id,
       react: createElement(CustomerOrderPickedUp, {
         ...common,
         payUrl: payUrl(order.id),
         invoiceNumber: invoiceNumber(order.id),
-        runnerFirstName: await runnerFirstName(order.runner_id),
+        runnerFirstName: await runnerFirstName(order.runner_id, locale),
         bags: order.actual_bags ?? order.estimated_bags,
-        lines: invoiceLines(order),
+        lines: invoiceLines(order, locale),
         totalFormatted: formatCents(order.total_cents),
-        rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date()) : null,
+        rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date(), locale) : null,
       }),
     });
   } else if (to === "out_for_delivery") {
     await sendEmail({
       to: order.email,
-      subject: "Your laundry is on its way back",
+      subject: t("subjOutForDelivery"),
       template: "customer-order-out-for-delivery",
       relatedOrderId: order.id,
-      react: createElement(CustomerOrderOutForDelivery, { ...common, runnerFirstName: await runnerFirstName(order.runner_id) }),
+      react: createElement(CustomerOrderOutForDelivery, { ...common, runnerFirstName: await runnerFirstName(order.runner_id, locale) }),
     });
   } else if (to === "delivered") {
     const supabase = createServiceClient();
@@ -94,14 +100,14 @@ export async function notifyOrderStatus(order: OrderRow, to: OrderStatus) {
     const paid = invoice?.status === "paid";
     await sendEmail({
       to: order.email,
-      subject: paid ? `Your laundry is delivered: invoice ${invoiceNumber(order.id)} is paid` : `Your laundry is delivered: invoice ${invoiceNumber(order.id)}`,
+      subject: t(paid ? "subjDeliveredPaid" : "subjDelivered", { invoice: invoiceNumber(order.id) }),
       template: "customer-order-delivered-invoice",
       relatedOrderId: order.id,
       react: createElement(CustomerOrderDeliveredInvoice, {
         ...common,
         payUrl: payUrl(order.id),
         invoiceNumber: invoiceNumber(order.id),
-        lines: invoiceLines(order),
+        lines: invoiceLines(order, locale),
         totalFormatted: formatCents(invoice?.amount_cents ?? order.total_cents),
         paid,
       }),
@@ -112,18 +118,21 @@ export async function notifyOrderStatus(order: OrderRow, to: OrderStatus) {
 /** Emails the customer the late cancel or missed pickup fee with the Stripe Pay link. */
 export async function notifyLateFee(order: OrderRow, kind: "canceled" | "no_show") {
   if (!order.email || order.total_cents <= 0) return;
+  const locale = toLocale(order.language);
+  const t = translator(locale, "email");
   await sendEmail({
     to: order.email,
-    subject: kind === "canceled" ? `Your pickup is canceled: ${formatCents(order.total_cents)} late cancel fee` : `We missed your pickup: ${formatCents(order.total_cents)} fee`,
+    subject: t(kind === "canceled" ? "subjLateCancel" : "subjNoShow", { fee: formatCents(order.total_cents) }),
     template: "customer-late-fee",
     relatedOrderId: order.id,
     react: createElement(CustomerLateFee, {
-      firstName: firstNameOf(order.name),
+      firstName: firstNameOf(order.name, t("there")),
       orderUrl: orderUrl(order.id),
       payUrl: payUrl(order.id),
       invoiceNumber: invoiceNumber(order.id),
       kind: kind === "canceled" ? "late_cancel" : "no_show",
       feeFormatted: formatCents(order.total_cents),
+      locale,
     }),
   });
 }

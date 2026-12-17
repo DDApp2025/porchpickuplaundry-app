@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/config";
 import { formatDate } from "@/lib/format";
 import { rushDeadline, rushReturnLabel } from "@/lib/rush";
 
@@ -19,8 +20,8 @@ export function estimatedReturnAt(order: ReturnInput): Date | null {
  * Return estimate for customers: about 24 hours after pickup (or after the scheduled pickup date before pickup).
  * A Rush order reads "today by 8 PM" on its pickup day, or "by 8 PM on <pickup date>" before it.
  */
-export function estimatedReturn(order: ReturnInput, now = new Date()): string | null {
+export function estimatedReturn(order: ReturnInput, now = new Date(), locale: Locale = "en"): string | null {
   const at = estimatedReturnAt(order);
-  if (at && order.rush) return rushReturnLabel(order.pickup_date, now);
-  return at ? formatDate(at) : null;
+  if (at && order.rush) return rushReturnLabel(order.pickup_date, now, locale);
+  return at ? formatDate(at, locale) : null;
 }

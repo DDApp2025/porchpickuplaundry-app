@@ -11,7 +11,10 @@ import { formatCents, parseBags, parseRush } from "@/lib/pricing";
 import { alertAdminsNewBooking } from "@/lib/admin-alerts";
 import { runnerSharePct } from "@/lib/runner-pitch";
 import { CONTACT_EMAIL } from "@/lib/contact";
-import { rushBookingProblem, rushReturnLabel } from "@/lib/rush";
+import { rushBookingProblem, rushProblemText, rushReturnLabel } from "@/lib/rush";
+import { toLocale, type Locale } from "@/i18n/config";
+import { translator, type Translator } from "@/i18n/translate";
+import { saveOrderLanguage } from "@/lib/language";
 import { areaForZip, normalizeZip } from "@/lib/service-areas";
 import { countReadyRunners } from "@/lib/runners";
 import { getSettings } from "@/lib/settings";
@@ -33,31 +36,29 @@ export function parseWindow(value: unknown): "am" | "pm" | null {
   return null;
 }
 
-const bookingSchema = z.object({
-  name: z.string().trim().min(1, { error: "Please enter your name." }).max(120, { error: "Name is too long." }),
-  phone: z
-    .string()
-    .trim()
-    .refine((v) => v.replace(/\D/g, "").length >= 10, { error: "Please enter a valid 10-digit phone number." }),
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email({ error: "Please enter a valid email address." })
-    .optional(),
-  street: z.string().trim().min(1, { error: "Please enter your street address." }).max(200),
-  city: z.string().trim().min(1, { error: "Please enter your city." }).max(80),
-  state: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, { error: "Please use the 2 letter state, like NV." }),
-  zip: z.string().trim().refine((v) => normalizeZip(v) !== null, { error: "Please enter a 5 digit ZIP code." }),
-  pickup_date: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Please choose a pickup date." }),
-  window: z.string().refine((v) => parseWindow(v) !== null, { error: "Please choose a pickup window." }),
-  bags: z.string().refine((v) => parseBags(v) !== null, { error: "Please choose the number of bags." }),
-  details: z.string().trim().max(2000, { error: "Order details are too long." }).optional(),
-  rush: z.boolean(),
-});
+/** The booking form's checks, with messages in the customer's language. */
+function bookingSchema(t: Translator<"booking">) {
+  return z.object({
+    name: z.string().trim().min(1, { error: t("name") }).max(120, { error: t("nameLong") }),
+    phone: z
+      .string()
+      .trim()
+      .refine((v) => v.replace(/\D/g, "").length >= 10, { error: t("phone") }),
+    email: z.string().trim().toLowerCase().email({ error: t("email") }).optional(),
+    street: z.string().trim().min(1, { error: t("street") }).max(200),
+    city: z.string().trim().min(1, { error: t("city") }).max(80),
+    state: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, { error: t("state") }),
+    zip: z.string().trim().refine((v) => normalizeZip(v) !== null, { error: t("zip") }),
+    pickup_date: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, { error: t("date") }),
+    window: z.string().refine((v) => parseWindow(v) !== null, { error: t("window") }),
+    bags: z.string().refine((v) => parseBags(v) !== null, { error: t("bags") }),
+    details: z.string().trim().max(2000, { error: t("detailsLong") }).optional(),
+    rush: z.boolean(),
+  });
+}
 
 export type BookingFieldError = { field: string; message: string };
 
@@ -69,6 +70,7 @@ export type BookingResult =
 /**
  * Reads the same fields the porchpickuplaundry.com pickup form submits (plus an optional email).
  * Rush is a checkbox named "rush" with value "yes": a missing field means no rush.
+ * language is "en" or "es" (the language the visitor chose on the site); anything else means English.
  */
 export function readBookingFields(input: Record<string, unknown>) {
   const pick = (k: string) => {
@@ -88,6 +90,7 @@ export function readBookingFields(input: Record<string, unknown>) {
     bags: pick("bags"),
     details: pick("details") || undefined,
     rush: parseRush(input["rush"]),
+    language: toLocale(input["language"]),
     honeypot: pick("_gotcha") ?? "",
   };
 }
@@ -102,18 +105,19 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
   // Spam bots fill the hidden honeypot field. Pretend success and store nothing.
   if (raw.honeypot) return { ok: true, spam: true };
 
-  const parsed = bookingSchema.safeParse(raw);
+  const t = translator(raw.language, "booking");
+  const parsed = bookingSchema(t).safeParse(raw);
   const errors: BookingFieldError[] = parsed.success
     ? []
     : parsed.error.issues.map((i) => ({ field: String(i.path[0] ?? "form"), message: i.message }));
 
   if (parsed.success && parsed.data.pickup_date < todayInVegas()) {
-    errors.push({ field: "pickup_date", message: "Please choose today or a future date." });
+    errors.push({ field: "pickup_date", message: t("pastDate") });
   }
   // Rush means same day: morning window only, booked by 8 PM the evening before (src/lib/rush.ts).
   if (parsed.success && parsed.data.rush) {
     const problem = rushBookingProblem({ window: parseWindow(parsed.data.window)!, pickupDate: parsed.data.pickup_date }, new Date());
-    if (problem) errors.push({ field: "rush", message: problem });
+    if (problem) errors.push({ field: "rush", message: rushProblemText(problem, raw.language) });
   }
   if (!parsed.success || errors.length) return { ok: false, errors };
 
@@ -185,8 +189,12 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
 
   if (error || !order) {
     console.error("[bookings] insert failed", error?.message);
-    return { ok: false, errors: [{ field: "form", message: `We could not save your request. Please try again, or email us at ${CONTACT_EMAIL}.` }] };
+    return { ok: false, errors: [{ field: "form", message: t("saveFailed", { email: CONTACT_EMAIL }) }] };
   }
+
+  // Saved separately so a booking still works if the language cannot be stored.
+  await saveOrderLanguage(order.id, raw.language);
+  order.language = raw.language;
 
   await logOrderEvent({ orderId: order.id, eventType: "status_change", to: status, note: `Booked from ${order.source}` });
   await sendBookingEmails(order, settings.admin_emails);
@@ -194,14 +202,16 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
 }
 
 async function sendBookingEmails(order: OrderRow, adminEmails: string[]) {
-  const pickupDate = formatDate(order.pickup_date);
-  const win = windowLabel(order.window);
+  const locale: Locale = toLocale(order.language);
+  const t = translator(locale, "booking");
+  const pickupDate = formatDate(order.pickup_date, locale);
+  const win = windowLabel(order.window, locale);
 
   if (order.email) {
     const link = await createLoginLink({ email: order.email, purpose: "customer", redirectTo: `/order/${order.id}` });
     await sendEmail({
       to: order.email,
-      subject: `Pickup request received (order ${orderNumber(order.id)})`,
+      subject: t("confirmationSubject", { number: orderNumber(order.id) }),
       template: "customer-booking-confirmation",
       relatedOrderId: order.id,
       react: createElement(CustomerBookingConfirmation, {
@@ -209,13 +219,14 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[]) {
         orderNumber: orderNumber(order.id),
         pickupDate,
         windowLabel: win,
-        bags: order.estimated_bags === 1 ? "Under 2 bags" : `${order.estimated_bags} bags`,
+        bags: order.estimated_bags === 1 ? t("under2") : t("bagsN", { n: order.estimated_bags }),
         rush: order.rush,
-        rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date()) : null,
+        rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date(), locale) : null,
         estimatedTotal: formatCents(order.total_cents),
         statusUrl: link.url,
         ttlMinutes: LINK_TTL_MINUTES.customer,
         state: order.status as "pending" | "waiting_for_runners" | "pending_out_of_area",
+        locale,
       }),
     });
   }
@@ -256,14 +267,16 @@ export async function notifyRunnersOfNewOrder(order: OrderRow) {
   const settings = await getSettings();
   const { data: runners } = await supabase
     .from("runners")
-    .select("id, name, email")
+    .select("id, name, email, language")
     .eq("status", "approved")
     .eq("stripe_ready", true)
     .contains("service_zips", [order.zip]);
   for (const r of runners ?? []) {
+    // Each Runner gets the email in their own language.
+    const locale: Locale = toLocale(r.language);
     await sendEmail({
       to: r.email,
-      subject: `New pickup available in ${areaForZip(order.zip)}`,
+      subject: translator(locale, "booking")("runnerSubject", { area: areaForZip(order.zip) }),
       template: "runner-order-available",
       relatedOrderId: order.id,
       relatedRunnerId: r.id,
@@ -271,14 +284,15 @@ export async function notifyRunnersOfNewOrder(order: OrderRow) {
         firstName: firstNameOf(r.name),
         area: areaForZip(order.zip),
         zip: order.zip,
-        pickupDate: formatDate(order.pickup_date),
-        windowLabel: windowLabel(order.window),
+        pickupDate: formatDate(order.pickup_date, locale),
+        windowLabel: windowLabel(order.window, locale),
         bags: order.estimated_bags,
         rush: order.rush,
-        rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date()) : null,
+        rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date(), locale) : null,
         runnerPct: runnerSharePct(settings),
         payoutFormatted: formatCents(order.runner_payout_cents),
-        portalUrl: `${env.appUrl}/runner`,
+        portalUrl: `${env.appUrl}/runner?lang=${locale}`,
+        locale,
       }),
     });
   }

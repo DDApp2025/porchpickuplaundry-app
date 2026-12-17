@@ -1,7 +1,11 @@
-import { LegalPage } from "../legal-page";
+import { LegalPage, legalMetadata } from "../legal-page";
 
-export const metadata = { title: "Terms of Service" };
-export const dynamic = "force-static";
+// Rendered per request: the document is shown in the visitor's language (English or Spanish).
+export const dynamic = "force-dynamic";
+
+export function generateMetadata() {
+  return legalMetadata("terms");
+}
 
 export default function Page() {
   return <LegalPage doc="terms" />;

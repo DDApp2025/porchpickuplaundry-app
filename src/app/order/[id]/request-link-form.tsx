@@ -2,14 +2,16 @@
 
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
+import { useT } from "@/i18n/client";
 import { requestOrderLink, type OrderLinkState } from "./actions";
 
 export function RequestLinkForm({ orderId, maskedEmail, ttlMinutes }: { orderId: string; maskedEmail: string | null; ttlMinutes: number }) {
   const [state, action] = useActionState(requestOrderLink, {} as OrderLinkState);
+  const t = useT("order");
   if (state.sent) {
     return (
       <div className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm" role="status" data-testid="order-link-sent">
-        Check your email{maskedEmail ? ` (${maskedEmail})` : ""}. The link works once and expires in {ttlMinutes} minutes.
+        {maskedEmail ? t("linkSentTo", { email: maskedEmail, minutes: ttlMinutes }) : t("linkSent", { minutes: ttlMinutes })}
       </div>
     );
   }
@@ -21,10 +23,10 @@ export function RequestLinkForm({ orderId, maskedEmail, ttlMinutes }: { orderId:
           {state.error}
         </p>
       ) : null}
-      <SubmitButton className="btn btn-primary w-full sm:w-auto" pendingLabel="Sending...">
-        Check status: email me a link
+      <SubmitButton className="btn btn-primary w-full sm:w-auto" pendingLabel={t("sending")}>
+        {t("emailMeLink")}
       </SubmitButton>
-      {maskedEmail ? <p className="text-xs text-muted">We will send it to {maskedEmail}.</p> : null}
+      {maskedEmail ? <p className="text-xs text-muted">{t("willSendTo", { email: maskedEmail })}</p> : null}
     </form>
   );
 }

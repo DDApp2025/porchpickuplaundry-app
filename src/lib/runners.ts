@@ -9,6 +9,8 @@ import type { Database } from "@/lib/supabase/database.types";
 import ApplicationApproved from "@/emails/application-approved";
 import ApplicationNeedsInfo from "@/emails/application-needs-info";
 import ApplicationRejected from "@/emails/application-rejected";
+import { toLocale } from "@/i18n/config";
+import { translator } from "@/i18n/translate";
 
 type RunnerStatus = Database["public"]["Enums"]["runner_status"];
 
@@ -119,9 +121,11 @@ export async function approveRunner(runnerId: string, actorId: string) {
   await logRunnerEvent({ runnerId, eventType: "approved", from: runner.status, to: "approved", actorId });
 
   const link = await createLoginLink({ email: runner.email, purpose: "runner", redirectTo: "/runner" });
+  // Runner emails go out in the language the Runner applied in.
+  const locale = toLocale(runner.language);
   await sendEmail({
     to: runner.email,
-    subject: "You are approved as a Porch Pickup Laundry Runner",
+    subject: translator(locale, "email")("subjApproved"),
     template: "application-approved",
     relatedRunnerId: runnerId,
     react: createElement(ApplicationApproved, {
@@ -129,6 +133,7 @@ export async function approveRunner(runnerId: string, actorId: string) {
       signInUrl: link.url,
       ttlMinutes: LINK_TTL_MINUTES.runner,
       runnerLoginUrl: `${env.appUrl}/runner/login`,
+      locale,
     }),
   });
 
@@ -142,12 +147,13 @@ export async function requestRunnerInfo(runnerId: string, actorId: string, note:
   const { error } = await supabase.from("runners").update({ status: "needs_info" }).eq("id", runnerId);
   if (error) return { ok: false as const, message: error.message };
   await logRunnerEvent({ runnerId, eventType: "info_requested", from: runner.status, to: "needs_info", note, actorId });
+  const locale = toLocale(runner.language);
   await sendEmail({
     to: runner.email,
-    subject: "Your Runner application: we need a little more information",
+    subject: translator(locale, "email")("subjNeedsInfo"),
     template: "application-needs-info",
     relatedRunnerId: runnerId,
-    react: createElement(ApplicationNeedsInfo, { firstName: firstName(runner.name), note }),
+    react: createElement(ApplicationNeedsInfo, { firstName: firstName(runner.name), note, locale }),
   });
   return { ok: true as const };
 }
@@ -161,12 +167,13 @@ export async function rejectRunner(runnerId: string, actorId: string, reason: st
     .eq("id", runnerId);
   if (error) return { ok: false as const, message: error.message };
   await logRunnerEvent({ runnerId, eventType: "rejected", from: runner.status, to: "rejected", note: reason, actorId });
+  const locale = toLocale(runner.language);
   await sendEmail({
     to: runner.email,
-    subject: "An update on your Porch Pickup Laundry Runner application",
+    subject: translator(locale, "email")("subjRejected"),
     template: "application-rejected",
     relatedRunnerId: runnerId,
-    react: createElement(ApplicationRejected, { firstName: firstName(runner.name), reason }),
+    react: createElement(ApplicationRejected, { firstName: firstName(runner.name), reason, locale }),
   });
   if (runner.status === "approved") await refreshLaunchReady(actorId);
   return { ok: true as const };

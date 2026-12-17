@@ -38,10 +38,13 @@ export function StatGridSkeleton({ count = 4 }: { count?: number }) {
   );
 }
 
-/** Full-page loading state: heading bar plus a list. */
-export function PageSkeleton({ rows = 4, stats = false }: { rows?: number; stats?: boolean }) {
+/**
+ * Full-page loading state: heading bar plus a list. Pass label (for example t("loading") from the page's
+ * namespace) so screen readers hear it in the visitor's language; English by default.
+ */
+export function PageSkeleton({ rows = 4, stats = false, label = "Loading" }: { rows?: number; stats?: boolean; label?: string }) {
   return (
-    <div aria-busy="true" aria-label="Loading" className="space-y-5">
+    <div aria-busy="true" aria-label={label} className="space-y-5">
       <div className="skeleton h-9 w-64" />
       {stats ? <StatGridSkeleton /> : null}
       <ListSkeleton rows={rows} />

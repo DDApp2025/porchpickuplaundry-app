@@ -1,4 +1,6 @@
 import { Column, Row, Section, Text } from "@react-email/components";
+import type { Locale } from "../i18n/config";
+import { translator } from "../i18n/translate";
 import { CTA, Callout, EmailLayout, Muted, P, brand } from "./components/layout";
 
 export type CustomerOrderDeliveredInvoiceProps = {
@@ -10,15 +12,22 @@ export type CustomerOrderDeliveredInvoiceProps = {
   totalFormatted: string;
   /** True when the invoice is already paid (customers can pay from pickup on). */
   paid: boolean;
+  /** The order's language. */
+  locale?: Locale;
 };
 
-export default function CustomerOrderDeliveredInvoice({ firstName, orderUrl, payUrl, invoiceNumber, lines, totalFormatted, paid }: CustomerOrderDeliveredInvoiceProps) {
+export default function CustomerOrderDeliveredInvoice({ firstName, orderUrl, payUrl, invoiceNumber, lines, totalFormatted, paid, locale = "en" }: CustomerOrderDeliveredInvoiceProps) {
+  const t = translator(locale, "email");
   return (
-    <EmailLayout preview={paid ? `Delivered. Invoice ${invoiceNumber} is paid` : `Delivered. Invoice ${invoiceNumber}: ${totalFormatted}`} heading="Your laundry is delivered">
-      <P>Hi {firstName},</P>
-      <P>Your clean, folded laundry is at your door. Thank you for choosing Porch Pickup Laundry. Here is your invoice.</P>
+    <EmailLayout
+      preview={paid ? t("dlPreviewPaid", { invoice: invoiceNumber }) : t("dlPreview", { invoice: invoiceNumber, total: totalFormatted })}
+      heading={t("dlHeading")}
+      locale={locale}
+    >
+      <P>{t("hi", { name: firstName })}</P>
+      <P>{t("dlBody")}</P>
       <Section style={{ backgroundColor: brand.cream2, borderRadius: 8, padding: "12px 16px", margin: "0 0 16px" }}>
-        <Text style={{ margin: "0 0 8px", fontSize: 13, color: brand.muted }}>Invoice {invoiceNumber}</Text>
+        <Text style={{ margin: "0 0 8px", fontSize: 13, color: brand.muted }}>{t("dlInvoice", { invoice: invoiceNumber })}</Text>
         {lines.map((line) => (
           <Row key={line.label}>
             <Column style={{ fontSize: 14, lineHeight: "22px", color: brand.text }}>{line.label}</Column>
@@ -28,7 +37,7 @@ export default function CustomerOrderDeliveredInvoice({ firstName, orderUrl, pay
           </Row>
         ))}
         <Row style={{ borderTop: `1px solid ${brand.stone}` }}>
-          <Column style={{ paddingTop: 8, fontSize: 16, fontWeight: 600, color: brand.navy }}>{paid ? "Total paid" : "Total due"}</Column>
+          <Column style={{ paddingTop: 8, fontSize: 16, fontWeight: 600, color: brand.navy }}>{paid ? t("dlTotalPaid") : t("dlTotalDue")}</Column>
           <Column align="right" style={{ paddingTop: 8, fontSize: 16, fontWeight: 600, color: brand.navy }}>
             {totalFormatted}
           </Column>
@@ -37,24 +46,24 @@ export default function CustomerOrderDeliveredInvoice({ firstName, orderUrl, pay
       {paid ? (
         <Callout>
           <P>
-            <strong>Paid.</strong> Thank you, your payment is received. Nothing more to do.
+            <strong>{t("dlPaidStrong")}</strong> {t("dlPaidBody")}
           </P>
         </Callout>
       ) : (
         <>
           <Callout>
             <P>
-              <strong>How to pay:</strong> press the button below to pay {totalFormatted} securely by card or bank account. Payments are processed by Stripe.
+              <strong>{t("dlHowStrong")}</strong> {t("dlHowBody", { total: totalFormatted })}
             </P>
-            <P>Pay Porch Pickup Laundry through this link. Please do not pay your Runner, we pay them for you.</P>
+            <P>{t("dlDontPayRunner")}</P>
           </Callout>
-          <CTA href={payUrl}>Pay {totalFormatted}</CTA>
+          <CTA href={payUrl}>{t("payAmount", { amount: totalFormatted })}</CTA>
         </>
       )}
       <P>
-        Order details: <a href={orderUrl}>{orderUrl}</a>
+        {t("orderDetails")} <a href={orderUrl}>{orderUrl}</a>
       </P>
-      <Muted>Something not right with your laundry? Reply within 48 hours and we will make it right.</Muted>
+      <Muted>{t("dlWrong")}</Muted>
     </EmailLayout>
   );
 }

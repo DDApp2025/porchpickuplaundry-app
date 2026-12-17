@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
+import { useT } from "@/i18n/client";
 import type { RequestLinkState } from "@/lib/auth/request-link";
 
 export function EmailLoginForm({
@@ -12,14 +13,13 @@ export function EmailLoginForm({
   ttlMinutes: number;
 }) {
   const [state, formAction] = useActionState(action, {} as RequestLinkState);
+  const t = useT("auth");
 
   if (state.sent) {
     return (
       <div className="rounded-lg border border-gold bg-gold-light px-4 py-4 text-sm" role="status" data-testid="link-sent">
-        <p className="font-medium text-navy mb-1">Check your email.</p>
-        <p className="text-muted">
-          If that email is registered, a sign-in link is on its way. It works once and expires in {ttlMinutes} minutes.
-        </p>
+        <p className="font-medium text-navy mb-1">{t("checkEmail")}</p>
+        <p className="text-muted">{t("linkOnWay", { minutes: ttlMinutes })}</p>
       </div>
     );
   }
@@ -27,7 +27,7 @@ export function EmailLoginForm({
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <label className="block">
-        <span className="field-label">Email</span>
+        <span className="field-label">{t("emailLabel")}</span>
         <input
           className="field"
           type="email"
@@ -44,8 +44,8 @@ export function EmailLoginForm({
           {state.error}
         </p>
       ) : null}
-      <SubmitButton className="btn btn-primary w-full" pendingLabel="Sending...">
-        Email me a sign-in link
+      <SubmitButton className="btn btn-primary w-full" pendingLabel={t("sending")}>
+        {t("emailMeLink")}
       </SubmitButton>
     </form>
   );

@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n/config";
+import { translator } from "../i18n/translate";
 import { CTA, Details, EmailLayout, Muted, P } from "./components/layout";
 
 export type RunnerOrderAvailableProps = {
@@ -14,30 +16,36 @@ export type RunnerOrderAvailableProps = {
   runnerPct: number;
   payoutFormatted: string;
   portalUrl: string;
+  /** The Runner's language. */
+  locale?: Locale;
 };
 
-export default function RunnerOrderAvailable({ firstName, area, zip, pickupDate, windowLabel, bags, rush, rushReturn, runnerPct, payoutFormatted, portalUrl }: RunnerOrderAvailableProps) {
+export default function RunnerOrderAvailable({ firstName, area, zip, pickupDate, windowLabel, bags, rush, rushReturn, runnerPct, payoutFormatted, portalUrl, locale = "en" }: RunnerOrderAvailableProps) {
+  const t = translator(locale, "email");
+  const when = rushReturn ?? t("raSameDay");
   return (
-    <EmailLayout preview={`New ${rush ? "RUSH " : ""}pickup in ${area}: ${payoutFormatted}`} heading={rush ? "A new Rush pickup is available" : "A new pickup is available"} badge="RUNNER">
-      <P>Hi {firstName},</P>
-      <P>A new pickup just came in near you.</P>
+    <EmailLayout
+      preview={t(rush ? "raPreviewRush" : "raPreview", { area, pay: payoutFormatted })}
+      heading={t(rush ? "raHeadingRush" : "raHeading")}
+      badge="RUNNER"
+      locale={locale}
+    >
+      <P>{t("hi", { name: firstName })}</P>
+      <P>{t("raIntro")}</P>
       <Details
         rows={[
-          ["Area", `${area} (${zip})`],
-          ["Pickup day", pickupDate],
-          ["Window", windowLabel],
-          ["Bags (estimated)", String(bags)],
-          ["Rush service", rush ? `Yes, same day. Pick up in the morning window and return ${rushReturn ?? "by 8 PM the same day"}.` : "No"],
-          ["Your estimated pay", payoutFormatted],
+          [t("raRowArea"), `${area} (${zip})`],
+          [t("rowPickupDay"), pickupDate],
+          [t("raRowWindow"), windowLabel],
+          [t("raRowBags"), String(bags)],
+          [t("rowRushService"), rush ? t("raRushYes", { when }) : t("no")],
+          [t("raRowPay"), payoutFormatted],
         ]}
       />
-      {rush ? <P>Only accept this Rush order if you can return it {rushReturn ?? "by 8 PM the same day"}.</P> : null}
-      <P>The first Runner to accept gets the order, so open the portal if you want it.</P>
-      <CTA href={portalUrl}>See available orders</CTA>
-      <Muted>
-        Your pay is {runnerPct} percent of the order total{rush ? ", including the rush fee" : ""}. It is final once the bags are counted at pickup, and goes up if
-        you add specialty items (comforters, dog beds, large blankets) at pickup.
-      </Muted>
+      {rush ? <P>{t("raRushOnly", { when })}</P> : null}
+      <P>{t("raFirst")}</P>
+      <CTA href={portalUrl}>{t("raCta")}</CTA>
+      <Muted>{t(rush ? "raPayNoteRush" : "raPayNote", { pct: runnerPct })}</Muted>
     </EmailLayout>
   );
 }

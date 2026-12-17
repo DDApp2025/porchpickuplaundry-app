@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createBooking, readBookingFields } from "@/lib/bookings";
 import { env } from "@/lib/env";
 import { orderNumber } from "@/lib/orders";
+import { localeFromAcceptLanguage, toLocale } from "@/i18n/config";
+import { translator } from "@/i18n/translate";
 
 // Public booking endpoint used by the porchpickuplaundry.com pickup form.
 // Accepts multipart form data (what the site's fetch sends), urlencoded forms, or JSON.
@@ -44,17 +46,20 @@ export async function POST(request: NextRequest) {
   const headers = corsHeaders(origin);
   const wantsJson = (request.headers.get("accept") ?? "").includes("application/json") || (request.headers.get("content-type") ?? "").includes("application/json");
 
+  // Messages before the form is read follow the browser's language.
+  const early = translator(localeFromAcceptLanguage(request.headers.get("accept-language")), "booking");
+
   // Browsers only send Origin on cross-site requests; refuse cross-site posts from unknown sites.
   const sameOrigin = origin ? origin.replace(/\/$/, "") === new URL(request.url).origin : true;
   if (origin && !sameOrigin && !headers["Access-Control-Allow-Origin"]) {
-    return NextResponse.json({ errors: [{ message: "Bookings are only accepted from porchpickuplaundry.com." }] }, { status: 403, headers });
+    return NextResponse.json({ errors: [{ message: early("onlySite") }] }, { status: 403, headers });
   }
 
   let body: Record<string, unknown>;
   try {
     body = await readBody(request);
   } catch {
-    return NextResponse.json({ errors: [{ message: "We could not read your request. Please try again." }] }, { status: 400, headers });
+    return NextResponse.json({ errors: [{ message: early("unreadable") }] }, { status: 400, headers });
   }
 
   const result = await createBooking(readBookingFields(body));
@@ -72,7 +77,8 @@ export async function POST(request: NextRequest) {
 
   if (result.spam) return NextResponse.json({ ok: true }, { status: 200, headers });
 
-  const statusUrl = `${env.appUrl}/order/${result.order.id}`;
+  // The status page opens in the language the customer booked in.
+  const statusUrl = `${env.appUrl}/order/${result.order.id}?lang=${toLocale(result.order.language)}`;
   if (!wantsJson) return NextResponse.redirect(statusUrl, { status: 303, headers });
 
   return NextResponse.json(

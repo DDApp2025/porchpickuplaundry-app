@@ -99,6 +99,8 @@ type MockSession = {
   cancel_url: string;
   expires_at: number;
   paid: boolean;
+  /** Checkout page language (Stripe's `locale`), echoed back like Stripe does. */
+  locale?: string | null;
   /** A US bank account (ACH) payment: processing until settleBankPayment, then succeeded or failed. */
   bank?: "processing" | "succeeded" | "failed";
 };
@@ -178,6 +180,7 @@ function mockSessionObject(s: MockSession, expandPaymentIntent = false): Stripe.
     success_url: s.success_url,
     cancel_url: s.cancel_url,
     expires_at: s.expires_at,
+    locale: s.locale ?? null,
     url: status === "open" ? `${env.appUrl}/dev/stripe-checkout/${s.id}` : null,
   } as unknown as Stripe.Checkout.Session;
 }
@@ -293,6 +296,7 @@ function mockStripe(): StripeLike {
             cancel_url: params.cancel_url ?? "",
             expires_at: params.expires_at ?? Math.floor(Date.now() / 1000) + 24 * 3600,
             paid: false,
+            locale: params.locale ?? null,
           };
           st.sessions.set(s.id, s);
           return mockSessionObject(s);

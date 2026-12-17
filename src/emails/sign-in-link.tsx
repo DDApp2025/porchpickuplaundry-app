@@ -1,15 +1,19 @@
+import type { Locale } from "../i18n/config";
+import { translator } from "../i18n/translate";
 import { CTA, EmailLayout, Muted, P } from "./components/layout";
 
-export type SignInLinkProps = { url: string; ttlMinutes: number; area: "Runner" | "Admin" | "Customer" };
+/** Admin sign-in links leave locale out, so they stay English. */
+export type SignInLinkProps = { url: string; ttlMinutes: number; area: "Runner" | "Admin" | "Customer"; locale?: Locale };
 
-export default function SignInLink({ url, ttlMinutes, area }: SignInLinkProps) {
+export default function SignInLink({ url, ttlMinutes, area, locale = "en" }: SignInLinkProps) {
+  const t = translator(locale, "email");
   const badge = area === "Runner" ? "RUNNER" : area === "Admin" ? "ADMIN" : undefined;
   return (
-    <EmailLayout preview="Your sign-in link" heading="Your sign-in link" badge={badge}>
-      <P>Use the button below to sign in. The link works once and expires in {ttlMinutes} minutes.</P>
-      <CTA href={url}>Sign in</CTA>
-      <Muted>If you did not ask for this, you can ignore this email.</Muted>
-      <Muted>Link not working? Copy this address into your browser: {url}</Muted>
+    <EmailLayout preview={t("siHeading")} heading={t("siHeading")} badge={badge} locale={locale}>
+      <P>{t("siBody", { minutes: ttlMinutes })}</P>
+      <CTA href={url}>{t("siCta")}</CTA>
+      <Muted>{t("siIgnore")}</Muted>
+      <Muted>{t("siCopy", { url })}</Muted>
     </EmailLayout>
   );
 }

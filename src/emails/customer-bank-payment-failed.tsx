@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n/config";
+import { translator } from "../i18n/translate";
 import { CTA, Callout, Details, EmailLayout, Muted, P } from "./components/layout";
 
 export type CustomerBankPaymentFailedProps = {
@@ -6,31 +8,31 @@ export type CustomerBankPaymentFailedProps = {
   payUrl: string;
   invoiceNumber: string;
   totalFormatted: string;
+  /** The order's language. */
+  locale?: Locale;
 };
 
 /** Sent when a US bank account (ACH) payment made through Stripe Checkout fails to clear. */
-export default function CustomerBankPaymentFailed({ firstName, orderUrl, payUrl, invoiceNumber, totalFormatted }: CustomerBankPaymentFailedProps) {
+export default function CustomerBankPaymentFailed({ firstName, orderUrl, payUrl, invoiceNumber, totalFormatted, locale = "en" }: CustomerBankPaymentFailedProps) {
+  const t = translator(locale, "email");
   return (
-    <EmailLayout preview={`Your bank payment for invoice ${invoiceNumber} did not go through`} heading="Your bank payment did not go through">
-      <P>Hi {firstName},</P>
-      <P>
-        Your bank let us know that the payment from your bank account for this invoice did not go through, so the invoice is still open. Nothing
-        was taken from your account. This can happen if the account details were wrong or the balance was too low.
-      </P>
+    <EmailLayout preview={t("bfPreview", { invoice: invoiceNumber })} heading={t("bfHeading")} locale={locale}>
+      <P>{t("hi", { name: firstName })}</P>
+      <P>{t("bfBody")}</P>
       <Details
         rows={[
-          ["Invoice", invoiceNumber],
-          ["Amount due", totalFormatted],
+          [t("rowInvoice"), invoiceNumber],
+          [t("rowAmountDue"), totalFormatted],
         ]}
       />
       <Callout>
-        <P>Press the button below to pay again by card or bank account. Payments are processed by Stripe.</P>
+        <P>{t("bfCallout")}</P>
       </Callout>
-      <CTA href={payUrl}>Pay {totalFormatted}</CTA>
+      <CTA href={payUrl}>{t("payAmount", { amount: totalFormatted })}</CTA>
       <P>
-        Order details: <a href={orderUrl}>{orderUrl}</a>
+        {t("orderDetails")} <a href={orderUrl}>{orderUrl}</a>
       </P>
-      <Muted>Questions about this invoice? Reply to this email.</Muted>
+      <Muted>{t("invoiceQuestions")}</Muted>
     </EmailLayout>
   );
 }

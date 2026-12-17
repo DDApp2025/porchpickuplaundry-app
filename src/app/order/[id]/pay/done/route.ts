@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getLocale } from "@/i18n/server";
+import { translator } from "@/i18n/translate";
 import { createServiceClient } from "@/lib/supabase/service";
 import { syncCheckoutSession } from "@/lib/stripe-webhook";
 
@@ -12,7 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!UUID.test(id)) return new NextResponse("Not found", { status: 404 });
+  if (!UUID.test(id)) return new NextResponse(translator(await getLocale(), "order")("notFound"), { status: 404 });
   const sessionId = request.nextUrl.searchParams.get("session_id") ?? "";
   if (/^cs_[A-Za-z0-9_]+$/.test(sessionId)) {
     try {

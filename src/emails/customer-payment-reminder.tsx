@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n/config";
+import { translator } from "../i18n/translate";
 import { CTA, Callout, Details, EmailLayout, Muted, P } from "./components/layout";
 
 export type CustomerPaymentReminderProps = {
@@ -7,30 +9,30 @@ export type CustomerPaymentReminderProps = {
   invoiceNumber: string;
   totalFormatted: string;
   daysOutstanding: number;
+  /** The order's language. */
+  locale?: Locale;
 };
 
-export default function CustomerPaymentReminder({ firstName, orderUrl, payUrl, invoiceNumber, totalFormatted, daysOutstanding }: CustomerPaymentReminderProps) {
+export default function CustomerPaymentReminder({ firstName, orderUrl, payUrl, invoiceNumber, totalFormatted, daysOutstanding, locale = "en" }: CustomerPaymentReminderProps) {
+  const t = translator(locale, "email");
   return (
-    <EmailLayout preview={`Friendly reminder: invoice ${invoiceNumber}`} heading="A friendly payment reminder">
-      <P>Hi {firstName},</P>
-      <P>
-        We have not received payment for your laundry invoice yet. It was sent {daysOutstanding} day{daysOutstanding === 1 ? "" : "s"} ago. If you
-        already paid, thank you, and please ignore this email.
-      </P>
+    <EmailLayout preview={t("prPreview", { invoice: invoiceNumber })} heading={t("prHeading")} locale={locale}>
+      <P>{t("hi", { name: firstName })}</P>
+      <P>{t(daysOutstanding === 1 ? "prBodyOne" : "prBodyMany", { days: daysOutstanding })}</P>
       <Details
         rows={[
-          ["Invoice", invoiceNumber],
-          ["Amount due", totalFormatted],
+          [t("rowInvoice"), invoiceNumber],
+          [t("rowAmountDue"), totalFormatted],
         ]}
       />
       <Callout>
-        <P>Press the button below to pay securely by card or bank account. Payments are processed by Stripe.</P>
+        <P>{t("payStripeCallout")}</P>
       </Callout>
-      <CTA href={payUrl}>Pay {totalFormatted}</CTA>
+      <CTA href={payUrl}>{t("payAmount", { amount: totalFormatted })}</CTA>
       <P>
-        Order details: <a href={orderUrl}>{orderUrl}</a>
+        {t("orderDetails")} <a href={orderUrl}>{orderUrl}</a>
       </P>
-      <Muted>Questions about this invoice? Reply to this email.</Muted>
+      <Muted>{t("invoiceQuestions")}</Muted>
     </EmailLayout>
   );
 }

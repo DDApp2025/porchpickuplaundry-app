@@ -11,6 +11,8 @@ import {
   Text,
 } from "@react-email/components";
 import type { ReactNode } from "react";
+import type { Locale } from "../../i18n/config";
+import { translator } from "../../i18n/translate";
 
 // PPL brand tokens for email. Email clients need inline styles, so values are repeated here.
 export const brand = {
@@ -34,14 +36,18 @@ export function EmailLayout({
   heading,
   children,
   badge,
+  locale = "en",
 }: {
   preview: string;
   heading: string;
   children: ReactNode;
   badge?: string;
+  /** Language of the visible text. Admin emails leave it out and stay English. */
+  locale?: Locale;
 }) {
+  const t = translator(locale, "email");
   return (
-    <Html lang="en">
+    <Html lang={locale}>
       <Head>
         {/* Same Google Fonts stylesheet as porchpickuplaundry.com. Clients that block web fonts use the fallbacks. */}
         {/* eslint-disable-next-line @next/next/no-page-custom-font -- this is an email template, not a Next.js page */}
@@ -72,7 +78,7 @@ export function EmailLayout({
           <Hr style={{ borderColor: brand.stone, margin: "16px 28px" }} />
           <Section style={{ padding: "0 28px 24px" }}>
             <Text style={{ margin: 0, fontSize: 12, lineHeight: "18px", color: brand.muted }}>
-              Porch Pickup Laundry, Las Vegas, NV. Fragrance-free wash and fold with pickup and delivery in Las Vegas, Henderson, Summerlin and North Las Vegas.
+              {t("footer")}
             </Text>
           </Section>
         </Container>

@@ -3,10 +3,11 @@
 import { useContext } from "react";
 import { useFormStatus } from "react-dom";
 import { ActionFormSubmitting } from "@/components/action-form";
+import { useT } from "@/i18n/client";
 
 export function SubmitButton({
   children,
-  pendingLabel = "Working...",
+  pendingLabel,
   className = "btn btn-primary",
   name,
   value,
@@ -21,6 +22,7 @@ export function SubmitButton({
   formAction?: (formData: FormData) => void | Promise<void>;
   disabled?: boolean;
 }) {
+  const t = useT("auth");
   const status = useFormStatus();
   const submitting = useContext(ActionFormSubmitting);
   const pending = status.pending || submitting;
@@ -34,7 +36,7 @@ export function SubmitButton({
       formAction={formAction}
       aria-busy={pending}
     >
-      {pending ? pendingLabel : children}
+      {pending ? (pendingLabel ?? t("working")) : children}
     </button>
   );
 }

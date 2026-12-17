@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getT } from "@/i18n/server";
 import { env } from "@/lib/env";
 import { advanceAction, noShowAction, releaseAction } from "@/app/runner/(portal)/order/[id]/actions";
 
@@ -17,11 +18,12 @@ const ACTIONS: Record<string, (formData: FormData) => Promise<string>> = {
 export async function POST(request: NextRequest) {
   const own = new Set([request.nextUrl.origin, env.appUrl]);
   const origin = request.headers.get("origin") ?? originOf(request.headers.get("referer"));
-  if (!origin || !own.has(origin)) return new NextResponse("Forbidden", { status: 403 });
+  const t = await getT("runner");
+  if (!origin || !own.has(origin)) return new NextResponse(t("forbidden"), { status: 403 });
 
   const formData = await request.formData();
   const run = ACTIONS[String(formData.get("_action") ?? "")];
-  if (!run) return new NextResponse("Unknown action", { status: 400 });
+  if (!run) return new NextResponse(t("unknownAction"), { status: 400 });
 
   const target = await run(formData);
   const safe = target.startsWith("/runner") ? target : "/runner";

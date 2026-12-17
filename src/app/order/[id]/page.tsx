@@ -2,30 +2,38 @@ import { notFound } from "next/navigation";
 import { BrandShell } from "@/components/brand-shell";
 import { StatusBadge } from "@/components/status-badge";
 import { SubmitButton } from "@/components/submit-button";
+import type { Locale } from "@/i18n/config";
+import { getLocale, getT } from "@/i18n/server";
+import type { Translator } from "@/i18n/translate";
 import { LINK_TTL_MINUTES } from "@/lib/auth/links";
 import { formatDate, formatDateTime, windowLabel } from "@/lib/format";
-import { firstNameOf, invoiceLines, invoiceNumber } from "@/lib/order-notifications";
+import { firstNameOf, invoiceNumber } from "@/lib/order-notifications";
 import { estimatedReturn } from "@/lib/estimated-return";
 import { cancelQuote, orderNumber, type OrderRow } from "@/lib/orders";
-import { formatCents } from "@/lib/pricing";
+import { formatCents, invoiceLineItems, RUSH_PCT } from "@/lib/pricing";
 import { getSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { cancelMyOrder } from "./actions";
 import { RequestLinkForm } from "./request-link-form";
 
-export const metadata = { title: "Your order" };
+export async function generateMetadata() {
+  const t = await getT("order");
+  return { title: t("metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const STEPS: { status: OrderRow["status"]; label: string }[] = [
-  { status: "pending", label: "Request received" },
-  { status: "accepted", label: "Runner assigned" },
-  { status: "picked_up", label: "Picked up" },
-  { status: "washing", label: "Washing and folding" },
-  { status: "out_for_delivery", label: "Out for delivery" },
-  { status: "delivered", label: "Delivered" },
+type OrderT = Translator<"order">;
+
+const STEPS: { status: OrderRow["status"]; label: Parameters<OrderT>[0] }[] = [
+  { status: "pending", label: "stepPending" },
+  { status: "accepted", label: "stepAccepted" },
+  { status: "picked_up", label: "stepPickedUp" },
+  { status: "washing", label: "stepWashing" },
+  { status: "out_for_delivery", label: "stepOutForDelivery" },
+  { status: "delivered", label: "stepDelivered" },
 ];
 const STEP_INDEX: Record<string, number> = {
   pending: 0,
@@ -46,14 +54,14 @@ function maskEmail(email: string | null) {
   return `${user.slice(0, 1)}${"*".repeat(Math.max(2, user.length - 1))}@${domain}`;
 }
 
-function stateMessage(order: OrderRow) {
+function stateMessage(order: OrderRow, t: OrderT) {
   switch (order.status) {
     case "waiting_for_runners":
-      return "We are onboarding Runners in your area. We will confirm your pickup by email.";
+      return t("stateWaitingRunners");
     case "pending_out_of_area":
-      return "Your address may be outside our current service area. We will contact you about this pickup.";
+      return t("stateOutOfArea");
     case "pending":
-      return "We are matching your pickup with a local Runner.";
+      return t("statePending");
     default:
       return null;
   }
@@ -69,6 +77,8 @@ export default async function OrderPage({
   const { id } = await params;
   const { new: isNew, notice, error, paid } = await searchParams;
   if (!UUID.test(id)) notFound();
+  const locale: Locale = await getLocale();
+  const t = await getT("order");
 
   const service = createServiceClient();
   const { data: order } = await service.from("orders").select("*").eq("id", id).maybeSingle();
@@ -86,11 +96,9 @@ export default async function OrderPage({
     return (
       <BrandShell>
         <div className="mx-auto max-w-xl card mt-6" data-testid="order-public">
-          <p className="text-gold uppercase tracking-[0.2em] text-xs font-semibold mb-2">Order {orderNumber(order.id)}</p>
-          <h1 className="text-3xl text-navy mb-3">{isNew ? "Thanks, we got your request." : "Your pickup"}</h1>
-          <p className="text-muted mb-5">
-            For your privacy, order details are shown only after you open a sign-in link sent to the email on this order.
-          </p>
+          <p className="text-gold uppercase tracking-[0.2em] text-xs font-semibold mb-2">{t("orderLabel", { number: orderNumber(order.id) })}</p>
+          <h1 className="text-3xl text-navy mb-3">{isNew ? t("thanksTitle") : t("publicTitle")}</h1>
+          <p className="text-muted mb-5">{t("privacyNote")}</p>
           <RequestLinkForm orderId={order.id} maskedEmail={maskEmail(order.email)} ttlMinutes={LINK_TTL_MINUTES.customer} />
         </div>
       </BrandShell>
@@ -102,27 +110,27 @@ export default async function OrderPage({
     service.from("invoices").select("*").eq("order_id", order.id).maybeSingle(),
     order.runner_id ? service.from("runners").select("name").eq("id", order.runner_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const quote = cancelQuote(order, settings);
+  const quote = cancelQuote(order, settings, locale);
   const stepIndex = STEP_INDEX[order.status];
   const ended = order.status === "canceled" || order.status === "no_show";
-  const ret = estimatedReturn(order);
-  const message = stateMessage(order);
+  const ret = estimatedReturn(order, new Date(), locale);
+  const message = stateMessage(order, t);
   const bags = order.actual_bags ?? order.estimated_bags;
 
   return (
     <BrandShell>
       <div className="mx-auto max-w-2xl space-y-5" data-testid="order-private">
         <div>
-          <p className="text-gold uppercase tracking-[0.2em] text-xs font-semibold mb-2">Order {orderNumber(order.id)}</p>
+          <p className="text-gold uppercase tracking-[0.2em] text-xs font-semibold mb-2">{t("orderLabel", { number: orderNumber(order.id) })}</p>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl text-navy">Hi {firstNameOf(order.name)}</h1>
+            <h1 className="text-3xl text-navy">{t("hi", { name: firstNameOf(order.name) })}</h1>
             <StatusBadge status={order.status} />
           </div>
         </div>
 
         {notice === "canceled" ? (
           <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status">
-            Your order is canceled.
+            {t("noticeCanceled")}
           </div>
         ) : null}
         {error ? (
@@ -133,16 +141,16 @@ export default async function OrderPage({
         {paid && invoice ? (
           <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status" data-testid="payment-notice">
             {invoice.status === "paid"
-              ? "Thank you, your payment went through."
+              ? t("paidThanks")
               : invoice.bank_payment_pending_since
-                ? "Thank you. Your bank payment is on its way; bank payments take a few business days to clear."
-                : "Thank you. We are confirming your payment with Stripe; reload this page in a minute."}
+                ? t("paidBankPending")
+                : t("paidConfirming")}
           </div>
         ) : null}
         {message ? <div className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm">{message}</div> : null}
 
         {!ended && stepIndex !== undefined ? (
-          <ol className="card space-y-3" aria-label="Order progress">
+          <ol className="card space-y-3" aria-label={t("progressAria")}>
             {STEPS.map((s, i) => (
               <li key={s.status} className="flex items-center gap-3">
                 <span
@@ -154,7 +162,7 @@ export default async function OrderPage({
                   {i + 1}
                 </span>
                 <span className={i <= stepIndex ? "text-navy font-medium" : "text-muted"}>
-                  {s.label}
+                  {t(s.label)}
                   {i === 1 && runner ? `: ${firstNameOf(runner.name)}` : ""}
                 </span>
               </li>
@@ -164,41 +172,41 @@ export default async function OrderPage({
 
         <div className="card text-sm space-y-2">
           <div className="flex justify-between gap-4">
-            <span className="text-muted">Pickup</span>
+            <span className="text-muted">{t("pickup")}</span>
             <span className="text-right">
-              {formatDate(order.pickup_date)}, {windowLabel(order.window)}
+              {formatDate(order.pickup_date, locale)}, {windowLabel(order.window, locale)}
             </span>
           </div>
           <div className="flex justify-between gap-4">
-            <span className="text-muted">Address</span>
+            <span className="text-muted">{t("address")}</span>
             <span className="text-right">
               {order.street}, {order.city} {order.zip}
             </span>
           </div>
           {runner ? (
             <div className="flex justify-between gap-4">
-              <span className="text-muted">Your Runner</span>
+              <span className="text-muted">{t("yourRunner")}</span>
               <span>{firstNameOf(runner.name)}</span>
             </div>
           ) : null}
           {ret ? (
             <div className="flex justify-between gap-4">
-              <span className="text-muted">Estimated return</span>
+              <span className="text-muted">{t("estimatedReturn")}</span>
               <span data-testid="estimated-return">{ret}</span>
             </div>
           ) : null}
           <div className="flex justify-between gap-4">
-            <span className="text-muted">{order.actual_bags ? "Bags" : "Estimated bags"}</span>
+            <span className="text-muted">{order.actual_bags ? t("bags") : t("estimatedBags")}</span>
             <span>{bags}</span>
           </div>
           {order.rush ? (
             <div className="flex justify-between gap-4">
-              <span className="text-muted">Rush service</span>
-              <span data-testid="order-rush">Yes (+25 percent)</span>
+              <span className="text-muted">{t("rushService")}</span>
+              <span data-testid="order-rush">{t("rushYes", { pct: RUSH_PCT })}</span>
             </div>
           ) : null}
           <div className="flex justify-between gap-4">
-            <span className="text-muted">{order.actual_bags || ended ? "Total" : "Estimated total"}</span>
+            <span className="text-muted">{order.actual_bags || ended ? t("total") : t("estimatedTotal")}</span>
             <span className="font-medium">{formatCents(order.total_cents)}</span>
           </div>
         </div>
@@ -206,42 +214,41 @@ export default async function OrderPage({
         {invoice ? (
           <div className="card" data-testid="invoice">
             <div className="flex items-center justify-between gap-3 mb-3">
-              <h2 className="text-xl text-navy">Invoice {invoiceNumber(order.id)}</h2>
+              <h2 className="text-xl text-navy">{t("invoiceTitle", { number: invoiceNumber(order.id) })}</h2>
               <StatusBadge status={invoice.status} />
             </div>
             <ul className="text-sm space-y-1 mb-3">
-              {invoiceLines(order).map((l) => (
+              {invoiceLineItems(order, locale).map((l) => (
                 <li key={l.label} className="flex justify-between gap-4">
                   <span>{l.label}</span>
-                  <span>{l.amount}</span>
+                  <span>{formatCents(l.cents)}</span>
                 </li>
               ))}
               <li className="flex justify-between gap-4 border-t border-stone pt-2 font-semibold">
-                <span>Total</span>
+                <span>{t("total")}</span>
                 <span>{formatCents(invoice.amount_cents)}</span>
               </li>
             </ul>
             {invoice.status === "unpaid" && invoice.bank_payment_pending_since ? (
               <p className="rounded-lg bg-cream-2 px-4 py-3 text-sm" data-testid="bank-payment-processing">
-                Your bank payment started {formatDateTime(invoice.bank_payment_pending_since)} and is on its way. Bank payments take a few business
-                days to clear. We email you if it does not go through.
+                {t("bankProcessing", { when: formatDateTime(invoice.bank_payment_pending_since, locale) })}
               </p>
             ) : invoice.status === "unpaid" ? (
               <div className="rounded-lg bg-gold-light border-l-4 border-gold px-4 py-3 text-sm space-y-2">
                 {invoice.bank_payment_failed_at ? (
                   <p className="text-red-900" data-testid="bank-payment-failed">
-                    Your bank payment did not go through, so nothing was taken from your account. Please pay again.
+                    {t("bankFailed")}
                   </p>
                 ) : null}
-                <p>Pay securely by card or US bank account. Payments are processed by Stripe. Please pay Porch Pickup Laundry here, not your Runner.</p>
+                <p>{t("payNote")}</p>
                 {/* Plain link to a route that opens Stripe Checkout (not a server action). */}
                 <a className="btn btn-gold" href={`/order/${order.id}/pay`} data-testid="pay-button">
-                  Pay {formatCents(invoice.amount_cents)}
+                  {t("payButton", { amount: formatCents(invoice.amount_cents) })}
                 </a>
               </div>
             ) : invoice.status === "paid" ? (
               <p className="text-sm text-green-900" data-testid="invoice-paid">
-                Paid {formatDateTime(invoice.paid_at)}. Thank you.
+                {t("paidAt", { when: formatDateTime(invoice.paid_at, locale) })}
               </p>
             ) : null}
           </div>
@@ -250,18 +257,18 @@ export default async function OrderPage({
         {isOwner && quote.allowed ? (
           <form action={cancelMyOrder} className="card space-y-3">
             <input type="hidden" name="order_id" value={order.id} />
-            <h2 className="text-lg text-navy">Cancel this pickup</h2>
+            <h2 className="text-lg text-navy">{t("cancelTitle")}</h2>
             <p className="text-sm text-muted">
               {quote.feeCents > 0
-                ? `A Runner has already accepted this pickup, so canceling now has a ${formatCents(quote.feeCents)} late cancel fee, paid by card or bank account through Stripe.`
-                : "You can cancel for free until a Runner accepts your pickup."}
+                ? t("cancelLateFee", { fee: formatCents(quote.feeCents) })
+                : t("cancelFree")}
             </p>
             <label className="block">
-              <span className="field-label">Reason (optional)</span>
+              <span className="field-label">{t("cancelReason")}</span>
               <input name="reason" className="field" maxLength={300} />
             </label>
-            <SubmitButton className="btn btn-outline" pendingLabel="Canceling...">
-              {quote.feeCents > 0 ? `Cancel and pay ${formatCents(quote.feeCents)} fee` : "Cancel pickup"}
+            <SubmitButton className="btn btn-outline" pendingLabel={t("canceling")}>
+              {quote.feeCents > 0 ? t("cancelAndPay", { fee: formatCents(quote.feeCents) }) : t("cancelPickup")}
             </SubmitButton>
           </form>
         ) : null}

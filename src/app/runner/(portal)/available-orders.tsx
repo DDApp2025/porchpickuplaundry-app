@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import useSWR from "swr";
 import type { AvailableOrder } from "@/app/runner/available-data";
+import { useLocale, useT } from "@/i18n/client";
 import { formatDate, windowLabel } from "@/lib/format";
 import { formatCents } from "@/lib/pricing";
 import { rushRunnerLine } from "@/lib/rush";
@@ -17,6 +18,8 @@ const fetcher = async (url: string): Promise<{ orders: AvailableOrder[] }> => {
 
 export function AvailableOrders({ initial, canAccept = true, runnerPct }: { initial: AvailableOrder[]; canAccept?: boolean; runnerPct: number }) {
   const router = useRouter();
+  const t = useT("runner");
+  const locale = useLocale();
   const { data, error, mutate, isValidating } = useSWR("/api/runner/available", fetcher, {
     refreshInterval: 30_000,
     fallbackData: { orders: initial },
@@ -38,11 +41,11 @@ export function AvailableOrders({ initial, canAccept = true, runnerPct }: { init
       const result = await acceptOrder(id);
       setPendingId(null);
       if (result.ok) {
-        router.push(`/runner/order/${result.orderId}?notice=${encodeURIComponent("Accepted. This order is yours.")}`);
+        router.push(`/runner/order/${result.orderId}?notice=${encodeURIComponent(t("acceptedNotice"))}`);
         return;
       }
       setMessage(result.message);
-      if (result.message !== "Another Runner just took this one." && canAccept) {
+      if (!result.taken && canAccept) {
         setHidden((prev) => {
           const next = new Set(prev);
           next.delete(id);
@@ -56,9 +59,9 @@ export function AvailableOrders({ initial, canAccept = true, runnerPct }: { init
   return (
     <div>
       <div className="flex items-center justify-between mb-3 text-xs text-muted">
-        <span>Updates every 30 seconds.</span>
+        <span>{t("updatesEvery")}</span>
         <button type="button" onClick={() => mutate()} className="underline" disabled={isValidating}>
-          {isValidating ? "Checking..." : "Refresh now"}
+          {isValidating ? t("checking") : t("refreshNow")}
         </button>
       </div>
       {message ? (
@@ -68,12 +71,12 @@ export function AvailableOrders({ initial, canAccept = true, runnerPct }: { init
       ) : null}
       {error ? (
         <p className="mb-3 text-sm text-red-800" role="alert">
-          We could not refresh the list. We will try again shortly.
+          {t("refreshError")}
         </p>
       ) : null}
       {!orders.length ? (
         <div className="card text-muted" data-testid="no-available-orders">
-          No open pickups in your area right now. New ones show up here automatically.
+          {t("noOpen")}
         </div>
       ) : (
         <ul className="space-y-3">
@@ -85,26 +88,26 @@ export function AvailableOrders({ initial, canAccept = true, runnerPct }: { init
                     {o.area} <span className="text-muted font-normal">{o.zip}</span>
                     {o.rush ? (
                       <span className="ml-2 rounded-full bg-gold px-2 py-0.5 text-[0.65rem] font-semibold tracking-[0.12em] text-white align-middle" data-testid="rush-badge">
-                        RUSH
+                        {t("rushBadge")}
                       </span>
                     ) : null}
                   </p>
-                  <p className="text-sm">{formatDate(o.pickup_date)}</p>
-                  <p className="text-sm text-muted">{windowLabel(o.window)}</p>
+                  <p className="text-sm">{formatDate(o.pickup_date, locale)}</p>
+                  <p className="text-sm text-muted">{windowLabel(o.window, locale)}</p>
                   <p className="text-sm text-muted">
-                    About {o.estimated_bags} bag{o.estimated_bags === 1 ? "" : "s"}
+                    {t(o.estimated_bags === 1 ? "aboutBagsOne" : "aboutBagsOther", { n: o.estimated_bags })}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-muted">You earn about</p>
+                  <p className="text-xs text-muted">{t("youEarnAbout")}</p>
                   <p className="text-xl font-semibold text-navy">{formatCents(o.runner_payout_cents)}</p>
-                  {o.rush ? <p className="text-xs text-muted">includes the 25 percent rush fee</p> : null}
+                  {o.rush ? <p className="text-xs text-muted">{t("includesRushFee")}</p> : null}
                 </div>
               </div>
               {o.rush ? (
                 <p className="mt-3 rounded-lg border border-gold bg-gold-light px-3 py-2 text-sm font-semibold text-navy" data-testid="rush-deadline">
-                  {rushRunnerLine(o.pickup_date, new Date())}
-                  <span className="block font-normal text-muted">Only accept if you can pick up this morning window and bring it back by 8 PM.</span>
+                  {rushRunnerLine(o.pickup_date, new Date(), locale)}
+                  <span className="block font-normal text-muted">{t("rushAcceptOnly")}</span>
                 </p>
               ) : null}
               {canAccept ? (
@@ -114,22 +117,18 @@ export function AvailableOrders({ initial, canAccept = true, runnerPct }: { init
                   onClick={() => accept(o.id)}
                   disabled={pendingId !== null}
                 >
-                  {pendingId === o.id ? "Accepting..." : "Accept"}
+                  {pendingId === o.id ? t("accepting") : t("accept")}
                 </button>
               ) : (
-                <button type="button" className="btn btn-outline w-full mt-3" disabled title="Set up payouts with Stripe first">
-                  Accept (set up Stripe payouts first)
+                <button type="button" className="btn btn-outline w-full mt-3" disabled title={t("setUpStripeFirst")}>
+                  {t("acceptNeedsStripe")}
                 </button>
               )}
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-4 text-xs text-muted">
-        The customer&apos;s name, phone and address show after you accept. Final pay is set at pickup by the bag count and any specialty items
-        (comforters, dog beds, large blankets) you add. Rush orders are marked RUSH: they are picked up in the morning window and must be back the same day by 8 PM. The customer paid 25
-        percent extra, and your {runnerPct} percent includes it.
-      </p>
+      <p className="mt-4 text-xs text-muted">{t("availableHelp", { pct: runnerPct })}</p>
     </div>
   );
 }

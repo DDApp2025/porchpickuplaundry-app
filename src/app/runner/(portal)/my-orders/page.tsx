@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
+import { getLocale } from "@/i18n/server";
+import { translator } from "@/i18n/translate";
 import { requireRunner } from "@/lib/auth/session";
 import { formatDate, windowLabel } from "@/lib/format";
 import { formatCents } from "@/lib/pricing";
@@ -7,7 +9,10 @@ import { areaForZip } from "@/lib/service-areas";
 import { createServiceClient } from "@/lib/supabase/service";
 import { RunnerStatusNotice } from "../runner-status-notice";
 
-export const metadata = { title: "My orders" };
+export async function generateMetadata() {
+  const t = await getLocale().then((l) => translator(l, "runner"));
+  return { title: t("metaMyOrders") };
+}
 
 const ACTIVE = ["accepted", "picked_up", "washing", "out_for_delivery"] as const;
 const HISTORY = ["delivered", "completed", "canceled", "no_show"] as const;
@@ -16,6 +21,8 @@ export default async function MyOrdersPage({ searchParams }: { searchParams: Pro
   const { runner } = await requireRunner();
   if (runner.status !== "approved" && runner.status !== "suspended") return <RunnerStatusNotice runner={runner} />;
   const { tab } = await searchParams;
+  const locale = await getLocale();
+  const t = translator(locale, "runner");
   const history = tab === "history";
 
   const service = createServiceClient();
@@ -32,18 +39,18 @@ export default async function MyOrdersPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="max-w-2xl">
-      <h1 className="text-3xl text-navy mb-4">My orders</h1>
+      <h1 className="text-3xl text-navy mb-4">{t("myOrdersTitle")}</h1>
       <div className="flex gap-2 mb-4" role="tablist">
         <Link href="/runner/my-orders" className={tabClass(!history)} role="tab" aria-selected={!history}>
-          Active
+          {t("tabActive")}
         </Link>
         <Link href="/runner/my-orders?tab=history" className={tabClass(history)} role="tab" aria-selected={history}>
-          History
+          {t("tabHistory")}
         </Link>
       </div>
       {!orders?.length ? (
         <div className="card text-muted">
-          {history ? "No finished orders yet." : "No active orders. Accept one from the Available list."}
+          {history ? t("noFinished") : t("noActive")}
         </div>
       ) : (
         <ul className="space-y-3" data-testid={history ? "history-orders" : "active-orders"}>
@@ -60,10 +67,10 @@ export default async function MyOrdersPage({ searchParams }: { searchParams: Pro
                         {o.city || areaForZip(o.zip)} {o.zip}
                       </p>
                       <p className="text-sm">
-                        {formatDate(o.pickup_date)}, {windowLabel(o.window)}
+                        {formatDate(o.pickup_date, locale)}, {windowLabel(o.window, locale)}
                       </p>
                       <p className="text-sm text-muted">
-                        {bags} bag{bags === 1 ? "" : "s"} · {formatCents(earns)}
+                        {t(bags === 1 ? "bagsOne" : "bagsOther", { n: bags })} · {formatCents(earns)}
                       </p>
                     </div>
                     <StatusBadge status={o.status} />

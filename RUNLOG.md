@@ -331,3 +331,38 @@ Robert asked for new items 14 and 15. LAUNCH_PLAN.md (saved 00:38 Pacific, read 
 
 - **Item 0 (fee change to 14 and 86) in the defaults, tests and docs.** The live database already had 14. A fresh database still started at 11, and tests and docs said 89. Now: migration `20261217000002` (still unpushed, so no new file) also sets `platform_fee_pct` to 14 when it is still the old default 11, so a value an admin set is kept; `DEFAULT_SETTINGS` in `src/lib/settings.ts` and the demo seed script use 14; every unit and end-to-end test uses 86 percent amounts ($60.20 on 2 bags, $90.30 on 3 bags, $75.25 on a 2 bag Rush order, $188.12 on the Rush order with specialty items); `README.md`, `DEPLOYMENT.md` and `RESUME_HERE.md` say 86 and 14. Older RUNLOG entries keep 89 as history. Searched both repos for 89 percent, 11 percent, 89/11: none left outside RUNLOG history. The $10 late cancel fee split ($7 Runner, $3 platform) is a separate setting the plan did not change; left as is.
 - **Item 1 benefit card 6** now reads "Earn more on bigger orders." as the plan's copy now says (it said "jobs" before).
+
+## 2026-12-17T12:30:00Z | Launch Part A | Items 14, 15 and 13 (Rush same day, fixed specialty prices, English and Spanish)
+Robert: do 14, 15 and 13 in one run, publish the language button to both live sites as soon as it works, then one database command.
+
+**Item 14, Rush means same day** (`src/lib/rush.ts`, tests in `rush.test.ts`):
+- Rush is morning window only and is due back by 8 PM Las Vegas time on the pickup date. The deadline is computed from the next midnight minus 4 hours, so it stays right on daylight saving days.
+- **Cutoff decision:** Rush must be booked by 8 PM Las Vegas time the evening before the pickup date. So no same-day Rush, and no next-day Rush after 8 PM. Reason: Runners need the evening and early morning to see and accept a 8am to 12pm pickup, and the unaccepted-order alert takes 2 hours. Shown to customers as "Rush must be booked by 8 PM the evening before pickup."
+- The booking API refuses Rush with the PM window or after the cutoff, with a `rush` field error.
+- Runners see "RUSH: return today by 8 PM" (or "RUSH: return by 8 PM on <date>" before the pickup day, since an earlier "today" would be wrong) on the card right above Accept, with "Only accept if you can pick up this morning window and bring it back by 8 PM.", on the order page, and in the new-order email.
+- Customers see "today by 8 PM" (or "by 8 PM on <date>" before the pickup day) as the estimated return on the order page, the booking confirmation and the picked-up email.
+- Admin: `/admin/orders` shows "Late: not delivered by 8 PM" on a late Rush order. The admin order page shows the deadline. One `admin-rush-late` email goes to every admin, claimed through `orders.rush_late_alert_at` so it is sent once, by the same 15 minute scheduled check as the unaccepted alert.
+
+**Item 15, fixed specialty prices:** the website now says Comforter $30, Dog bed $20, Large blanket $15 each, in the Pricing card and the FAQ. This is live on `main` and also on the branch. LAUNCH.md Part F has the reminder to update the website when the prices change in admin settings.
+
+**Item 13, English and Spanish:**
+- **App:** `src/i18n/` holds the config, translator, server and client helpers, and one file per language (`messages/en.ts`, `messages/es.ts`). A new language is one new file plus one line in `messages/index.ts`, with no page changes. `es.ts` is typed as the English shape, so the compiler and `translate.test.ts` catch missing text and mismatched placeholders.
+  - The language switch (English | Español) is in the header of every public page and is hidden on /admin. The middleware forces English on /admin.
+  - The choice is kept in the `lang` cookie for a year. On a first visit the browser language decides. `?lang=es` (used by porchpickuplaundry.com links and the booking status link) sets it.
+  - New columns `runners.language` and `orders.language` (default `en`). These are written in a separate step that never throws, so applications and bookings keep working even before the database update.
+  - The language is saved at application, at booking (form field `language`), and when a signed-in Runner or customer uses the switch. Every customer and Runner email is sent in the person's language. Admin emails stay English.
+  - Translated: home page, application form and its errors, sign-in, error pages, Runner portal, customer order and payment pages, invoice lines, booking API errors, all customer and Runner emails, and the legal pages.
+  - The Spanish legal pages are full translations (`legal/es/`) with a note that the English version governs.
+- **Stripe:** Checkout opens in the customer's language (`locale`). An open Checkout session is reused even if it was made in the other language, so a customer never has two open payment pages for one invoice. Stripe Express payout setup has no language setting; it follows the Runner's browser language, and the profile page says so.
+- **Wording flags for the attorney review:**
+  - The English agreement says "not an employee". The Spanish legal translation keeps "empleado" to say the same thing.
+  - The application form's agreement line says "no como personal de la empresa". Spanish was written in usted, keeping Porch Pickup Laundry and Runner in English.
+- **Marketing site:** `js/i18n.js` and `scripts/check-i18n.mjs`. The switch is in the top bar, also on phones with the menu closed. The choice is kept in localStorage `pplc_lang`, and a first visit follows the browser. App links get `?lang=`. This is live on `main`, translating main's current content. On the branch, the booking form also sends `language`, and Rush is limited to the morning window and the cutoff, with the Rush card updated.
+- **Work split:** built with parallel agents on separate files: website; application and sign-in; Runner portal; customer pages and checkout; emails; legal. Merged and checked here.
+
+**Database:** one migration file, still `20261217000002_rush_specialty_alerts.sql`, now also holding `rush_late_alert_at` and the language columns. The database update lists 1 item.
+
+**Tests:**
+- Unit: 107 of 107, new for Rush rules and for translation completeness.
+- `npx supabase db reset`, then end-to-end: 39 of 39. New: Rush refusal, Rush deadline on the Runner card, Rush late alert and admin flag; the language switch and remembered choice; Spanish browser first visit; `?lang=es`; no missing translation on any public page in either language or in the Spanish Runner portal and customer order page; Spanish booking errors and email; admin stays English.
+- Lint, typecheck, em-dash check: pass. All 19 email templates render.

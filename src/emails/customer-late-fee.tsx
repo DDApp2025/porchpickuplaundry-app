@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n/config";
+import { translator } from "../i18n/translate";
 import { CTA, Callout, Details, EmailLayout, Muted, P } from "./components/layout";
 
 export type CustomerLateFeeProps = {
@@ -8,35 +10,35 @@ export type CustomerLateFeeProps = {
   /** "late_cancel": the customer canceled after a Runner accepted. "no_show": the Runner found no laundry out. */
   kind: "late_cancel" | "no_show";
   feeFormatted: string;
+  /** The order's language. */
+  locale?: Locale;
 };
 
-export default function CustomerLateFee({ firstName, orderUrl, payUrl, invoiceNumber, kind, feeFormatted }: CustomerLateFeeProps) {
+export default function CustomerLateFee({ firstName, orderUrl, payUrl, invoiceNumber, kind, feeFormatted, locale = "en" }: CustomerLateFeeProps) {
+  const t = translator(locale, "email");
   const lateCancel = kind === "late_cancel";
   return (
     <EmailLayout
-      preview={`${lateCancel ? "Late cancel" : "Missed pickup"} fee: ${feeFormatted}`}
-      heading={lateCancel ? "Your pickup is canceled" : "We missed your pickup"}
+      preview={t(lateCancel ? "lfPreviewLate" : "lfPreviewNoShow", { fee: feeFormatted })}
+      heading={t(lateCancel ? "lfHeadingLate" : "lfHeadingNoShow")}
+      locale={locale}
     >
-      <P>Hi {firstName},</P>
-      <P>
-        {lateCancel
-          ? "Your pickup is canceled. A Runner had already accepted it and set time aside, so a late cancel fee applies."
-          : "Your Runner came for your pickup but could not find your laundry or reach you, so the order is closed with a missed pickup fee."}
-      </P>
+      <P>{t("hi", { name: firstName })}</P>
+      <P>{t(lateCancel ? "lfBodyLate" : "lfBodyNoShow")}</P>
       <Details
         rows={[
-          ["Invoice", invoiceNumber],
-          [lateCancel ? "Late cancel fee" : "Missed pickup fee", feeFormatted],
+          [t("rowInvoice"), invoiceNumber],
+          [t(lateCancel ? "lfRowLate" : "lfRowNoShow"), feeFormatted],
         ]}
       />
       <Callout>
-        <P>Most of this fee goes to your Runner for their time. Press the button below to pay securely by card or bank account. Payments are processed by Stripe.</P>
+        <P>{t("lfCallout")}</P>
       </Callout>
-      <CTA href={payUrl}>Pay {feeFormatted}</CTA>
+      <CTA href={payUrl}>{t("payAmount", { amount: feeFormatted })}</CTA>
       <P>
-        Order details: <a href={orderUrl}>{orderUrl}</a>
+        {t("orderDetails")} <a href={orderUrl}>{orderUrl}</a>
       </P>
-      <Muted>Think this is a mistake? Reply to this email and we will look into it.</Muted>
+      <Muted>{t("lfMistake")}</Muted>
     </EmailLayout>
   );
 }

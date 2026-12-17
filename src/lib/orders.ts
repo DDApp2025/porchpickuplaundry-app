@@ -7,6 +7,8 @@ import { prepareCheckout } from "@/lib/checkout";
 import { notifyLateFee, notifyOrderStatus } from "@/lib/order-notifications";
 import { transferForOrder } from "@/lib/transfers";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import type { Locale } from "@/i18n/config";
+import { translator } from "@/i18n/translate";
 
 export type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
 export type OrderStatus = Database["public"]["Enums"]["order_status"];
@@ -152,11 +154,14 @@ export async function runnerAdvanceOrder(opts: {
   actualBags?: number | null;
   /** Specialty item counts entered at pickup, as typed (blank means 0). */
   specialtyCounts?: Partial<Record<SpecialtyKind, unknown>>;
+  /** The Runner's page language, for the messages. */
+  locale?: Locale;
 }): Promise<TransitionResult> {
+  const tr = translator(opts.locale ?? "en", "runner");
   const order = await loadOrder(opts.orderId);
-  if (order.runner_id !== opts.runnerId) return { ok: false, message: "This order is not assigned to you." };
+  if (order.runner_id !== opts.runnerId) return { ok: false, message: tr("errNotYours") };
   const step = RUNNER_NEXT_STEP[order.status];
-  if (!step || step.to !== opts.to) return { ok: false, message: "That step is not available for this order right now." };
+  if (!step || step.to !== opts.to) return { ok: false, message: tr("errStep") };
 
   const supabase = createServiceClient();
   const settings = await getSettings();
@@ -167,9 +172,9 @@ export async function runnerAdvanceOrder(opts: {
   let bagNote: string | null = null;
   if (opts.to === "picked_up") {
     const bags = Math.floor(Number(opts.actualBags));
-    if (!Number.isFinite(bags) || bags < 1 || bags > 30) return { ok: false, message: "Enter how many bags you picked up (1 to 30)." };
+    if (!Number.isFinite(bags) || bags < 1 || bags > 30) return { ok: false, message: tr("errBags") };
     const items = buildSpecialtyItems(opts.specialtyCounts ?? {}, specialtyPrices(settings));
-    if (!items) return { ok: false, message: "Enter each specialty item count as a whole number from 0 to 20." };
+    if (!items) return { ok: false, message: tr("errSpecialty") };
     const p = pricingFor(settings, bags, { perBagCents: order.per_bag_cents, rush: order.rush, specialtyItems: items });
     patch.actual_bags = bags;
     patch.delivery_fee_cents = p.deliveryFeeCents;
@@ -194,7 +199,7 @@ export async function runnerAdvanceOrder(opts: {
     .select("*")
     .maybeSingle();
   if (error) return { ok: false, message: error.message };
-  if (!updated) return { ok: false, message: "This order changed while you were looking at it. Refresh and try again." };
+  if (!updated) return { ok: false, message: tr("errChanged") };
 
   await logOrderEvent({ orderId: order.id, eventType: "status_change", from: order.status, to: opts.to, actorId: opts.actorId });
   if (bagNote) await logOrderEvent({ orderId: order.id, eventType: "bag_count_adjusted", note: bagNote, actorId: opts.actorId });
@@ -216,7 +221,8 @@ export async function runnerAdvanceOrder(opts: {
  * Runner gives an accepted order back before pickup (for example a car problem). It returns to the
  * pending pool so another Runner can accept it. No fee.
  */
-export async function runnerReleaseOrder(opts: { orderId: string; runnerId: string; actorId: string; reason?: string | null }): Promise<TransitionResult> {
+export async function runnerReleaseOrder(opts: { orderId: string; runnerId: string; actorId: string; reason?: string | null; locale?: Locale }): Promise<TransitionResult> {
+  const tr = translator(opts.locale ?? "en", "runner");
   const supabase = createServiceClient();
   const { data: updated, error } = await supabase
     .from("orders")
@@ -227,7 +233,7 @@ export async function runnerReleaseOrder(opts: { orderId: string; runnerId: stri
     .select("*")
     .maybeSingle();
   if (error) return { ok: false, message: error.message };
-  if (!updated) return { ok: false, message: "Only accepted orders that are not picked up yet can be released." };
+  if (!updated) return { ok: false, message: tr("errRelease") };
   await logOrderEvent({
     orderId: opts.orderId,
     eventType: "status_change",
@@ -243,15 +249,17 @@ export async function runnerReleaseOrder(opts: { orderId: string; runnerId: stri
  * Runner reports the customer was not there or the laundry was not out (only before pickup).
  * Charged like a late cancel: $10, split $7 Runner and $3 platform.
  */
-export async function runnerReportNoShow(opts: { orderId: string; runnerId: string; actorId: string; note?: string | null }): Promise<TransitionResult> {
+export async function runnerReportNoShow(opts: { orderId: string; runnerId: string; actorId: string; note?: string | null; locale?: Locale }): Promise<TransitionResult> {
+  const tr = translator(opts.locale ?? "en", "runner");
   const order = await loadOrder(opts.orderId);
   if (order.runner_id !== opts.runnerId || order.status !== "accepted") {
-    return { ok: false, message: "No show can only be reported on your accepted orders before pickup." };
+    return { ok: false, message: tr("errNoShow") };
   }
   return applyLateFee(order, "no_show", opts.actorId, opts.note ? `No show: ${opts.note}` : "No show reported by Runner");
 }
 
-async function applyLateFee(order: OrderRow, to: "canceled" | "no_show", actorId: string | null, note: string): Promise<TransitionResult> {
+/** `locale` only changes the "order changed" message (the customer cancel flow passes the page's language). */
+async function applyLateFee(order: OrderRow, to: "canceled" | "no_show", actorId: string | null, note: string, locale: Locale = "en"): Promise<TransitionResult> {
   const supabase = createServiceClient();
   const settings = await getSettings();
   const fee = priceLateCancel(settings.late_cancel_fee_cents, settings.late_cancel_runner_cents);
@@ -275,7 +283,7 @@ async function applyLateFee(order: OrderRow, to: "canceled" | "no_show", actorId
     .select("*")
     .maybeSingle();
   if (error) return { ok: false, message: error.message };
-  if (!updated) return { ok: false, message: "This order changed. Refresh and try again." };
+  if (!updated) return { ok: false, message: translator(locale, "order")("orderChanged") };
   await logOrderEvent({ orderId: order.id, eventType: "status_change", from: order.status, to, note, actorId });
   const invoice = await ensureInvoice(updated);
   if (invoice) {
@@ -290,25 +298,35 @@ export type CancelQuote = { allowed: boolean; feeCents: number; reason?: string 
 /**
  * Cancel rules for customers: free before a Runner accepts; after a Runner accepts and before pickup,
  * the late-cancel fee applies; after pickup the order cannot be canceled online.
+ * `locale` is the customer's language for the reason text (default English).
  */
-export function cancelQuote(order: Pick<OrderRow, "status">, settings: Pick<AppSettings, "late_cancel_fee_cents">): CancelQuote {
+export function cancelQuote(order: Pick<OrderRow, "status">, settings: Pick<AppSettings, "late_cancel_fee_cents">, locale: Locale = "en"): CancelQuote {
   if (OPEN_STATUSES.includes(order.status)) return { allowed: true, feeCents: 0 };
   if (order.status === "accepted") return { allowed: true, feeCents: settings.late_cancel_fee_cents };
-  if (order.status === "canceled" || order.status === "no_show") return { allowed: false, feeCents: 0, reason: "This order is already canceled." };
-  return { allowed: false, feeCents: 0, reason: `Your laundry is already picked up, so this order cannot be canceled online. Please email us at ${CONTACT_EMAIL}.` };
+  const t = translator(locale, "order");
+  if (order.status === "canceled" || order.status === "no_show") return { allowed: false, feeCents: 0, reason: t("alreadyCanceled") };
+  return { allowed: false, feeCents: 0, reason: t("cannotCancelPickedUp", { email: CONTACT_EMAIL }) };
 }
 
-export async function cancelOrder(opts: { orderId: string; actorId: string | null; reason?: string | null; by: "customer" | "admin" }): Promise<TransitionResult> {
+/** `locale` is the customer's language for the messages a customer cancel returns (admin cancels stay English). */
+export async function cancelOrder(opts: {
+  orderId: string;
+  actorId: string | null;
+  reason?: string | null;
+  by: "customer" | "admin";
+  locale?: Locale;
+}): Promise<TransitionResult> {
   const order = await loadOrder(opts.orderId);
   const settings = await getSettings();
-  const quote = cancelQuote(order, settings);
-  if (!quote.allowed && opts.by === "customer") return { ok: false, message: quote.reason ?? "This order cannot be canceled." };
+  const locale: Locale = opts.by === "customer" ? (opts.locale ?? "en") : "en";
+  const quote = cancelQuote(order, settings, locale);
+  if (!quote.allowed && opts.by === "customer") return { ok: false, message: quote.reason ?? translator(locale, "order")("cannotCancel") };
 
   const label = opts.by === "customer" ? "Canceled by customer" : "Canceled by admin";
   const note = opts.reason ? `${label}: ${opts.reason}` : label;
 
   if (order.status === "accepted" && opts.by === "customer") {
-    return applyLateFee(order, "canceled", opts.actorId, `${note} (late cancel fee)`);
+    return applyLateFee(order, "canceled", opts.actorId, `${note} (late cancel fee)`, locale);
   }
 
   const supabase = createServiceClient();
@@ -333,7 +351,7 @@ export async function cancelOrder(opts: { orderId: string; actorId: string | nul
     .select("*")
     .maybeSingle();
   if (error) return { ok: false, message: error.message };
-  if (!updated) return { ok: false, message: "This order changed. Refresh and try again." };
+  if (!updated) return { ok: false, message: translator(locale, "order")("orderChanged") };
   await logOrderEvent({ orderId: order.id, eventType: "status_change", from: order.status, to: "canceled", note, actorId: opts.actorId });
   return { ok: true, order: updated };
 }

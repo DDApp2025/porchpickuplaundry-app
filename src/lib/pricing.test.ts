@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSpecialtyItems, formatCents, invoiceLineItems, parseBags, parseRush, priceLateCancel, priceOrder, readSpecialtyItems } from "./pricing";
+import { buildSpecialtyItems, formatCents, invoiceLineItems, parseBags, parseRush, priceLateCancel, priceOrder, readSpecialtyItems, specialtyLabel } from "./pricing";
 
 const base = { perBagCents: 3500, minBags: 2, underMinimumFeeCents: 1000, platformFeePct: 14 };
 
@@ -147,5 +147,32 @@ describe("invoiceLineItems", () => {
 
   it("shows only the fee on a late cancel", () => {
     expect(invoiceLineItems({ ...order, late_cancel_fee_cents: 1000 })).toEqual([{ label: "Late cancel fee", cents: 1000 }]);
+  });
+
+  it("writes the lines in Spanish when asked, with the same amounts", () => {
+    const es = invoiceLineItems(
+      {
+        ...order,
+        delivery_fee_cents: 1000,
+        specialty_items: [
+          { kind: "comforter", label: "Comforter", count: 1, unit_cents: 3000 },
+          { kind: "dog_bed", label: "Dog bed", count: 2, unit_cents: 2000 },
+          { kind: "large_blanket", label: "Large blanket", count: 2, unit_cents: 1500 },
+        ],
+      },
+      "es",
+    );
+    expect(es).toEqual([
+      { label: "2 bolsas a $35.00", cents: 7000 },
+      { label: "Cargo de entrega por menos de 2 bolsas", cents: 1000 },
+      { label: "1 edredón a $30.00", cents: 3000 },
+      { label: "2 camas de perro a $20.00", cents: 4000 },
+      { label: "2 cobijas grandes a $15.00", cents: 3000 },
+      { label: "Servicio Rush (+25 por ciento)", cents: 2500 },
+    ]);
+    expect(invoiceLineItems({ ...order, actual_bags: 1, specialty_items: [], rush_fee_cents: 0 }, "es")).toEqual([{ label: "1 bolsa a $35.00", cents: 3500 }]);
+    expect(invoiceLineItems({ ...order, late_cancel_fee_cents: 1000 }, "es")).toEqual([{ label: "Cargo por cancelación tardía", cents: 1000 }]);
+    expect(specialtyLabel({ kind: "comforter", label: "Comforter", count: 2 }, "es")).toBe("2 edredones");
+    expect(specialtyLabel({ kind: "comforter", label: "Comforter", count: 2 })).toBe("2 Comforters");
   });
 });

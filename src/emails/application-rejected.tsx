@@ -1,19 +1,22 @@
+import type { Locale } from "../i18n/config";
+import { translator } from "../i18n/translate";
 import { Callout, EmailLayout, Muted, P } from "./components/layout";
 
-export type ApplicationRejectedProps = { firstName: string; reason?: string | null };
+export type ApplicationRejectedProps = { firstName: string; reason?: string | null; locale?: Locale };
 
-export default function ApplicationRejected({ firstName, reason }: ApplicationRejectedProps) {
+export default function ApplicationRejected({ firstName, reason, locale = "en" }: ApplicationRejectedProps) {
+  const t = translator(locale, "email");
   return (
-    <EmailLayout preview="An update on your Runner application" heading="An update on your application" badge="RUNNER">
-      <P>Hi {firstName},</P>
-      <P>Thank you for applying to be a Porch Pickup Laundry Runner. After reviewing your application, we are not able to approve it at this time.</P>
+    <EmailLayout preview={t("rejPreview")} heading={t("rejHeading")} badge="RUNNER" locale={locale}>
+      <P>{t("hi", { name: firstName })}</P>
+      <P>{t("rejBody")}</P>
       {reason ? (
         <Callout>
           <P>{reason}</P>
         </Callout>
       ) : null}
-      <P>If your situation changes, you are welcome to apply again.</P>
-      <Muted>Questions? Reply to this email.</Muted>
+      <P>{t("rejAgain")}</P>
+      <Muted>{t("questionsReply")}</Muted>
     </EmailLayout>
   );
 }

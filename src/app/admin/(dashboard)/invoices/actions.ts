@@ -11,6 +11,8 @@ import { daysBetween } from "@/lib/payouts";
 import { formatCents } from "@/lib/pricing";
 import { createServiceClient } from "@/lib/supabase/service";
 import CustomerPaymentReminder from "@/emails/customer-payment-reminder";
+import { toLocale } from "@/i18n/config";
+import { translator } from "@/i18n/translate";
 
 
 /**
@@ -63,21 +65,26 @@ export async function sendReminderAction(_prev: ActionResult | null, formData: F
     const { data: invoice } = await supabase.from("invoices").select("*").eq("id", invoiceId).maybeSingle();
     if (!invoice || invoice.status !== "unpaid") fail("That invoice is not unpaid.");
     if (invoice.bank_payment_pending_since) fail("The customer already paid by bank account; Stripe is waiting for the bank to clear it.");
-    const { data: order } = await supabase.from("orders").select("id, name, email").eq("id", invoice.order_id).single();
+    const { data: order } = await supabase.from("orders").select("id, name, email, language").eq("id", invoice.order_id).single();
     if (!order?.email) fail("This customer has no email address. Text them instead.");
+
+    // The reminder goes out in the language the order was booked in (the admin screen stays English).
+    const locale = toLocale(order.language);
+    const t = translator(locale, "email");
 
     const result = await sendEmail({
       to: order.email,
-      subject: `Payment reminder: invoice ${invoiceNumber(order.id)}`,
+      subject: t("subjReminder", { invoice: invoiceNumber(order.id) }),
       template: "customer-payment-reminder",
       relatedOrderId: order.id,
       react: createElement(CustomerPaymentReminder, {
-        firstName: firstNameOf(order.name),
+        firstName: firstNameOf(order.name, t("there")),
         orderUrl: orderUrl(order.id),
         payUrl: payUrl(order.id),
         invoiceNumber: invoiceNumber(order.id),
         totalFormatted: formatCents(invoice.amount_cents),
         daysOutstanding: daysBetween(new Date(invoice.created_at), new Date()),
+        locale,
       }),
     });
     if (result.status === "failed") fail(`The reminder could not be sent: ${result.error ?? "unknown error"}`);

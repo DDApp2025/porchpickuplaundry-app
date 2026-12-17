@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
+import { useT } from "@/i18n/client";
 import { submitApplication } from "./actions";
 import type { ApplyState } from "./schema";
 
@@ -66,11 +67,12 @@ function Input({
 }
 
 function Select({ state, name, label, options }: { state: ApplyState; name: string; label: string; options: [string, string][] }) {
+  const t = useT("apply");
   return (
     <label className="block">
       <span className="field-label">{label}</span>
       <select className="field" name={name} defaultValue={val(state, name)} aria-invalid={Boolean(state.fieldErrors?.[name])}>
-        <option value="">Choose one</option>
+        <option value="">{t("chooseOne")}</option>
         {options.map(([value, text]) => (
           <option key={value} value={value}>
             {text}
@@ -127,7 +129,8 @@ function Section({ title, children, note }: { title: string; children: React.Rea
 export function ApplyForm({ areas, runnerPct }: { areas: Area[]; runnerPct: number }) {
   const [state, action] = useActionState(submitApplication, {} as ApplyState);
   const selectedAreas = new Set(Array.isArray(state.values?.areas) ? state.values?.areas : []);
-  const fileHint = "JPG, PNG or PDF, up to 10 MB.";
+  const t = useT("apply");
+  const fileHint = t("fileHint");
 
   return (
     <form action={action} className="space-y-5" noValidate>
@@ -137,29 +140,29 @@ export function ApplyForm({ areas, runnerPct }: { areas: Area[]; runnerPct: numb
         </div>
       ) : null}
 
-      <Section title="About you">
-        <Input state={state} name="name" label="Full name" autoComplete="name" />
+      <Section title={t("sectionAbout")}>
+        <Input state={state} name="name" label={t("fullName")} autoComplete="name" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input state={state} name="email" label="Email" type="email" autoComplete="email" inputMode="email" />
-          <Input state={state} name="phone" label="Mobile phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="(702) 555-0100" />
+          <Input state={state} name="email" label={t("email")} type="email" autoComplete="email" inputMode="email" />
+          <Input state={state} name="phone" label={t("mobilePhone")} type="tel" autoComplete="tel" inputMode="tel" placeholder="(702) 555-0100" />
         </div>
-        <Input state={state} name="street" label="Home street address" autoComplete="address-line1" />
+        <Input state={state} name="street" label={t("street")} autoComplete="address-line1" />
         <div className="grid gap-4 grid-cols-2 sm:grid-cols-3">
           <div className="col-span-2 sm:col-span-1">
-            <Input state={state} name="city" label="City" autoComplete="address-level2" />
+            <Input state={state} name="city" label={t("city")} autoComplete="address-level2" />
           </div>
-          <Input state={state} name="state" label="State" defaultValue="NV" maxLength={2} autoComplete="address-level1" />
-          <Input state={state} name="zip" label="ZIP" inputMode="numeric" maxLength={10} autoComplete="postal-code" />
+          <Input state={state} name="state" label={t("state")} defaultValue="NV" maxLength={2} autoComplete="address-level1" />
+          <Input state={state} name="zip" label={t("zip")} inputMode="numeric" maxLength={10} autoComplete="postal-code" />
         </div>
       </Section>
 
-      <Section title="Where you can work" note="Pick every area where you are happy to pick up and drop off.">
+      <Section title={t("sectionAreas")} note={t("areasNote")}>
         <div className="grid gap-2 sm:grid-cols-2">
           {areas.map((a) => (
             <label key={a.name} className="flex items-center gap-3 rounded-lg border border-stone bg-cream px-3 py-2">
               <input type="checkbox" name="areas" value={a.name} className="h-4 w-4 accent-[var(--gold)]" defaultChecked={selectedAreas.has(a.name)} />
               <span>
-                {a.name} <span className="text-xs text-muted">({a.zipCount} ZIP codes)</span>
+                {a.name} <span className="text-xs text-muted">({t("zipCodes", { count: a.zipCount })})</span>
               </span>
             </label>
           ))}
@@ -167,88 +170,84 @@ export function ApplyForm({ areas, runnerPct }: { areas: Area[]; runnerPct: numb
         <Err state={state} name="areas" />
       </Section>
 
-      <Section title="Your vehicle">
+      <Section title={t("sectionVehicle")}>
         <div className="grid gap-4 grid-cols-2">
-          <Input state={state} name="vehicle_make" label="Make" placeholder="Toyota" />
-          <Input state={state} name="vehicle_model" label="Model" placeholder="Camry" />
-          <Input state={state} name="vehicle_year" label="Year" inputMode="numeric" maxLength={4} />
-          <Input state={state} name="vehicle_plate" label="License plate" maxLength={12} />
+          <Input state={state} name="vehicle_make" label={t("make")} placeholder="Toyota" />
+          <Input state={state} name="vehicle_model" label={t("model")} placeholder="Camry" />
+          <Input state={state} name="vehicle_year" label={t("year")} inputMode="numeric" maxLength={4} />
+          <Input state={state} name="vehicle_plate" label={t("plate")} maxLength={12} />
         </div>
-        <FileField state={state} name="doc_vehicle_reg" label="Vehicle registration" hint={fileHint} />
+        <FileField state={state} name="doc_vehicle_reg" label={t("vehicleReg")} hint={fileHint} />
       </Section>
 
-      <Section title="Driver's license">
+      <Section title={t("sectionLicense")}>
         <div className="grid gap-4 grid-cols-2 sm:grid-cols-3">
           <div className="col-span-2 sm:col-span-1">
-            <Input state={state} name="dl_number" label="License number" />
+            <Input state={state} name="dl_number" label={t("licenseNumber")} />
           </div>
-          <Input state={state} name="dl_state" label="State" defaultValue="NV" maxLength={2} />
-          <Input state={state} name="dl_expires" label="Expires" type="date" />
+          <Input state={state} name="dl_state" label={t("state")} defaultValue="NV" maxLength={2} />
+          <Input state={state} name="dl_expires" label={t("expires")} type="date" />
         </div>
-        <FileField state={state} name="doc_drivers_license" label="Photo of your driver's license" hint={fileHint} />
+        <FileField state={state} name="doc_drivers_license" label={t("licensePhoto")} hint={fileHint} />
       </Section>
 
-      <Section title="Car insurance">
+      <Section title={t("sectionInsurance")}>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Input state={state} name="insurance_carrier" label="Insurance company" />
-          <Input state={state} name="insurance_policy" label="Policy number" />
-          <Input state={state} name="insurance_expires" label="Expires" type="date" />
+          <Input state={state} name="insurance_carrier" label={t("insuranceCompany")} />
+          <Input state={state} name="insurance_policy" label={t("policyNumber")} />
+          <Input state={state} name="insurance_expires" label={t("expires")} type="date" />
         </div>
-        <FileField state={state} name="doc_insurance_card" label="Insurance card" hint={fileHint} />
+        <FileField state={state} name="doc_insurance_card" label={t("insuranceCard")} hint={fileHint} />
       </Section>
 
-      <Section title="Washer and dryer" note="Runners wash and fold at home, so we need to see your machines.">
+      <Section title={t("sectionEquipment")} note={t("equipmentNote")}>
         <div className="grid gap-4 grid-cols-2">
-          <Input state={state} name="washer_brand" label="Washer brand" />
-          <Select state={state} name="washer_type" label="Washer type" options={[["top_load", "Top load"], ["front_load", "Front load"]]} />
-          <Input state={state} name="dryer_brand" label="Dryer brand" />
-          <Select state={state} name="dryer_type" label="Dryer type" options={[["electric", "Electric"], ["gas", "Gas"]]} />
+          <Input state={state} name="washer_brand" label={t("washerBrand")} />
+          <Select state={state} name="washer_type" label={t("washerType")} options={[["top_load", t("topLoad")], ["front_load", t("frontLoad")]]} />
+          <Input state={state} name="dryer_brand" label={t("dryerBrand")} />
+          <Select state={state} name="dryer_type" label={t("dryerType")} options={[["electric", t("electric")], ["gas", t("gas")]]} />
         </div>
-        <FileField state={state} name="doc_equipment_photo" label="Photo of your washer and dryer" hint={fileHint} />
+        <FileField state={state} name="doc_equipment_photo" label={t("equipmentPhoto")} hint={fileHint} />
       </Section>
 
-      <Section title="A reference" note="Someone who is not a relative and can speak to your reliability.">
+      <Section title={t("sectionReference")} note={t("referenceNote")}>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Input state={state} name="ref_name" label="Name" />
-          <Input state={state} name="ref_phone" label="Phone" type="tel" inputMode="tel" />
-          <Input state={state} name="ref_relationship" label="How you know them" placeholder="Former manager" />
+          <Input state={state} name="ref_name" label={t("refName")} />
+          <Input state={state} name="ref_phone" label={t("refPhone")} type="tel" inputMode="tel" />
+          <Input state={state} name="ref_relationship" label={t("refRelationship")} placeholder={t("refRelationshipPlaceholder")} />
         </div>
       </Section>
 
-      <Section title="Getting paid">
-        <p className="text-sm text-muted">
-          We pay Runners through Stripe. After you are approved, you set up payouts with Stripe from your Runner profile: Stripe asks for your bank
-          account and tax details and handles your tax forms. You keep {runnerPct} percent of each order, sent to your Stripe account once the order is
-          delivered and paid.
-        </p>
+      <Section title={t("sectionPay")}>
+        <p className="text-sm text-muted">{t("payBody", { pct: runnerPct })}</p>
       </Section>
 
-      <Section title="Agreements">
-        <Check state={state} name="confirm_age">I am at least 18 years old.</Check>
-        <Check state={state} name="confirm_equipment">I have a working washer and dryer at my home that I can use for customer laundry.</Check>
-        <Check state={state} name="consent_verify">Porch Pickup Laundry may check the documents and reference I provided.</Check>
+      <Section title={t("sectionAgreements")}>
+        <Check state={state} name="confirm_age">{t("agreeAge")}</Check>
+        <Check state={state} name="confirm_equipment">{t("agreeEquipment")}</Check>
+        <Check state={state} name="consent_verify">{t("agreeVerify")}</Check>
         <Check state={state} name="agree_ic">
-          I have read and accept the{" "}
+          {t("agreeIcBefore")}{" "}
           <Link href="/runner-agreement" target="_blank" className="text-navy underline">
-            Independent Contractor Agreement
+            {t("agreeIcLink")}
           </Link>
-          . I understand I am an independent contractor, not an employee.
+          {t("agreeIcAfter")}
         </Check>
         <Check state={state} name="agree_terms">
-          I accept the{" "}
+          {t("agreeTermsBefore")}{" "}
           <Link href="/terms" target="_blank" className="text-navy underline">
-            Terms of Service
+            {t("termsLink")}
           </Link>{" "}
-          and{" "}
+          {t("agreeTermsAnd")}{" "}
           <Link href="/privacy" target="_blank" className="text-navy underline">
-            Privacy Policy
+            {t("privacyLink")}
           </Link>
-          .
+          {t("agreeTermsAfter")}
         </Check>
       </Section>
 
-      <SubmitButton className="btn btn-gold w-full sm:w-auto" pendingLabel="Sending your application...">
-        Submit application
+      <SubmitButton className="btn btn-gold w-full sm:w-auto" pendingLabel={t("submitting")}>
+        {t("submit")}
       </SubmitButton>
     </form>
   );

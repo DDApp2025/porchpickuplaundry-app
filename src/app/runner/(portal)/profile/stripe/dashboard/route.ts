@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getT } from "@/i18n/server";
 import { requireRunner } from "@/lib/auth/session";
 import { expressDashboardLink } from "@/lib/stripe-connect";
 
@@ -13,9 +14,10 @@ export async function GET(request: NextRequest) {
   try {
     return NextResponse.redirect(await expressDashboardLink(runner.stripe_account_id), 303);
   } catch (e) {
+    const t = await getT("runner");
     console.error(`[stripe dashboard] runner ${runner.id}:`, e instanceof Error ? e.message : e);
     return NextResponse.redirect(
-      new URL(`/runner/profile?error=${encodeURIComponent("We could not open your Stripe dashboard. Please try again in a minute.")}`, request.nextUrl.origin),
+      new URL(`/runner/profile?error=${encodeURIComponent(t("stripeDashboardError"))}`, request.nextUrl.origin),
       303,
     );
   }

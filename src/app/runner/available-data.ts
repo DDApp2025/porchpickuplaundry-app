@@ -1,4 +1,5 @@
 import "server-only";
+import { getT } from "@/i18n/server";
 import { areaForZip } from "@/lib/service-areas";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -29,7 +30,8 @@ export async function loadAvailableOrders(): Promise<AvailableResult> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, status: 401, message: "Please sign in." };
+  const t = await getT("runner");
+  if (!user) return { ok: false, status: 401, message: t("signIn") };
 
   const service = createServiceClient();
   const { data: runner } = await service
@@ -38,7 +40,7 @@ export async function loadAvailableOrders(): Promise<AvailableResult> {
     .eq("profile_id", user.id)
     .maybeSingle();
   if (!runner || runner.status !== "approved") {
-    return { ok: false, status: 403, message: "Only approved Runners can see available orders." };
+    return { ok: false, status: 403, message: t("onlyApproved") };
   }
   if (!runner.service_zips.length) return { ok: true, orders: [] };
 

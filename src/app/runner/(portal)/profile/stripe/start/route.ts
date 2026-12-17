@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getT } from "@/i18n/server";
 import { requireRunner } from "@/lib/auth/session";
 import { isStripeConfigured } from "@/lib/stripe";
 import { onboardingLink } from "@/lib/stripe-connect";
@@ -16,13 +17,14 @@ function profile(request: NextRequest, key: "notice" | "error", message: string)
  */
 export async function GET(request: NextRequest) {
   const { runner } = await requireRunner();
-  if (runner.status !== "approved") return profile(request, "error", "Payout setup opens once your application is approved.");
-  if (!isStripeConfigured()) return profile(request, "error", "Payout setup is not available yet. Please try again later.");
+  const t = await getT("runner");
+  if (runner.status !== "approved") return profile(request, "error", t("stripeNotApproved"));
+  if (!isStripeConfigured()) return profile(request, "error", t("stripeNotAvailable"));
   try {
     const url = await onboardingLink(runner);
     return NextResponse.redirect(url, 303);
   } catch (e) {
     console.error(`[stripe onboarding] runner ${runner.id}:`, e instanceof Error ? e.message : e);
-    return profile(request, "error", "We could not reach Stripe. Please try again in a minute.");
+    return profile(request, "error", t("stripeUnreachable"));
   }
 }

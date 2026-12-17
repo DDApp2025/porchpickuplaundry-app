@@ -1,7 +1,11 @@
-import { LegalPage } from "../legal-page";
+import { LegalPage, legalMetadata } from "../legal-page";
 
-export const metadata = { title: "Runner Independent Contractor Agreement" };
-export const dynamic = "force-static";
+// Rendered per request: the document is shown in the visitor's language (English or Spanish).
+export const dynamic = "force-dynamic";
+
+export function generateMetadata() {
+  return legalMetadata("runner-agreement");
+}
 
 export default function Page() {
   return <LegalPage doc="runner-agreement" />;
