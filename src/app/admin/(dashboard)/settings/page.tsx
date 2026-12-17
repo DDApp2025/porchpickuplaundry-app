@@ -71,7 +71,7 @@ export default async function SettingsPage() {
         <div className="card space-y-2">
           <h2 className="text-xl text-navy">Payments</h2>
           <p className="text-sm text-muted">
-            Customers pay by card through Stripe Checkout, and Runners are paid through Stripe Connect. Stripe keys are set as environment
+            Customers pay by card or US bank account (ACH) through Stripe Checkout, and Runners are paid through Stripe Connect. Stripe keys are set as environment
             variables on the server (see DEPLOYMENT.md), not here. Stripe mode on this server:{" "}
             <strong data-testid="stripe-mode">{stripeMode}</strong>.
           </p>

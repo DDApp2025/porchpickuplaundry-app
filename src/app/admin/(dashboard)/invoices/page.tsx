@@ -61,8 +61,8 @@ export default async function InvoicesPage({
     <div className="space-y-5">
       <h1 className="text-3xl text-navy">Customer invoices</h1>
       <p className="text-sm text-muted">
-        Invoices are created when the Runner confirms the bag count at pickup (or for a late cancel or no show fee). Customers pay by card through
-        Stripe from the link in their email or on their order page, and the invoice is marked paid automatically.
+        Invoices are created when the Runner confirms the bag count at pickup (or for a late cancel or no show fee). Customers pay by card or US bank
+        account (ACH) through Stripe from the link in their email or on their order page, and the invoice is marked paid automatically (a bank payment takes a few business days to clear).
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -118,6 +118,8 @@ export default async function InvoicesPage({
                           ? ` · Paid ${formatDateTime(i.paid_at)} ${i.method === "stripe" ? "through Stripe" : "outside Stripe"}${i.reference ? `, ref ${i.reference}` : ""}`
                           : ""}
                         {i.status === "waived" && i.reference ? ` · ${i.reference}` : ""}
+                        {i.status === "unpaid" && i.bank_payment_pending_since ? ` · Bank payment clearing since ${formatDateTime(i.bank_payment_pending_since)}` : ""}
+                        {i.status === "unpaid" && !i.bank_payment_pending_since && i.bank_payment_failed_at ? ` · Bank payment failed ${formatDateTime(i.bank_payment_failed_at)}` : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
@@ -141,7 +143,7 @@ export default async function InvoicesPage({
                       <ActionForm action="invoice-reminder">
                         <input type="hidden" name="invoice_id" value={i.id} />
                         <input type="hidden" name="filter" value={filter} />
-                        <SubmitButton className="btn btn-outline" pendingLabel="Sending..." disabled={!i.order?.email}>
+                        <SubmitButton className="btn btn-outline" pendingLabel="Sending..." disabled={!i.order?.email || Boolean(i.bank_payment_pending_since)}>
                           Send reminder
                         </SubmitButton>
                       </ActionForm>

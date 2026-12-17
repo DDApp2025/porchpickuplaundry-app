@@ -132,7 +132,11 @@ export default async function OrderPage({
         ) : null}
         {paid && invoice ? (
           <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status" data-testid="payment-notice">
-            {invoice.status === "paid" ? "Thank you, your payment went through." : "Thank you. We are confirming your payment with Stripe; reload this page in a minute."}
+            {invoice.status === "paid"
+              ? "Thank you, your payment went through."
+              : invoice.bank_payment_pending_since
+                ? "Thank you. Your bank payment is on its way; bank payments take a few business days to clear."
+                : "Thank you. We are confirming your payment with Stripe; reload this page in a minute."}
           </div>
         ) : null}
         {message ? <div className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm">{message}</div> : null}
@@ -211,9 +215,19 @@ export default async function OrderPage({
                 <span>{formatCents(invoice.amount_cents)}</span>
               </li>
             </ul>
-            {invoice.status === "unpaid" ? (
+            {invoice.status === "unpaid" && invoice.bank_payment_pending_since ? (
+              <p className="rounded-lg bg-cream-2 px-4 py-3 text-sm" data-testid="bank-payment-processing">
+                Your bank payment started {formatDateTime(invoice.bank_payment_pending_since)} and is on its way. Bank payments take a few business
+                days to clear. We email you if it does not go through.
+              </p>
+            ) : invoice.status === "unpaid" ? (
               <div className="rounded-lg bg-gold-light border-l-4 border-gold px-4 py-3 text-sm space-y-2">
-                <p>Pay securely by card. Payments are processed by Stripe. Please pay Porch Pickup Laundry here, not your Runner.</p>
+                {invoice.bank_payment_failed_at ? (
+                  <p className="text-red-900" data-testid="bank-payment-failed">
+                    Your bank payment did not go through, so nothing was taken from your account. Please pay again.
+                  </p>
+                ) : null}
+                <p>Pay securely by card or US bank account. Payments are processed by Stripe. Please pay Porch Pickup Laundry here, not your Runner.</p>
                 {/* Plain link to a route that opens Stripe Checkout (not a server action). */}
                 <a className="btn btn-gold" href={`/order/${order.id}/pay`} data-testid="pay-button">
                   Pay {formatCents(invoice.amount_cents)}
@@ -233,7 +247,7 @@ export default async function OrderPage({
             <h2 className="text-lg text-navy">Cancel this pickup</h2>
             <p className="text-sm text-muted">
               {quote.feeCents > 0
-                ? `A Runner has already accepted this pickup, so canceling now has a ${formatCents(quote.feeCents)} late cancel fee, paid by card through Stripe.`
+                ? `A Runner has already accepted this pickup, so canceling now has a ${formatCents(quote.feeCents)} late cancel fee, paid by card or bank account through Stripe.`
                 : "You can cancel for free until a Runner accepts your pickup."}
             </p>
             <label className="block">

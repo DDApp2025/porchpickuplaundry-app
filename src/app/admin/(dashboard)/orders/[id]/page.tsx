@@ -100,6 +100,7 @@ export default async function AdminOrderDetail({
                 <span>
                   <StatusBadge status={invoice.status} /> {formatCents(invoice.amount_cents)}
                   {invoice.paid_at ? ` paid ${formatDateTime(invoice.paid_at)} ${invoice.method === "stripe" ? "through Stripe" : "outside Stripe"}` : ""}
+                  {invoice.status === "unpaid" && invoice.bank_payment_pending_since ? `, bank payment clearing since ${formatDateTime(invoice.bank_payment_pending_since)}` : ""}
                 </span>
               ) : (
                 "Not issued yet"

@@ -71,6 +71,20 @@ export type StripeEventLike = {
 
 export type EventAction =
   | {
+      /** A US bank account (ACH) payment was started at Checkout; Stripe confirms or fails it days later. */
+      kind: "checkout_processing";
+      sessionId: string;
+      invoiceId: string;
+      paymentIntentId: string | null;
+    }
+  | {
+      /** That bank payment failed. */
+      kind: "checkout_failed";
+      sessionId: string;
+      invoiceId: string;
+      paymentIntentId: string | null;
+    }
+  | {
       kind: "checkout_paid";
       sessionId: string;
       invoiceId: string;
@@ -97,20 +111,28 @@ const str = (v: unknown) => (typeof v === "string" && v ? v : null);
  * Decides what a Stripe webhook event means for this app:
  *   checkout.session.completed and checkout.session.async_payment_succeeded with payment_status "paid"
  *     mark the invoice named in the session metadata (or client_reference_id) paid;
+ *   checkout.session.completed with payment_status "unpaid" is a US bank account (ACH) payment that is still
+ *     clearing: the invoice is marked as waiting for the bank;
+ *   checkout.session.async_payment_failed: the bank payment failed, so the customer is asked to pay again;
  *   account.updated refreshes the Runner whose Express account it is;
  *   everything else is acknowledged and ignored.
- * A completed session that is not paid yet (a delayed payment method) waits for async_payment_succeeded.
  */
 export function eventAction(event: StripeEventLike): EventAction {
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const s = (event.data?.object ?? {}) as SessionLike;
     const sessionId = str(s.id);
     if (!sessionId) return { kind: "ignore", reason: "session without an id" };
-    if (s.payment_status !== "paid") return { kind: "ignore", reason: `payment_status is ${String(s.payment_status)}` };
     const invoiceId = str(s.metadata?.invoice_id) ?? str(s.client_reference_id);
-    if (!invoiceId) return { kind: "ignore", reason: "session has no invoice_id" };
     const pi = s.payment_intent;
     const paymentIntentId = str(pi) ?? (pi && typeof pi === "object" ? str((pi as { id?: unknown }).id) : null);
+    if (s.payment_status !== "paid") {
+      // A completed Checkout that is not paid yet is a bank (ACH) payment that is still clearing.
+      if (event.type === "checkout.session.completed" && s.payment_status === "unpaid" && invoiceId) {
+        return { kind: "checkout_processing", sessionId, invoiceId, paymentIntentId };
+      }
+      return { kind: "ignore", reason: `payment_status is ${String(s.payment_status)}` };
+    }
+    if (!invoiceId) return { kind: "ignore", reason: "session has no invoice_id" };
     return {
       kind: "checkout_paid",
       sessionId,
@@ -119,6 +141,15 @@ export function eventAction(event: StripeEventLike): EventAction {
       paymentIntentId,
       amountTotal: typeof s.amount_total === "number" ? s.amount_total : null,
     };
+  }
+  if (event.type === "checkout.session.async_payment_failed") {
+    const s = (event.data?.object ?? {}) as SessionLike;
+    const sessionId = str(s.id);
+    const invoiceId = str(s.metadata?.invoice_id) ?? str(s.client_reference_id);
+    if (!sessionId || !invoiceId) return { kind: "ignore", reason: "failed session without an id or invoice_id" };
+    const pi = s.payment_intent;
+    const paymentIntentId = str(pi) ?? (pi && typeof pi === "object" ? str((pi as { id?: unknown }).id) : null);
+    return { kind: "checkout_failed", sessionId, invoiceId, paymentIntentId };
   }
   if (event.type === "account.updated") {
     const a = (event.data?.object ?? {}) as StripeAccountLike;

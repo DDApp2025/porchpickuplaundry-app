@@ -99,6 +99,8 @@ type MockSession = {
   cancel_url: string;
   expires_at: number;
   paid: boolean;
+  /** A US bank account (ACH) payment: processing until settleBankPayment, then succeeded or failed. */
+  bank?: "processing" | "succeeded" | "failed";
 };
 type MockState = {
   accounts: Map<string, MockAccount>;
@@ -155,10 +157,10 @@ function mockAccountObject(a: MockAccount): Stripe.Account {
 function mockSessionObject(s: MockSession, expandPaymentIntent = false): Stripe.Checkout.Session {
   const suffix = s.id.replace(/^cs_mock_/, "");
   const now = Math.floor(Date.now() / 1000);
-  const status = s.paid ? "complete" : s.expires_at <= now ? "expired" : "open";
-  const paymentIntent = s.paid
+  const status = s.paid || s.bank ? "complete" : s.expires_at <= now ? "expired" : "open";
+  const paymentIntent = s.paid || s.bank
     ? expandPaymentIntent
-      ? { id: `pi_mock_${suffix}`, object: "payment_intent", latest_charge: `ch_mock_${suffix}`, amount: s.amount, status: "succeeded" }
+      ? { id: `pi_mock_${suffix}`, object: "payment_intent", latest_charge: `ch_mock_${suffix}`, amount: s.amount, status: s.paid ? "succeeded" : s.bank === "failed" ? "requires_payment_method" : "processing" }
       : `pi_mock_${suffix}`
     : null;
   return {
@@ -194,15 +196,30 @@ export const stripeMockControls = {
   session(id: string): MockSession | null {
     return mockState().sessions.get(id) ?? null;
   },
-  /** Marks a mock Checkout session paid and returns the checkout.session.completed event Stripe would send. */
-  paySession(id: string, fallback: { amount: number; metadata: Record<string, string>; success_url: string }): Stripe.Event {
+  /**
+   * Finishes a mock Checkout session and returns the checkout.session.completed event Stripe would send:
+   * paid by card, or (method "bank") a US bank account payment that is still processing.
+   */
+  paySession(id: string, fallback: { amount: number; metadata: Record<string, string>; success_url: string }, method: "card" | "bank" = "card"): Stripe.Event {
     const st = mockState();
     const s =
       st.sessions.get(id) ??
       ({ id, amount: fallback.amount, name: "", email: null, metadata: fallback.metadata, success_url: fallback.success_url, cancel_url: fallback.success_url, expires_at: Math.floor(Date.now() / 1000) + 3600, paid: false } satisfies MockSession);
-    s.paid = true;
+    if (method === "bank") s.bank = "processing";
+    else s.paid = true;
     st.sessions.set(id, s);
     return mockEvent("checkout.session.completed", mockSessionObject(s));
+  },
+  /**
+   * Settles a processing mock bank payment: returns checkout.session.async_payment_succeeded or _failed,
+   * or null when the session has no bank payment processing.
+   */
+  settleBankPayment(id: string, outcome: "succeeded" | "failed"): Stripe.Event | null {
+    const s = mockState().sessions.get(id);
+    if (!s || s.bank !== "processing") return null;
+    s.bank = outcome;
+    if (outcome === "succeeded") s.paid = true;
+    return mockEvent(`checkout.session.async_payment_${outcome}`, mockSessionObject(s));
   },
   accountEvent(accountId: string): Stripe.Event {
     const a = mockState().accounts.get(accountId) ?? { id: accountId, email: null, ready: true };

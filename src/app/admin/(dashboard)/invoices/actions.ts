@@ -62,6 +62,7 @@ export async function sendReminderAction(_prev: ActionResult | null, formData: F
     const supabase = createServiceClient();
     const { data: invoice } = await supabase.from("invoices").select("*").eq("id", invoiceId).maybeSingle();
     if (!invoice || invoice.status !== "unpaid") fail("That invoice is not unpaid.");
+    if (invoice.bank_payment_pending_since) fail("The customer already paid by bank account; Stripe is waiting for the bank to clear it.");
     const { data: order } = await supabase.from("orders").select("id, name, email").eq("id", invoice.order_id).single();
     if (!order?.email) fail("This customer has no email address. Text them instead.");
 

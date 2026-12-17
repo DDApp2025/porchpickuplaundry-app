@@ -44,7 +44,7 @@ export default function CustomerOrderDeliveredInvoice({ firstName, orderUrl, pay
         <>
           <Callout>
             <P>
-              <strong>How to pay:</strong> press the button below to pay {totalFormatted} securely by card. Payments are processed by Stripe.
+              <strong>How to pay:</strong> press the button below to pay {totalFormatted} securely by card or bank account. Payments are processed by Stripe.
             </P>
             <P>Pay Porch Pickup Laundry through this link. Please do not pay your Runner, we pay them for you.</P>
           </Callout>

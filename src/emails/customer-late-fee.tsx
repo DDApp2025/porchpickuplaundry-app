@@ -30,7 +30,7 @@ export default function CustomerLateFee({ firstName, orderUrl, payUrl, invoiceNu
         ]}
       />
       <Callout>
-        <P>Most of this fee goes to your Runner for their time. Press the button below to pay securely by card. Payments are processed by Stripe.</P>
+        <P>Most of this fee goes to your Runner for their time. Press the button below to pay securely by card or bank account. Payments are processed by Stripe.</P>
       </Callout>
       <CTA href={payUrl}>Pay {feeFormatted}</CTA>
       <P>

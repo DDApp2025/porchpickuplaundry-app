@@ -24,7 +24,7 @@ export default function CustomerPaymentReminder({ firstName, orderUrl, payUrl, i
         ]}
       />
       <Callout>
-        <P>Press the button below to pay securely by card. Payments are processed by Stripe.</P>
+        <P>Press the button below to pay securely by card or bank account. Payments are processed by Stripe.</P>
       </Callout>
       <CTA href={payUrl}>Pay {totalFormatted}</CTA>
       <P>

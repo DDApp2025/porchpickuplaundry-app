@@ -66,7 +66,7 @@ You agree to:
 
 6.4 **When you are paid.** When an order is delivered and the customer has paid, we transfer your share for that order to your Stripe account. For a late cancel or no show fee, we transfer your share when the customer pays the fee. Stripe then pays the money out to your bank on your Stripe payout schedule. Bank processing times are set by Stripe and your bank.
 
-6.5 **Customer payment.** Customers pay Porch Pickup Laundry by card through Stripe, not you. You must not ask a customer for payment or tips through any other channel for an order placed through the platform. Your share for an order is transferred once the customer has paid. If a customer does not pay, we may choose to pay your share anyway. [CONFIRM WITH COUNSEL: whether holding a Runner's share until the customer pays is acceptable, and the handling of customer refunds and chargebacks after a transfer.]
+6.5 **Customer payment.** Customers pay Porch Pickup Laundry by card or bank account through Stripe, not you. You must not ask a customer for payment or tips through any other channel for an order placed through the platform. Your share for an order is transferred once the customer has paid. If a customer does not pay, we may choose to pay your share anyway. [CONFIRM WITH COUNSEL: whether holding a Runner's share until the customer pays is acceptable, and the handling of customer refunds and chargebacks after a transfer.]
 
 6.6 **Expenses.** You pay all costs of performing the work, including vehicle, fuel, detergent, utilities and equipment.
 

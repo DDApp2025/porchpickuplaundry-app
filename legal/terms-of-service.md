@@ -34,7 +34,7 @@ We currently serve Las Vegas, Henderson, Summerlin and North Las Vegas, Nevada. 
 
 4.1 When your Runner counts your bags at pickup, we email you an invoice for the final total with a secure payment link. You may pay any time from pickup on; payment is due after your laundry is delivered.
 
-4.2 Pay Porch Pickup Laundry by card through the payment link in the email or on your order page. Payments are processed by Stripe, Inc., which has its own terms and privacy policy. We do not see or store your full card number. Do not pay your Runner directly.
+4.2 Pay Porch Pickup Laundry by card or US bank account through the payment link in the email or on your order page. Payments are processed by Stripe, Inc., which has its own terms and privacy policy. We do not see or store your full card number. Do not pay your Runner directly.
 
 4.3 Payment is due within [PAYMENT TERMS, for example 7 days] of the invoice. We may send reminders and may decline future bookings while an invoice is unpaid.
 

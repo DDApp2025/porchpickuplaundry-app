@@ -22,7 +22,7 @@ export default function CustomerOrderPickedUp({ firstName, orderUrl, payUrl, inv
           ["Total", totalFormatted],
         ]}
       />
-      <P>Your total is final now that the bags are counted. You can pay securely by card with Stripe using the button below, any time before or after delivery.</P>
+      <P>Your total is final now that the bags are counted. You can pay securely by card or bank account with Stripe using the button below, any time before or after delivery.</P>
       <CTA href={payUrl}>Pay {totalFormatted}</CTA>
       <P>We will email you again when your laundry is on its way back.</P>
       <Muted>

@@ -1,5 +1,11 @@
 import "server-only";
+import { createElement } from "react";
 import type Stripe from "stripe";
+import CustomerBankPaymentFailed from "@/emails/customer-bank-payment-failed";
+import { payUrl } from "@/lib/checkout";
+import { sendEmail } from "@/lib/email/send";
+import { firstNameOf, invoiceNumber, orderUrl } from "@/lib/order-notifications";
+import { formatCents } from "@/lib/pricing";
 import { logOrderEvent, markInvoicePaid } from "@/lib/orders";
 import { getStripe } from "@/lib/stripe";
 import { applyAccountStatus } from "@/lib/stripe-connect";
@@ -19,7 +25,67 @@ export async function handleStripeEvent(event: StripeEventLike): Promise<string>
     const result = await applyAccountStatus(action.account);
     return result ? `runner ${result.runnerId} ${result.ready ? "ready" : "not ready"}` : `no Runner has account ${action.account.id}`;
   }
+  if (action.kind === "checkout_processing") return recordBankPaymentPending(action.invoiceId, action.paymentIntentId ?? action.sessionId);
+  if (action.kind === "checkout_failed") return recordBankPaymentFailed(action.invoiceId, action.paymentIntentId ?? action.sessionId);
   return recordCheckoutPayment(action.sessionId, action.invoiceId, action.paymentIntentId, action.amountTotal);
+}
+
+/**
+ * A customer paid by US bank account (ACH): Stripe confirms it a few business days later. Until then the invoice
+ * stays unpaid but is marked as waiting for the bank, which hides the Pay button so they cannot pay twice.
+ */
+async function recordBankPaymentPending(invoiceId: string, reference: string): Promise<string> {
+  const supabase = createServiceClient();
+  const { data: invoice } = await supabase
+    .from("invoices")
+    .update({ bank_payment_pending_since: new Date().toISOString() })
+    .eq("id", invoiceId)
+    .eq("status", "unpaid")
+    .is("bank_payment_pending_since", null)
+    .select("order_id")
+    .maybeSingle();
+  if (!invoice) return "invoice not waiting (already paid, waived or already marked)";
+  await logOrderEvent({ orderId: invoice.order_id, eventType: "note", note: `Customer paid by bank account through Stripe (${reference}); waiting for the bank to clear it.` });
+  return "bank payment processing";
+}
+
+/** The bank (ACH) payment failed: clear the waiting mark so the Pay button shows again, and email the customer. */
+async function recordBankPaymentFailed(invoiceId: string, reference: string): Promise<string> {
+  const supabase = createServiceClient();
+  const { data: invoice } = await supabase
+    .from("invoices")
+    // Also drop the used Checkout session so the Pay button starts a fresh one.
+    .update({
+      bank_payment_pending_since: null,
+      bank_payment_failed_at: new Date().toISOString(),
+      bank_payment_failure: reference,
+      stripe_checkout_session_id: null,
+      stripe_checkout_url: null,
+      stripe_checkout_expires_at: null,
+    })
+    .eq("id", invoiceId)
+    .eq("status", "unpaid")
+    .select("order_id, amount_cents")
+    .maybeSingle();
+  if (!invoice) return "invoice is not unpaid";
+  await logOrderEvent({ orderId: invoice.order_id, eventType: "note", note: `Bank payment failed (${reference}). The customer was emailed to pay again.` });
+  const { data: order } = await supabase.from("orders").select("id, name, email").eq("id", invoice.order_id).single();
+  if (order?.email) {
+    await sendEmail({
+      to: order.email,
+      subject: `Your bank payment did not go through: invoice ${invoiceNumber(order.id)}`,
+      template: "customer-bank-payment-failed",
+      relatedOrderId: order.id,
+      react: createElement(CustomerBankPaymentFailed, {
+        firstName: firstNameOf(order.name),
+        orderUrl: orderUrl(order.id),
+        payUrl: payUrl(order.id),
+        invoiceNumber: invoiceNumber(order.id),
+        totalFormatted: formatCents(invoice.amount_cents),
+      }),
+    });
+  }
+  return "bank payment failed";
 }
 
 /** The charge behind a paid Checkout session (needed as source_transaction for the Runner transfer). */
@@ -87,13 +153,21 @@ async function recordCheckoutPayment(sessionId: string, invoiceId: string, payme
 }
 
 /**
- * Records a Checkout session's payment if Stripe says it is paid (after the customer returns, as a webhook
- * backup). With expectedInvoiceId, only a session made for that invoice is accepted.
+ * Records a finished Checkout session (after the customer returns, as a webhook backup): paid, or a bank
+ * payment that is still clearing. With expectedInvoiceId, only a session made for that invoice is accepted.
  */
-export async function syncCheckoutSession(sessionId: string, expectedInvoiceId?: string): Promise<boolean> {
+export async function syncCheckoutSession(sessionId: string, expectedInvoiceId?: string): Promise<"paid" | "processing" | "none"> {
   const { session } = await chargeForSession(sessionId);
-  if (session.payment_status !== "paid") return false;
-  if (expectedInvoiceId && (session.metadata?.invoice_id ?? session.client_reference_id) !== expectedInvoiceId) return false;
-  await handleStripeEvent({ id: `sync_${sessionId}`, type: "checkout.session.completed", data: { object: session } });
-  return true;
+  if (session.status !== "complete") return "none";
+  if (expectedInvoiceId && (session.metadata?.invoice_id ?? session.client_reference_id) !== expectedInvoiceId) return "none";
+  const invoiceId = session.metadata?.invoice_id ?? session.client_reference_id;
+  if (session.payment_status === "unpaid" && invoiceId) {
+    // A completed, unpaid session is a bank payment still clearing, unless Stripe already reported it failed.
+    const { data: inv } = await createServiceClient().from("invoices").select("bank_payment_failure").eq("id", invoiceId).maybeSingle();
+    const pi = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+    if (inv?.bank_payment_failure && (inv.bank_payment_failure === pi || inv.bank_payment_failure === session.id)) return "none";
+  }
+  const action = await handleStripeEvent({ id: `sync_${sessionId}`, type: "checkout.session.completed", data: { object: session } });
+  if (session.payment_status === "paid") return "paid";
+  return action === "bank payment processing" || action.startsWith("invoice not waiting") ? "processing" : "none";
 }

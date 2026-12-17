@@ -67,10 +67,30 @@ describe("webhook events", () => {
     });
   });
 
-  it("waits for async_payment_succeeded when the completed session is not paid yet", () => {
+  it("records a bank (ACH) payment as processing, then paid on async_payment_succeeded", () => {
     const unpaid = { ...session, payment_status: "unpaid" };
-    expect(eventAction({ id: "evt_2", type: "checkout.session.completed", data: { object: unpaid } }).kind).toBe("ignore");
+    expect(eventAction({ id: "evt_2", type: "checkout.session.completed", data: { object: unpaid } })).toEqual({
+      kind: "checkout_processing",
+      sessionId: "cs_test_1",
+      invoiceId: "invoice-1",
+      paymentIntentId: "pi_1",
+    });
     expect(eventAction({ id: "evt_3", type: "checkout.session.async_payment_succeeded", data: { object: session } }).kind).toBe("checkout_paid");
+  });
+
+  it("reports a failed bank payment", () => {
+    const unpaid = { ...session, payment_status: "unpaid" };
+    expect(eventAction({ id: "evt_3b", type: "checkout.session.async_payment_failed", data: { object: unpaid } })).toEqual({
+      kind: "checkout_failed",
+      sessionId: "cs_test_1",
+      invoiceId: "invoice-1",
+      paymentIntentId: "pi_1",
+    });
+    expect(eventAction({ id: "evt_3c", type: "checkout.session.async_payment_failed", data: { object: { id: "cs_x" } } }).kind).toBe("ignore");
+  });
+
+  it("ignores a completed session with no payment needed", () => {
+    expect(eventAction({ id: "evt_3d", type: "checkout.session.completed", data: { object: { ...session, payment_status: "no_payment_required" } } }).kind).toBe("ignore");
   });
 
   it("falls back to client_reference_id and reads an expanded payment intent", () => {

@@ -151,6 +151,67 @@ test("Session 5 (Stripe): a late cancel fee is paid by Stripe link and the Runne
   expect(transfer).toMatchObject({ status: "transferred", amount_cents: 700 });
 });
 
+test("Session 5 (Stripe): a bank account (ACH) payment clears, or fails and the customer pays again", async ({ page, request }) => {
+  const form = bookingForm();
+  const res = await request.post("/api/bookings", { multipart: form, headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" } });
+  const { orderId } = await res.json();
+  const runner = await seedApprovedRunner("s5-ach-runner", ["89101"]);
+  const db = service();
+  await db.from("orders").update({ status: "accepted", runner_id: runner.id, accepted_at: new Date().toISOString() }).eq("id", orderId);
+
+  const mail = await latestEmail(form.email, { template: "customer-booking-confirmation" });
+  await openSignInLink(page, extractLink(mail.body_text));
+  await page.getByRole("button", { name: "Cancel and pay $10.00 fee" }).click();
+  await expect(page.getByText("Your order is canceled.")).toBeVisible();
+  await expect(page.getByText("Pay securely by card or US bank account.")).toBeVisible();
+
+  // Pay by bank: Checkout completes, but the bank has not cleared it yet.
+  await page.getByTestId("pay-button").click();
+  await expect(page).toHaveURL(/\/dev\/stripe-checkout\/cs_mock_/);
+  const firstCheckout = page.url();
+  await page.getByRole("button", { name: "Pay by bank account (test)" }).click();
+  await expect(page).toHaveURL(new RegExp(`/order/${orderId}\\?paid=1$`));
+  await expect(page.getByTestId("payment-notice")).toContainText("bank payment is on its way");
+  await expect(page.getByTestId("bank-payment-processing")).toBeVisible();
+  await expect(page.getByTestId("pay-button")).toHaveCount(0);
+  let { data: invoice } = await db.from("invoices").select("status, bank_payment_pending_since").eq("order_id", orderId).single();
+  expect(invoice?.status).toBe("unpaid");
+  expect(invoice?.bank_payment_pending_since).toBeTruthy();
+  // The Pay link refuses a second payment while the bank payment clears.
+  const again = await request.get(`/order/${orderId}/pay`, { maxRedirects: 0 });
+  expect(again.status()).toBe(303);
+  expect(decodeURIComponent(again.headers()["location"] ?? "")).toContain(`/order/${orderId}?error=Your bank payment is on its way`);
+
+  // The bank payment fails: the customer is emailed and can pay again.
+  await page.goto(firstCheckout);
+  await expect(page.getByTestId("mock-bank-processing")).toBeVisible();
+  await page.getByRole("button", { name: "Bank payment fails (test)" }).click();
+  await expect(page).toHaveURL(new RegExp(`/order/${orderId}$`));
+  await expect(page.getByTestId("bank-payment-failed")).toBeVisible();
+  const failed = await latestEmail(form.email, { template: "customer-bank-payment-failed" });
+  expect(failed.body_text).toContain(`/order/${orderId}/pay`);
+  ({ data: invoice } = await db.from("invoices").select("status, bank_payment_pending_since").eq("order_id", orderId).single());
+  expect(invoice).toMatchObject({ status: "unpaid", bank_payment_pending_since: null });
+  expect((await db.from("transfers").select("id").eq("order_id", orderId)).data ?? []).toHaveLength(0);
+
+  // Second try by bank, which clears: the invoice is paid and the Runner gets their share.
+  await page.getByTestId("pay-button").click();
+  await expect(page).toHaveURL(/\/dev\/stripe-checkout\/cs_mock_/);
+  expect(page.url()).not.toBe(firstCheckout);
+  const secondCheckout = page.url();
+  await page.getByRole("button", { name: "Pay by bank account (test)" }).click();
+  await expect(page.getByTestId("bank-payment-processing")).toBeVisible();
+  await page.goto(secondCheckout);
+  await page.getByRole("button", { name: "Bank payment clears (test)" }).click();
+  await expect(page).toHaveURL(new RegExp(`/order/${orderId}$`));
+  await expect(page.getByTestId("invoice-paid")).toBeVisible();
+  const { data: paid } = await db.from("invoices").select("status, method, stripe_charge_id").eq("order_id", orderId).single();
+  expect(paid).toMatchObject({ status: "paid", method: "stripe" });
+  expect(paid?.stripe_charge_id).toMatch(/^ch_mock_/);
+  const { data: transfer } = await db.from("transfers").select("status, amount_cents").eq("order_id", orderId).single();
+  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 700 });
+});
+
 test.describe("Session 5: marketing site form", () => {
   const html = marketingHtml();
   test.skip(!html, "marketing site repo (with branch app-backend-form) not checked out next to this repo");

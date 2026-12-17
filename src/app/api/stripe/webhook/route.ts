@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * Stripe webhook endpoint: https://app.porchpickuplaundry.com/api/stripe/webhook
- * Events used: checkout.session.completed and checkout.session.async_payment_succeeded (from the platform
- * account endpoint, secret STRIPE_WEBHOOK_SECRET) and account.updated (from the connected accounts endpoint,
+ * Events used: checkout.session.completed, checkout.session.async_payment_succeeded and
+ * checkout.session.async_payment_failed (bank payments; from the platform account endpoint, secret STRIPE_WEBHOOK_SECRET) and account.updated (from the connected accounts endpoint,
  * secret STRIPE_CONNECT_WEBHOOK_SECRET). The signature is checked against the raw body with each secret.
  * Answers 400 for a bad signature, 500 when processing failed (Stripe then retries), 200 otherwise.
  */
