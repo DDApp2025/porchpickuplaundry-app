@@ -54,6 +54,13 @@ test("Session 3: Linen Concierge accepts an order, works it to delivered, and se
   await expect(card).toBeVisible();
   await expect(card).toContainText("$60.20");
   await expect(card).not.toContainText("Casey");
+
+  // The background refresh reaches its route (it broke once when the route kept an old path) and shows no error.
+  const refreshed = page.waitForResponse((r) => r.url().endsWith("/api/concierge/available"));
+  await page.getByRole("button", { name: "Refresh now" }).click();
+  expect((await refreshed).status()).toBe(200);
+  await expect(page.getByText("We could not refresh the list")).toHaveCount(0);
+  await expect(card).toBeVisible();
   await expect(card).not.toContainText("Fremont");
 
   await card.getByRole("button", { name: "Accept" }).click();

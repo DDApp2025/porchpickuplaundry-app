@@ -482,3 +482,12 @@ Robert asked that the admin stay signed in for 30 days on the same device.
 - **New test (e2e s4):** the cookie expires in 30 days, and a new page opens /admin/settings without a link. Its first run failed with 400 days, which exposed the library override.
 
 **Checks:** end-to-end 46 of 46 after `npx supabase db reset`, tsc, lint and the em-dash check pass. The unit tests could not run: Windows started blocking the rolldown native file ("An Application Control policy has blocked this file"), likely Smart App Control or Norton. I did not change any security setting. The new unit test (`session.test.ts`) is committed but has not run yet.
+
+## 2026-12-17: Fixed "We could not refresh the list" on the Available page
+
+Robert saw it on the live portal after adding the test bank account.
+- **Cause:** the item 18 rename changed the list's 30 second refresh to call `/api/concierge/available`, but the route folder stayed at `src/app/api/runner/available`, so every refresh got a 404. The first load comes from the server, which is why orders still showed.
+- **Fix:** moved the route to `src/app/api/concierge/available`. No other `/api` path was affected (checked every `/api/` reference in `src` and `e2e`).
+- **New test (e2e s3):** presses "Refresh now", expects 200 from `/api/concierge/available`, and checks that no refresh error appears. The existing tests missed the bug because none waited for a refresh.
+
+**Checks:** e2e s3, s7 and s8 (12 tests) pass, tsc, lint and the em-dash check pass.
