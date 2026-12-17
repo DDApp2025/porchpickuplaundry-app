@@ -70,7 +70,7 @@ export type PayoutPeriod = {
   startUtc: Date;
   /** Exclusive end instant (the following Sunday 00:00 Las Vegas). */
   endUtc: Date;
-  /** Monday after the period, when the payout is due. */
+  /** Monday after the period (the old weekly pay day; kept for reference, transfers now go per order). */
   payDate: string;
 };
 
@@ -92,7 +92,7 @@ export function currentPeriod(now: Date = new Date()): PayoutPeriod {
   return periodForDate(laDateString(now));
 }
 
-/** The most recent fully finished week (the default payout report). */
+/** The most recent fully finished week. */
 export function lastCompletedPeriod(now: Date = new Date()): PayoutPeriod {
   return periodForDate(addDays(currentPeriod(now).start, -7));
 }

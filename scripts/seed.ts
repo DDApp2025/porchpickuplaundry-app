@@ -1,5 +1,7 @@
 /**
- * Demo data for local development: 3 approved Runners, 5 orders in different statuses, and an admin user.
+ * Demo data for local development: 3 approved Runners (set up with Stripe, demo account ids acct_demo_1 to 3),
+ * 5 orders in different statuses, and an admin user. Use with STRIPE_MOCK=1: the demo Stripe account ids
+ * exist only in the test fake.
  *
  *   npm run seed                  (uses .env.local)
  *   npm run seed -- --allow-remote (required to run against anything that is not localhost)
@@ -47,9 +49,9 @@ function hoursAgo(h: number) {
 }
 
 const RUNNERS = [
-  { name: "Alex Rivera", email: "demo-runner-1@example.com", zips: ["89101", "89102", "89104", "89106", "89107"], payout_method: "zelle" as const },
-  { name: "Bri Chen", email: "demo-runner-2@example.com", zips: ["89012", "89014", "89052", "89074"], payout_method: "venmo" as const },
-  { name: "Chris Okafor", email: "demo-runner-3@example.com", zips: ["89134", "89135", "89138", "89144", "89145"], payout_method: "zelle" as const },
+  { name: "Alex Rivera", email: "demo-runner-1@example.com", zips: ["89101", "89102", "89104", "89106", "89107"], stripe: "acct_demo_1" },
+  { name: "Bri Chen", email: "demo-runner-2@example.com", zips: ["89012", "89014", "89052", "89074"], stripe: "acct_demo_2" },
+  { name: "Chris Okafor", email: "demo-runner-3@example.com", zips: ["89134", "89135", "89138", "89144", "89145"], stripe: "acct_demo_3" },
 ];
 
 async function upsertRunner(r: (typeof RUNNERS)[number]) {
@@ -67,8 +69,12 @@ async function upsertRunner(r: (typeof RUNNERS)[number]) {
     reference: { name: "Demo Reference", phone: "7025550199", relationship: "Former manager" },
     status: "approved" as const,
     approved_at: new Date().toISOString(),
-    payout_method: r.payout_method,
-    payout_handle: r.payout_method === "zelle" ? r.email : "@demo-runner",
+    stripe_account_id: r.stripe,
+    stripe_details_submitted: true,
+    stripe_payouts_enabled: true,
+    stripe_transfers_active: true,
+    stripe_requirements: [],
+    stripe_updated_at: new Date().toISOString(),
   };
   const { data: existing } = await db.from("runners").select("id").eq("email", r.email).maybeSingle();
   if (existing) {
@@ -109,7 +115,7 @@ async function main() {
     { ...base, name: "Gus Delivered", email: "demo-customer-4@example.com", street: "400 Main St", city: "Las Vegas", zip: "89101", pickup_date: dayOffset(-2), window: "pm" as const, estimated_bags: 2, actual_bags: 2, status: "delivered" as const, runner_id: runnerIds[0], accepted_at: hoursAgo(60), picked_up_at: hoursAgo(50), delivered_at: hoursAgo(4), ...price(2) },
     { ...base, name: "Hana Completed", email: "demo-customer-5@example.com", street: "900 Charleston Blvd", city: "Las Vegas", zip: "89104", pickup_date: dayOffset(-6), window: "am" as const, estimated_bags: 5, actual_bags: 5, status: "completed" as const, runner_id: runnerIds[0], accepted_at: hoursAgo(150), picked_up_at: hoursAgo(144), delivered_at: hoursAgo(100), completed_at: hoursAgo(90), ...price(5) },
   ];
-  const { data: inserted, error } = await db.from("orders").insert(orders).select("id, status, total_cents, delivered_at");
+  const { data: inserted, error } = await db.from("orders").insert(orders).select("id, status, total_cents, runner_id, runner_payout_cents, delivered_at");
   if (error || !inserted) throw new Error(`Orders: ${error?.message}`);
 
   for (const o of inserted) {
@@ -117,8 +123,32 @@ async function main() {
     if (o.status === "delivered") {
       await db.from("invoices").insert({ order_id: o.id, amount_cents: o.total_cents, status: "unpaid" });
     }
+    if (o.status === "washing") {
+      // Invoices are created at pickup; this customer has not paid yet.
+      await db.from("invoices").insert({ order_id: o.id, amount_cents: o.total_cents, status: "unpaid" });
+    }
     if (o.status === "completed") {
-      await db.from("invoices").insert({ order_id: o.id, amount_cents: o.total_cents, status: "paid", method: "zelle", reference: "DEMO-PAID", paid_at: hoursAgo(90) });
+      const suffix = o.id.replace(/-/g, "").slice(0, 12);
+      await db.from("invoices").insert({
+        order_id: o.id,
+        amount_cents: o.total_cents,
+        status: "paid",
+        method: "stripe",
+        reference: `pi_demo_${suffix}`,
+        stripe_payment_intent_id: `pi_demo_${suffix}`,
+        stripe_charge_id: `ch_demo_${suffix}`,
+        paid_at: hoursAgo(90),
+      });
+      await db.from("transfers").insert({
+        order_id: o.id,
+        runner_id: o.runner_id!,
+        amount_cents: o.runner_payout_cents,
+        stripe_account_id: "acct_demo_1",
+        stripe_transfer_id: `tr_demo_${suffix}`,
+        source_charge_id: `ch_demo_${suffix}`,
+        status: "transferred",
+        transferred_at: hoursAgo(89),
+      });
     }
   }
 

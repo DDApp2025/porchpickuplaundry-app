@@ -25,5 +25,8 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // Stripe is never called for real in tests: the app uses its in-process Stripe fake (src/lib/stripe.ts).
+    // A dev server that is already running is reused locally, so start it with STRIPE_MOCK=1 too.
+    env: { STRIPE_MOCK: "1" },
   },
 });

@@ -12,7 +12,7 @@ export default function CustomerOrderOutForDelivery({ firstName, orderUrl, runne
       <P>Hi {firstName},</P>
       <P>{runnerFirstName} is bringing your clean, folded laundry back now. We will leave it on your porch or by your front door.</P>
       <CTA href={orderUrl}>View your order</CTA>
-      <Muted>You will get an invoice by email once it is delivered.</Muted>
+      <Muted>We will email you again once it is delivered.</Muted>
     </EmailLayout>
   );
 }

@@ -43,9 +43,9 @@ export type PayoutWeek = {
   start: Date;
   /** First instant of the next Sunday (exclusive). */
   end: Date;
-  /** Sunday as YYYY-MM-DD (matches payouts.period_start). */
+  /** Sunday as YYYY-MM-DD (same week as /admin/payouts). */
   startDate: string;
-  /** Saturday as YYYY-MM-DD (matches payouts.period_end). */
+  /** Saturday as YYYY-MM-DD (same week as /admin/payouts). */
   endDate: string;
 };
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
+import { StripeStatus } from "@/components/stripe-status";
 import { SubmitButton } from "@/components/submit-button";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatDateTime, formatPhone, statusLabel } from "@/lib/format";
@@ -28,16 +29,13 @@ export default async function RunnersPage({
   const supabase = createServiceClient();
   let query = supabase
     .from("runners")
-    .select("id, name, email, phone, status, service_zips, payout_method, payout_handle, approved_at, created_at, insurance")
+    .select(
+      "id, name, email, phone, status, service_zips, approved_at, created_at, insurance, stripe_account_id, stripe_details_submitted, stripe_payouts_enabled, stripe_transfers_active, stripe_requirements, stripe_updated_at",
+    )
     .order("name");
   if (status !== "all") query = query.eq("status", status as (typeof EDITABLE_STATUSES)[number]);
-  const [{ data: runners, error }, { data: w9s }, settings] = await Promise.all([
-    query,
-    supabase.from("runner_documents").select("runner_id").eq("type", "w9"),
-    getSettings(),
-  ]);
+  const [{ data: runners, error }, settings] = await Promise.all([query, getSettings()]);
 
-  const w9Set = new Set((w9s ?? []).map((d) => d.runner_id));
   const served = new Set(settings.service_area_zips);
   const list = (runners ?? []).filter((r) => {
     if (area && !r.service_zips.some((z) => areaForZip(z) === area)) return false;
@@ -102,10 +100,11 @@ export default async function RunnersPage({
                     {r.email} · {formatPhone(r.phone)}
                   </p>
                   <p className="text-xs text-muted mt-1">
-                    {areas.join(", ") || "No areas"} · {r.service_zips.length} ZIPs · Payout {String(r.payout_method ?? "").toUpperCase()} {r.payout_handle}
+                    {areas.join(", ") || "No areas"} · {r.service_zips.length} ZIPs
                   </p>
-                  <p className="text-xs mt-1">
-                    <span className={w9Set.has(r.id) ? "text-green-800" : "text-red-800"}>W-9 {w9Set.has(r.id) ? "on file" : "missing"}</span>
+                  <p className="text-xs mt-1 flex flex-wrap items-center gap-1">
+                    <StripeStatus runner={r} />
+                    {r.stripe_updated_at ? <span className="text-muted"> · Stripe checked {formatDateTime(r.stripe_updated_at)}</span> : null}
                     {insExpired ? <span className="text-red-800"> · Insurance expired {ins.expires_on}</span> : null}
                     {r.approved_at ? <span className="text-muted"> · Approved {formatDateTime(r.approved_at)}</span> : null}
                   </p>
@@ -117,6 +116,18 @@ export default async function RunnersPage({
                   </Link>
                 </div>
               </div>
+
+              {r.stripe_account_id ? (
+                <ActionForm action="runner-stripe-refresh" className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="runner_id" value={r.id} />
+                  <SubmitButton className="btn btn-outline" pendingLabel="Checking...">
+                    Refresh from Stripe
+                  </SubmitButton>
+                  <span className="text-xs text-muted">Stripe account {r.stripe_account_id}</span>
+                </ActionForm>
+              ) : r.status === "approved" ? (
+                <p className="text-xs text-muted">This Runner has not started Stripe payout setup. They cannot accept orders until they finish it.</p>
+              ) : null}
 
               <div className="grid gap-4 md:grid-cols-2">
                 <ActionForm action="runner-status" className="space-y-2">

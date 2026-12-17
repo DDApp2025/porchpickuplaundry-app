@@ -4,24 +4,28 @@ import { createElement } from "react";
 import { fail, runAction, succeed, type ActionResult } from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth/session";
 import { sendEmail } from "@/lib/email/send";
+import { payUrl } from "@/lib/checkout";
 import { firstNameOf, invoiceNumber, orderUrl } from "@/lib/order-notifications";
 import { logOrderEvent, markInvoicePaid } from "@/lib/orders";
 import { daysBetween } from "@/lib/payouts";
 import { formatCents } from "@/lib/pricing";
-import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import CustomerPaymentReminder from "@/emails/customer-payment-reminder";
 
 
+/**
+ * Escape hatch for a payment received outside Stripe (for example cash or a check): the admin records it with
+ * a note, method "other". Stripe payments are recorded automatically by the webhook. The Runner's share is
+ * then sent through Stripe from the platform balance.
+ */
 export async function markInvoicePaidAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
     const { profileId } = await requireAdmin();
     const invoiceId = String(formData.get("invoice_id") ?? "");
-    const method = String(formData.get("method") ?? "");
-    if (method !== "zelle" && method !== "venmo" && method !== "other") fail("Choose how it was paid.");
-    const reference = String(formData.get("reference") ?? "").trim().slice(0, 120) || null;
-    const result = await markInvoicePaid({ invoiceId, actorId: profileId, method, reference });
-    if (result.ok) succeed("Invoice marked paid.");
+    const reference = String(formData.get("reference") ?? "").trim().slice(0, 120);
+    if (!reference) fail("Write how it was paid (for example: cash, check 1042).");
+    const result = await markInvoicePaid({ invoiceId, actorId: profileId, method: "other", reference });
+    if (result.ok) succeed("Invoice marked paid outside Stripe.");
     fail(result.message);
   });
 }
@@ -61,7 +65,6 @@ export async function sendReminderAction(_prev: ActionResult | null, formData: F
     const { data: order } = await supabase.from("orders").select("id, name, email").eq("id", invoice.order_id).single();
     if (!order?.email) fail("This customer has no email address. Text them instead.");
 
-    const settings = await getSettings();
     const result = await sendEmail({
       to: order.email,
       subject: `Payment reminder: invoice ${invoiceNumber(order.id)}`,
@@ -70,11 +73,10 @@ export async function sendReminderAction(_prev: ActionResult | null, formData: F
       react: createElement(CustomerPaymentReminder, {
         firstName: firstNameOf(order.name),
         orderUrl: orderUrl(order.id),
+        payUrl: payUrl(order.id),
         invoiceNumber: invoiceNumber(order.id),
         totalFormatted: formatCents(invoice.amount_cents),
         daysOutstanding: daysBetween(new Date(invoice.created_at), new Date()),
-        zelle: settings.payment_zelle,
-        venmo: settings.payment_venmo,
       }),
     });
     if (result.status === "failed") fail(`The reminder could not be sent: ${result.error ?? "unknown error"}`);

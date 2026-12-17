@@ -18,7 +18,7 @@ export default async function ApplyPage() {
         <h1 className="text-3xl sm:text-4xl text-navy mb-3">Earn on your schedule, from home.</h1>
         <p className="text-muted mb-6">
           Runners pick up laundry from neighbors, wash and fold it at home, and bring it back. You keep 89 percent of every
-          order, paid weekly. Takes about 10 minutes. Have your driver&apos;s license, registration, insurance card and a photo
+          order, sent to your bank through Stripe once the order is delivered and paid. Takes about 10 minutes. Have your driver&apos;s license, registration, insurance card and a photo
           of your washer and dryer ready.
         </p>
         <ApplyForm areas={areas} />

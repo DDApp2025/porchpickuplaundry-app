@@ -26,6 +26,19 @@ export default async function RunnerDashboard() {
     <div className="max-w-2xl">
       <h1 className="text-3xl text-navy mb-1">Hi {firstName(runner.name)}</h1>
       <p className="text-muted mb-4">Open pickups in your area. First to accept gets the order.</p>
+      {!runner.stripe_ready ? (
+        <div className="card mb-4 border-gold bg-gold-light space-y-2" data-testid="stripe-setup-needed">
+          <p className="font-medium text-navy">Set up payouts with Stripe to start accepting orders</p>
+          <p className="text-sm">
+            We pay you through Stripe, our payment partner. Stripe asks for your bank account and tax details (about 5 minutes). Until that is done
+            you can see open pickups but not accept them.
+          </p>
+          {/* Plain link to a route that redirects to Stripe (not a server action). */}
+          <a className="btn btn-gold" href="/runner/profile/stripe/start">
+            {runner.stripe_account_id ? "Continue Stripe setup" : "Set up payouts with Stripe"}
+          </a>
+        </div>
+      ) : null}
       {activeCount ? (
         <Link href="/runner/my-orders" className="card mb-4 flex items-center justify-between hover:border-gold">
           <span>
@@ -43,7 +56,7 @@ export default async function RunnerDashboard() {
           to see orders.
         </div>
       ) : (
-        <AvailableOrders initial={available.ok ? available.orders : []} />
+        <AvailableOrders initial={available.ok ? available.orders : []} canAccept={Boolean(runner.stripe_ready)} />
       )}
     </div>
   );

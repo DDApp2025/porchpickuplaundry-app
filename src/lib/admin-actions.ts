@@ -9,8 +9,8 @@ import {
   overrideStatusAction,
   unassignRunnerAction,
 } from "@/app/admin/(dashboard)/orders/[id]/actions";
-import { generateReportAction, markPayoutPaidAction } from "@/app/admin/(dashboard)/payouts/actions";
-import { updateRunnerStatusAction, updateRunnerZipsAction } from "@/app/admin/(dashboard)/runners/actions";
+import { retryTransferAction } from "@/app/admin/(dashboard)/payouts/actions";
+import { refreshRunnerStripeAction, updateRunnerStatusAction, updateRunnerZipsAction } from "@/app/admin/(dashboard)/runners/actions";
 import { saveSettingsAction } from "@/app/admin/(dashboard)/settings/actions";
 
 type AdminAction = (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
@@ -31,10 +31,10 @@ export const ADMIN_ACTIONS = {
   "invoice-paid": markInvoicePaidAction,
   "invoice-waive": waiveInvoiceAction,
   "invoice-reminder": sendReminderAction,
-  "payout-generate": generateReportAction,
-  "payout-paid": markPayoutPaidAction,
+  "transfer-retry": retryTransferAction,
   "runner-status": updateRunnerStatusAction,
   "runner-zips": updateRunnerZipsAction,
+  "runner-stripe-refresh": refreshRunnerStripeAction,
   "settings-save": saveSettingsAction,
 } satisfies Record<string, AdminAction>;
 

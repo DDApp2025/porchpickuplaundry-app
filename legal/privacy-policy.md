@@ -10,9 +10,9 @@ This policy explains what information we collect when you book a pickup or apply
 
 ## 1. Information we collect
 
-**Customers:** name, phone number, email address, pickup address, pickup date and window, number of bags, order notes, order history, invoices and payment status. We do not collect or store card or bank details. Payments go through Zelle or Venmo, which have their own privacy policies.
+**Customers:** name, phone number, email address, pickup address, pickup date and window, number of bags, order notes, order history, invoices and payment status. Card payments are processed by Stripe, Inc.; we do not collect or store your card number. Stripe shares with us the payment status and limited card details (such as card brand and last 4 digits).
 
-**Runners:** name, email, phone, home address, service area, vehicle details, driver's license details, auto insurance details, washer and dryer details, reference contact details, payout method and handle, and uploaded documents (driver's license photo, vehicle registration, insurance card, washer and dryer photo, and IRS Form W-9). We also keep a record of orders, earnings and payouts.
+**Runners:** name, email, phone, home address, service area, vehicle details, driver's license details, auto insurance details, washer and dryer details, reference contact details, and uploaded documents (driver's license photo, vehicle registration, insurance card, and washer and dryer photo). Runners give their bank account and tax details directly to Stripe, Inc. when they set up payouts; we receive only the status of their Stripe account and the identifier Stripe gives it. We also keep a record of orders, earnings and transfers.
 
 **Automatically:** basic technical information such as IP address, browser type and pages visited, through our hosting provider's server logs. We use cookies only to keep you signed in.
 
@@ -31,7 +31,7 @@ We do not sell personal information. We do not use it for third-party advertisin
 
 - **Runners** see a customer's name, phone, pickup address, pickup window, bag count and order notes for orders they can accept or have accepted. Customers see their Runner's first name.
 - **Our staff** see information needed to run the service.
-- **Service providers** that host or deliver the service for us: Vercel (website hosting), Supabase (database, sign-in and private file storage) and Resend (email delivery). They process information only on our instructions.
+- **Service providers** that host or deliver the service for us: Vercel (website hosting), Supabase (database, sign-in and private file storage), Resend (email delivery) and Stripe (card payments and Runner payouts, including identity and tax information Runners give Stripe). They process information only on our instructions, except that Stripe also processes payment and payout information under its own privacy policy as required for financial services.
 - **Authorities** when the law requires it.
 
 ## 4. How we protect it

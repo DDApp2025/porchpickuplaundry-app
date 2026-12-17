@@ -1,9 +1,13 @@
 import { expect, type Page } from "@playwright/test";
 import { addDays, laMidnightUtc, lastCompletedPeriod } from "../src/lib/payouts";
-import { extractLink, latestEmail, openSignInLink, service, uniqueEmail } from "./helpers";
+import { extractLink, latestEmail, openSignInLink, service, stripeReadyColumns, uniqueEmail } from "./helpers";
 
-/** Inserts an approved Runner directly (no application flow) and returns its row. */
-export async function seedApprovedRunner(prefix = "s4-runner", zips = ["89101"]) {
+/**
+ * Inserts an approved Runner directly (no application flow) and returns its row. By default the Runner is set
+ * up with Stripe (can accept orders); with stripeReady false they have a Stripe account that cannot receive
+ * transfers yet.
+ */
+export async function seedApprovedRunner(prefix = "s4-runner", zips = ["89101"], stripeReady = true) {
   const email = uniqueEmail(prefix);
   const { data, error } = await service()
     .from("runners")
@@ -15,8 +19,8 @@ export async function seedApprovedRunner(prefix = "s4-runner", zips = ["89101"])
       service_zips: zips,
       status: "approved",
       approved_at: new Date().toISOString(),
-      payout_method: "zelle",
-      payout_handle: email,
+      ...stripeReadyColumns(),
+      ...(stripeReady ? {} : { stripe_payouts_enabled: false, stripe_transfers_active: false, stripe_requirements: ["external_account"] }),
     })
     .select("*")
     .single();
@@ -26,9 +30,9 @@ export async function seedApprovedRunner(prefix = "s4-runner", zips = ["89101"])
 
 /**
  * Inserts a 2 bag order delivered on the Wednesday of the last completed payout week ($70 total,
- * $7.70 platform, $62.30 Runner) and its unpaid invoice.
+ * $7.70 platform, $62.30 Runner) and its invoice (unpaid unless invoiceStatus says otherwise).
  */
-export async function seedDeliveredOrderLastWeek(runnerId: string) {
+export async function seedDeliveredOrderLastWeek(runnerId: string, invoiceStatus: "unpaid" | "paid" = "unpaid") {
   const period = lastCompletedPeriod();
   const wednesday = addDays(period.start, 3);
   const deliveredAt = new Date(laMidnightUtc(wednesday).getTime() + 12 * 3600_000).toISOString();
@@ -63,7 +67,11 @@ export async function seedDeliveredOrderLastWeek(runnerId: string) {
   if (error || !order) throw new Error(`seed order failed: ${error?.message}`);
   const { data: invoice, error: invError } = await db
     .from("invoices")
-    .insert({ order_id: order.id, amount_cents: 7000, status: "unpaid" })
+    .insert(
+      invoiceStatus === "paid"
+        ? { order_id: order.id, amount_cents: 7000, status: "paid", method: "other", reference: "E2E-SEED", paid_at: deliveredAt }
+        : { order_id: order.id, amount_cents: 7000, status: "unpaid" },
+    )
     .select("*")
     .single();
   if (invError || !invoice) throw new Error(`seed invoice failed: ${invError?.message}`);

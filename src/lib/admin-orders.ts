@@ -5,13 +5,17 @@ import { createServiceClient } from "@/lib/supabase/service";
 const ASSIGNABLE: OrderStatus[] = ["pending", "pending_out_of_area", "waiting_for_runners", "accepted"];
 
 /**
- * Admin assigns an order to a specific approved Runner (for example to dispatch an out-of-area order by hand).
+ * Admin assigns an order to a specific approved Runner who has finished Stripe payout setup (for example to
+ * dispatch an out-of-area order by hand).
  * The order becomes accepted by that Runner. Only orders not yet picked up can be assigned.
  */
 export async function adminAssignRunner(opts: { orderId: string; runnerId: string; actorId: string }) {
   const supabase = createServiceClient();
-  const { data: runner } = await supabase.from("runners").select("id, name, status").eq("id", opts.runnerId).maybeSingle();
+  const { data: runner } = await supabase.from("runners").select("id, name, status, stripe_ready").eq("id", opts.runnerId).maybeSingle();
   if (!runner || runner.status !== "approved") return { ok: false as const, message: "Pick an approved Runner." };
+  if (!runner.stripe_ready) {
+    return { ok: false as const, message: `${runner.name} has not finished Stripe payout setup, so they cannot take orders yet.` };
+  }
 
   const { data: order } = await supabase.from("orders").select("id, status, runner_id").eq("id", opts.orderId).single();
   if (!order || !ASSIGNABLE.includes(order.status)) {

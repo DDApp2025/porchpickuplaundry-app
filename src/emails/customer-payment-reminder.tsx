@@ -3,22 +3,13 @@ import { CTA, Callout, Details, EmailLayout, Muted, P } from "./components/layou
 export type CustomerPaymentReminderProps = {
   firstName: string;
   orderUrl: string;
+  payUrl: string;
   invoiceNumber: string;
   totalFormatted: string;
   daysOutstanding: number;
-  zelle: string;
-  venmo: string;
 };
 
-export default function CustomerPaymentReminder({
-  firstName,
-  orderUrl,
-  invoiceNumber,
-  totalFormatted,
-  daysOutstanding,
-  zelle,
-  venmo,
-}: CustomerPaymentReminderProps) {
+export default function CustomerPaymentReminder({ firstName, orderUrl, payUrl, invoiceNumber, totalFormatted, daysOutstanding }: CustomerPaymentReminderProps) {
   return (
     <EmailLayout preview={`Friendly reminder: invoice ${invoiceNumber}`} heading="A friendly payment reminder">
       <P>Hi {firstName},</P>
@@ -33,11 +24,12 @@ export default function CustomerPaymentReminder({
         ]}
       />
       <Callout>
-        <P>
-          Pay by Zelle to {zelle} or by Venmo to {venmo}. Please put {invoiceNumber} in the payment note so we can match it.
-        </P>
+        <P>Press the button below to pay securely by card. Payments are processed by Stripe.</P>
       </Callout>
-      <CTA href={orderUrl}>View your order</CTA>
+      <CTA href={payUrl}>Pay {totalFormatted}</CTA>
+      <P>
+        Order details: <a href={orderUrl}>{orderUrl}</a>
+      </P>
       <Muted>Questions about this invoice? Reply to this email.</Muted>
     </EmailLayout>
   );
@@ -46,9 +38,8 @@ export default function CustomerPaymentReminder({
 CustomerPaymentReminder.PreviewProps = {
   firstName: "Alex",
   orderUrl: "https://app.porchpickuplaundry.com/order/example",
+  payUrl: "https://app.porchpickuplaundry.com/order/example/pay",
   invoiceNumber: "PPL-A1B2C3D4",
   totalFormatted: "$105.00",
   daysOutstanding: 5,
-  zelle: "payments@porchpickuplaundry.com",
-  venmo: "@PorchPickupLaundry",
 } satisfies CustomerPaymentReminderProps;

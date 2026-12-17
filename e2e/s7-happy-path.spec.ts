@@ -17,8 +17,8 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   test.setTimeout(240_000);
   const db = service();
 
-  // Launch gating needs 3 approved Runners. Top up with seeded Runners outside this test's ZIP if needed.
-  const { count } = await db.from("runners").select("id", { count: "exact", head: true }).eq("status", "approved");
+  // Launch gating needs 3 approved Runners set up with Stripe. Top up with seeded Runners outside this test's ZIP if needed.
+  const { count } = await db.from("runners").select("id", { count: "exact", head: true }).eq("status", "approved").eq("stripe_ready", true);
   for (let i = count ?? 0; i < 2; i++) await seedApprovedRunner("s7-filler", ["89002"]);
 
   const admin = await (await browser.newContext()).newPage();
@@ -35,13 +35,26 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await admin.getByRole("link", { name: new RegExp(runnerEmail) }).click();
   await admin.getByRole("button", { name: "Approve and email sign-in link" }).click();
   await expect(admin.getByRole("status")).toContainText("Approved");
-  await admin.goto("/admin");
-  await expect(admin.getByTestId("launch-ready")).toBeVisible();
+  await expect(admin.getByTestId("stripe-status")).toContainText("Not started");
 
-  // 3. Runner signs in from the approval email.
+  // 3. Runner signs in from the approval email, which explains the Stripe payout setup.
   const approval = await latestEmail(runnerEmail, { template: "application-approved" });
+  expect(approval.body_text).toContain("Stripe");
   await openSignInLink(runner, extractLink(approval.body_text));
   await expect(runner).toHaveURL(/\/runner$/);
+
+  // 3b. Runner sets up payouts with Stripe (mock onboarding) before they can accept orders.
+  await expect(runner.getByTestId("stripe-setup-needed")).toBeVisible();
+  await runner.getByRole("link", { name: "Set up payouts with Stripe" }).click();
+  await expect(runner).toHaveURL(/\/dev\/stripe-onboarding\/acct_mock_/);
+  await runner.getByRole("button", { name: "Finish onboarding (test)" }).click();
+  await expect(runner).toHaveURL(/\/runner\/profile\?notice=/);
+  await expect(runner.getByRole("status")).toContainText("Payouts are set up with Stripe");
+  await expect(runner.getByTestId("stripe-card")).toContainText("Ready");
+  const { data: runnerRow } = await db.from("runners").select("id, stripe_ready, stripe_account_id").eq("email", runnerEmail).single();
+  expect(runnerRow?.stripe_ready).toBe(true);
+  await admin.goto("/admin");
+  await expect(admin.getByTestId("launch-ready")).toBeVisible();
 
   // 4. Customer books through the public booking API (same fields as the marketing site form).
   const customerEmail = uniqueEmail("s7-customer");
@@ -66,7 +79,7 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   const booking = await res.json();
   expect(booking.status).toBe("pending");
 
-  // 5. Runner accepts and works the order to delivered.
+  // 5. Runner accepts and confirms the bag count at pickup.
   await runner.goto("/runner");
   const card = runner.getByTestId(`available-order-${booking.orderId}`);
   await expect(card).toBeVisible();
@@ -75,31 +88,62 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await runner.getByLabel("How many bags did you pick up?").fill("2");
   await runner.getByRole("button", { name: "Mark picked up" }).click();
   await expect(runner.getByTestId("order-status")).toContainText("Picked up");
+
+  // 6. The customer is emailed the final total and a Stripe Pay link, and pays straight from the email
+  //    (mock Stripe Checkout). The payment event marks the invoice paid.
+  const pickedUp = await latestEmail(customerEmail, { template: "customer-order-picked-up" });
+  expect(pickedUp.body_text).toContain("$70.00");
+  expect(pickedUp.body_text).toContain(`/order/${booking.orderId}/pay`);
+  await customer.goto(`/order/${booking.orderId}/pay`);
+  await expect(customer).toHaveURL(/\/dev\/stripe-checkout\/cs_mock_/);
+  await expect(customer.getByTestId("mock-checkout-amount")).toHaveText("$70.00");
+  await customer.getByRole("button", { name: "Pay (test)" }).click();
+  await expect(customer).toHaveURL(new RegExp(`/order/${booking.orderId}\\?paid=1$`));
+  const { data: paidInvoice } = await db.from("invoices").select("status, method, amount_cents").eq("order_id", booking.orderId).single();
+  expect(paidInvoice).toMatchObject({ status: "paid", method: "stripe", amount_cents: 7000 });
+  // Paid but not delivered yet: nothing is transferred to the Runner yet.
+  const { count: early } = await db.from("transfers").select("id", { count: "exact", head: true }).eq("order_id", booking.orderId);
+  expect(early).toBe(0);
+
+  // 7. Runner finishes the order. Delivered and paid: the order completes and the Runner's 89 percent is transferred.
+  await runner.reload();
+  await expect(runner.getByTestId("order-customer-paid")).toHaveText("Paid");
   await runner.getByRole("button", { name: "Start washing" }).click();
   await expect(runner.getByTestId("order-status")).toContainText("Washing");
   await runner.getByRole("button", { name: "Out for delivery" }).click();
   await expect(runner.getByTestId("order-status")).toContainText("Out for delivery");
   await runner.getByRole("button", { name: "Mark delivered" }).click();
-  await expect(runner.getByTestId("order-status")).toContainText("Delivered");
+  await expect(runner.getByTestId("order-status")).toContainText("Completed");
+  await expect(runner.getByTestId("order-transfer-status")).toHaveText("Sent");
+  const { data: transfer } = await db.from("transfers").select("status, amount_cents, stripe_transfer_id, runner_id").eq("order_id", booking.orderId).single();
+  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 6230, runner_id: runnerRow!.id });
 
-  // Customer got every status email.
-  for (const t of ["customer-order-accepted", "customer-order-picked-up", "customer-order-out-for-delivery", "customer-order-delivered-invoice"]) {
+  // Customer got every status email; the delivered email says the invoice is paid.
+  for (const t of ["customer-order-accepted", "customer-order-picked-up", "customer-order-out-for-delivery"]) {
     await latestEmail(customerEmail, { template: t });
   }
+  const delivered = await latestEmail(customerEmail, { template: "customer-order-delivered-invoice" });
+  expect(delivered.subject).toContain("is paid");
 
-  // 6. Customer opens the status link and sees the delivered invoice with payment instructions.
+  // 8. Customer opens the status link and sees the paid invoice and their Runner.
   const confirmation = await latestEmail(customerEmail, { template: "customer-booking-confirmation" });
   await openSignInLink(customer, extractLink(confirmation.body_text));
   await expect(customer).toHaveURL(new RegExp(`/order/${booking.orderId}$`));
   const invoice = customer.getByTestId("invoice");
   await expect(invoice).toBeVisible();
   await expect(invoice).toContainText("$70.00");
-  await expect(invoice).toContainText("Zelle");
+  await expect(customer.getByTestId("invoice-paid")).toBeVisible();
+  await expect(customer.getByTestId("pay-button")).toHaveCount(0);
   await expect(customer.getByText("Taylor").first()).toBeVisible();
 
-  // 7. Admin generates the weekly payout report: the Runner is owed 89 percent of $70.00.
+  // 9. Admin payouts shows the Stripe transfer of 89 percent of $70.00.
   await admin.goto(`/admin/payouts?period=${thisWeekSunday()}`);
-  await admin.getByRole("button", { name: "Generate payout report" }).click();
-  await expect(admin.getByRole("status")).toBeVisible();
-  await expect(admin.getByTestId(`payout-${runnerEmail}`).getByTestId("payout-amount")).toHaveText("$62.30");
+  const line = admin.getByTestId(`transfer-${booking.orderId}`);
+  await expect(line.getByTestId("transfer-amount")).toHaveText("$62.30");
+  await expect(line.getByTestId("transfer-state")).toHaveText("Transferred");
+  await expect(line).toContainText(transfer!.stripe_transfer_id!);
+
+  // 10. The Runner sees the transfer on their earnings page.
+  await runner.goto("/runner/earnings");
+  await expect(runner.getByTestId("runner-transfers")).toContainText("$62.30");
 });

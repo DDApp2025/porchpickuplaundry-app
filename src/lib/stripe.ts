@@ -1,0 +1,333 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import Stripe from "stripe";
+import { env } from "@/lib/env";
+
+/**
+ * Stripe access for the server. Keys come only from environment variables:
+ *   STRIPE_SECRET_KEY      sk_test_... (test mode) or sk_live_... (live)
+ *   STRIPE_WEBHOOK_SECRET  whsec_... of the webhook endpoint for events on the platform account
+ *   STRIPE_CONNECT_WEBHOOK_SECRET  whsec_... of the endpoint for events on connected accounts (optional)
+ *   STRIPE_MOCK=1          use an in-process fake instead of Stripe (end-to-end tests, local development)
+ *
+ * Only the methods this app calls are listed in StripeLike, so the fake can implement exactly those.
+ */
+export type StripeLike = {
+  accounts: {
+    create(params: Stripe.AccountCreateParams, options?: Stripe.RequestOptions): Promise<Stripe.Account>;
+    retrieve(id: string): Promise<Stripe.Account>;
+    createLoginLink(id: string): Promise<Stripe.LoginLink>;
+  };
+  accountLinks: {
+    create(params: Stripe.AccountLinkCreateParams): Promise<Stripe.AccountLink>;
+  };
+  checkout: {
+    sessions: {
+      create(params: Stripe.Checkout.SessionCreateParams, options?: Stripe.RequestOptions): Promise<Stripe.Checkout.Session>;
+      retrieve(id: string, params?: Stripe.Checkout.SessionRetrieveParams): Promise<Stripe.Checkout.Session>;
+    };
+  };
+  transfers: {
+    create(params: Stripe.TransferCreateParams, options?: Stripe.RequestOptions): Promise<Stripe.Transfer>;
+    list(params: Stripe.TransferListParams): Promise<{ data: Stripe.Transfer[] }>;
+  };
+  webhooks: {
+    constructEvent(payload: string, header: string, secret: string): Stripe.Event;
+  };
+};
+
+/**
+ * True when the in-process fake is in use. It never turns on with a live key or on a Vercel production
+ * deployment, even if STRIPE_MOCK is set there by mistake.
+ */
+export function isStripeMock(): boolean {
+  if (process.env.STRIPE_MOCK !== "1" && process.env.STRIPE_MOCK !== "true") return false;
+  if ((process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_live_")) return false;
+  if (process.env.VERCEL_ENV === "production") return false;
+  return true;
+}
+
+/** True when payments can work: a secret key is set, or the fake is on. */
+export function isStripeConfigured(): boolean {
+  return isStripeMock() || Boolean(process.env.STRIPE_SECRET_KEY);
+}
+
+let realClient: Stripe | null = null;
+
+/** The Stripe client, created on first use (so builds and pages that never pay do not need the key). */
+export function getStripe(): StripeLike {
+  if (isStripeMock()) return mockStripe();
+  if (!realClient) {
+    const key = process.env.STRIPE_SECRET_KEY;
+    if (!key) throw new Error("Missing environment variable STRIPE_SECRET_KEY. See .env.example.");
+    realClient = new Stripe(key, { appInfo: { name: "Porch Pickup Laundry" }, maxNetworkRetries: 2 });
+  }
+  return realClient as unknown as StripeLike;
+}
+
+/** Webhook signing secrets to try, in order (platform endpoint, then connected-accounts endpoint). */
+export function webhookSecrets(): string[] {
+  if (isStripeMock()) return [MOCK_WEBHOOK_SECRET];
+  return [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_CONNECT_WEBHOOK_SECRET].filter((s): s is string => Boolean(s));
+}
+
+/** Stripe's error types that mean Stripe received the request and refused it (a retry needs a new idempotency key). */
+export function isDefiniteStripeRefusal(e: unknown): boolean {
+  if (!(e instanceof Stripe.errors.StripeError)) return false;
+  return (
+    e instanceof Stripe.errors.StripeInvalidRequestError ||
+    e instanceof Stripe.errors.StripeCardError ||
+    e instanceof Stripe.errors.StripePermissionError ||
+    e instanceof Stripe.errors.StripeAuthenticationError
+  );
+}
+
+// ---------------------------------------------------------------------------
+// In-process fake (STRIPE_MOCK=1)
+// ---------------------------------------------------------------------------
+
+export const MOCK_WEBHOOK_SECRET = "whsec_mock_porch_pickup_laundry";
+
+type MockAccount = { id: string; email: string | null; ready: boolean };
+type MockSession = {
+  id: string;
+  amount: number;
+  name: string;
+  email: string | null;
+  metadata: Record<string, string>;
+  success_url: string;
+  cancel_url: string;
+  expires_at: number;
+  paid: boolean;
+};
+type MockState = {
+  accounts: Map<string, MockAccount>;
+  sessions: Map<string, MockSession>;
+  transfers: Map<string, Stripe.Transfer>;
+  transfersByKey: Map<string, string>;
+  /** Accounts whose next transfer the fake refuses (tests of the failure path). */
+  failNextTransfer: Set<string>;
+  counter: number;
+};
+
+/** Kept on globalThis so every route of the dev server shares one fake Stripe. */
+function mockState(): MockState {
+  const g = globalThis as unknown as { __pplStripeMock?: MockState };
+  g.__pplStripeMock ??= {
+    accounts: new Map(),
+    sessions: new Map(),
+    transfers: new Map(),
+    transfersByKey: new Map(),
+    failNextTransfer: new Set(),
+    counter: 0,
+  };
+  return g.__pplStripeMock;
+}
+
+function mockId(prefix: string) {
+  return `${prefix}_mock_${randomUUID().replace(/-/g, "").slice(0, 20)}`;
+}
+
+/** Deterministic Stripe Account object for the fake. */
+function mockAccountObject(a: MockAccount): Stripe.Account {
+  return {
+    id: a.id,
+    object: "account",
+    type: "express",
+    email: a.email,
+    details_submitted: a.ready,
+    payouts_enabled: a.ready,
+    charges_enabled: false,
+    capabilities: { transfers: a.ready ? "active" : "inactive" },
+    requirements: {
+      currently_due: a.ready ? [] : ["external_account", "individual.ssn_last_4", "tos_acceptance.date"],
+      eventually_due: [],
+      past_due: [],
+      pending_verification: [],
+      errors: [],
+      alternatives: [],
+      current_deadline: null,
+      disabled_reason: a.ready ? null : "requirements.past_due",
+    },
+  } as unknown as Stripe.Account;
+}
+
+function mockSessionObject(s: MockSession, expandPaymentIntent = false): Stripe.Checkout.Session {
+  const suffix = s.id.replace(/^cs_mock_/, "");
+  const now = Math.floor(Date.now() / 1000);
+  const status = s.paid ? "complete" : s.expires_at <= now ? "expired" : "open";
+  const paymentIntent = s.paid
+    ? expandPaymentIntent
+      ? { id: `pi_mock_${suffix}`, object: "payment_intent", latest_charge: `ch_mock_${suffix}`, amount: s.amount, status: "succeeded" }
+      : `pi_mock_${suffix}`
+    : null;
+  return {
+    id: s.id,
+    object: "checkout.session",
+    mode: "payment",
+    amount_total: s.amount,
+    currency: "usd",
+    customer_email: s.email,
+    metadata: s.metadata,
+    client_reference_id: s.metadata.invoice_id ?? null,
+    payment_status: s.paid ? "paid" : "unpaid",
+    status,
+    payment_intent: paymentIntent,
+    success_url: s.success_url,
+    cancel_url: s.cancel_url,
+    expires_at: s.expires_at,
+    url: status === "open" ? `${env.appUrl}/dev/stripe-checkout/${s.id}` : null,
+  } as unknown as Stripe.Checkout.Session;
+}
+
+/** Test-only controls for the fake, used by the /dev/stripe-* routes. */
+export const stripeMockControls = {
+  /** Finishes mock onboarding: the account can now receive transfers and payouts. */
+  completeOnboarding(accountId: string) {
+    const st = mockState();
+    const a = st.accounts.get(accountId) ?? { id: accountId, email: null, ready: false };
+    a.ready = true;
+    st.accounts.set(accountId, a);
+    return mockAccountObject(a);
+  },
+  /** The session as the fake knows it, or null (for example after a dev server restart). */
+  session(id: string): MockSession | null {
+    return mockState().sessions.get(id) ?? null;
+  },
+  /** Marks a mock Checkout session paid and returns the checkout.session.completed event Stripe would send. */
+  paySession(id: string, fallback: { amount: number; metadata: Record<string, string>; success_url: string }): Stripe.Event {
+    const st = mockState();
+    const s =
+      st.sessions.get(id) ??
+      ({ id, amount: fallback.amount, name: "", email: null, metadata: fallback.metadata, success_url: fallback.success_url, cancel_url: fallback.success_url, expires_at: Math.floor(Date.now() / 1000) + 3600, paid: false } satisfies MockSession);
+    s.paid = true;
+    st.sessions.set(id, s);
+    return mockEvent("checkout.session.completed", mockSessionObject(s));
+  },
+  accountEvent(accountId: string): Stripe.Event {
+    const a = mockState().accounts.get(accountId) ?? { id: accountId, email: null, ready: true };
+    return mockEvent("account.updated", mockAccountObject(a), accountId);
+  },
+  failNextTransfer(accountId: string) {
+    mockState().failNextTransfer.add(accountId);
+  },
+};
+
+function mockEvent(type: string, object: unknown, account?: string): Stripe.Event {
+  return {
+    id: mockId("evt"),
+    object: "event",
+    type,
+    api_version: null,
+    created: Math.floor(Date.now() / 1000),
+    livemode: false,
+    pending_webhooks: 0,
+    request: { id: null, idempotency_key: null },
+    account,
+    data: { object },
+  } as unknown as Stripe.Event;
+}
+
+let mockSigner: Stripe | null = null;
+
+function mockStripe(): StripeLike {
+  const st = mockState();
+  // The real library's webhook helpers are pure crypto (no network), so the fake verifies signatures for real.
+  mockSigner ??= new Stripe("sk_test_mock_not_used");
+  const signer = mockSigner;
+  return {
+    accounts: {
+      async create(params) {
+        const a: MockAccount = { id: mockId("acct"), email: params.email ?? null, ready: false };
+        st.accounts.set(a.id, a);
+        return mockAccountObject(a);
+      },
+      async retrieve(id) {
+        // Unknown ids (seeded demo accounts, or accounts created before a dev server restart) count as ready.
+        const a = st.accounts.get(id) ?? { id, email: null, ready: true };
+        return mockAccountObject(a);
+      },
+      async createLoginLink(id) {
+        return { object: "login_link", created: Math.floor(Date.now() / 1000), url: `${env.appUrl}/dev/stripe-express/${id}` } as Stripe.LoginLink;
+      },
+    },
+    accountLinks: {
+      async create(params) {
+        const q = new URLSearchParams({ return_url: params.return_url ?? "", refresh_url: params.refresh_url ?? "" });
+        return {
+          object: "account_link",
+          created: Math.floor(Date.now() / 1000),
+          expires_at: Math.floor(Date.now() / 1000) + 300,
+          url: `${env.appUrl}/dev/stripe-onboarding/${params.account}?${q}`,
+        } as Stripe.AccountLink;
+      },
+    },
+    checkout: {
+      sessions: {
+        async create(params) {
+          const item = params.line_items?.[0];
+          const s: MockSession = {
+            id: mockId("cs"),
+            amount: (item?.price_data?.unit_amount ?? 0) * (item?.quantity ?? 1),
+            name: String(item?.price_data?.product_data?.name ?? ""),
+            email: params.customer_email ?? null,
+            metadata: Object.fromEntries(Object.entries(params.metadata ?? {}).map(([k, v]) => [k, String(v)])),
+            success_url: params.success_url ?? "",
+            cancel_url: params.cancel_url ?? "",
+            expires_at: params.expires_at ?? Math.floor(Date.now() / 1000) + 24 * 3600,
+            paid: false,
+          };
+          st.sessions.set(s.id, s);
+          return mockSessionObject(s);
+        },
+        async retrieve(id, params) {
+          const s = st.sessions.get(id);
+          if (!s) {
+            // After a dev server restart the fake has forgotten the session; treat it as expired so a new one is made.
+            const err = new Stripe.errors.StripeInvalidRequestError({ message: `No such checkout.session: ${id}`, type: "invalid_request_error" });
+            throw err;
+          }
+          return mockSessionObject(s, Boolean(params?.expand?.includes("payment_intent")));
+        },
+      },
+    },
+    transfers: {
+      async create(params, options) {
+        const key = options?.idempotencyKey;
+        if (key && st.transfersByKey.has(key)) return st.transfers.get(st.transfersByKey.get(key)!)!;
+        const destination = String(params.destination);
+        const account = st.accounts.get(destination) ?? { id: destination, email: null, ready: true };
+        if (st.failNextTransfer.delete(destination) || !account.ready) {
+          throw new Stripe.errors.StripeInvalidRequestError({
+            message: "Your destination account needs to have at least one of the following capabilities enabled: transfers",
+            type: "invalid_request_error",
+          });
+        }
+        const t = {
+          id: mockId("tr"),
+          object: "transfer",
+          amount: params.amount,
+          currency: params.currency,
+          destination,
+          transfer_group: params.transfer_group ?? null,
+          source_transaction: params.source_transaction ?? null,
+          metadata: params.metadata ?? {},
+          created: Math.floor(Date.now() / 1000),
+          reversed: false,
+        } as unknown as Stripe.Transfer;
+        st.transfers.set(t.id, t);
+        if (key) st.transfersByKey.set(key, t.id);
+        return t;
+      },
+      async list(params) {
+        const data = [...st.transfers.values()].filter((t) => !params.transfer_group || t.transfer_group === params.transfer_group);
+        return { data };
+      },
+    },
+    webhooks: {
+      constructEvent(payload, header, secret) {
+        return signer.webhooks.constructEvent(payload, header, secret);
+      },
+    },
+  };
+}

@@ -1,6 +1,7 @@
 import { StatusBadge } from "@/components/status-badge";
 import { requireRunner } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
+import { orderNumber } from "@/lib/orders";
 import { formatCents } from "@/lib/pricing";
 import { payoutWeek, sumEarnings } from "@/lib/runner-portal";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -28,35 +29,43 @@ export default async function EarningsPage() {
 
   const service = createServiceClient();
   const thisWeek = payoutWeek();
-  const lastWeek = payoutWeek(new Date(), 1);
 
-  const [{ data: orders }, { data: payouts }] = await Promise.all([
+  const [{ data: orders }, { data: transfers }, { data: sent }] = await Promise.all([
     service
       .from("orders")
       .select("status, runner_payout_cents, late_cancel_fee_cents, delivered_at, canceled_at")
       .eq("runner_id", runner.id)
       .in("status", ["delivered", "completed", "canceled", "no_show"]),
     service
-      .from("payouts")
-      .select("id, period_start, period_end, amount_cents, status, method, reference, paid_at")
+      .from("transfers")
+      .select("id, order_id, amount_cents, status, stripe_transfer_id, transferred_at, created_at")
       .eq("runner_id", runner.id)
-      .order("period_start", { ascending: false })
-      .limit(12),
+      .order("created_at", { ascending: false })
+      .limit(30),
+    service.from("transfers").select("amount_cents").eq("runner_id", runner.id).eq("status", "transferred"),
   ]);
 
   const earned = orders ?? [];
   const thisWeekCents = sumEarnings(earned, thisWeek);
   const lifetimeCents = sumEarnings(earned);
-  const lastWeekPaidCents = (payouts ?? [])
-    .filter((p) => p.status === "paid" && p.period_start === lastWeek.startDate)
-    .reduce((sum, p) => sum + p.amount_cents, 0);
+  const sentCents = (sent ?? []).reduce((sum, t) => sum + t.amount_cents, 0);
 
   return (
     <div className="max-w-2xl">
       <h1 className="text-3xl text-navy mb-1">Earnings</h1>
       <p className="text-muted mb-5">
-        You keep 89 percent of each order. We pay every Monday for the week before (Sunday through Saturday) by{" "}
-        {runner.payout_method === "venmo" ? "Venmo" : "Zelle"}.
+        You keep 89 percent of each order. When an order is delivered and the customer has paid, we send your share to your Stripe account right
+        away; Stripe then pays it out to your bank on your Stripe payout schedule.{" "}
+        {runner.stripe_ready ? (
+          <a className="text-navy underline" href="/runner/profile/stripe/dashboard">
+            Open your Stripe Express dashboard
+          </a>
+        ) : (
+          <a className="text-navy underline" href="/runner/profile/stripe/start">
+            Set up payouts with Stripe
+          </a>
+        )}
+        .
       </p>
       <div className="grid gap-3 sm:grid-cols-3 mb-6">
         <Stat
@@ -65,26 +74,26 @@ export default async function EarningsPage() {
           note={`${formatDate(thisWeek.startDate)} to ${formatDate(thisWeek.endDate)}`}
           testId="earnings-this-week"
         />
-        <Stat label="Last week, paid" value={formatCents(lastWeekPaidCents)} note={`Week of ${formatDate(lastWeek.startDate)}`} testId="earnings-last-week" />
+        <Stat label="Sent to your Stripe" value={formatCents(sentCents)} note="All transfers so far" testId="earnings-transferred" />
         <Stat label="Lifetime" value={formatCents(lifetimeCents)} note="All delivered orders and late fees" testId="earnings-lifetime" />
       </div>
 
-      <h2 className="text-xl text-navy mb-3">Payouts</h2>
-      {!payouts?.length ? (
-        <div className="card text-muted">No payouts yet. Your first one arrives the Monday after your first delivered order.</div>
+      <h2 className="text-xl text-navy mb-3">Transfers</h2>
+      {!transfers?.length ? (
+        <div className="card text-muted">No transfers yet. Your first one is sent when your first delivered order is paid.</div>
       ) : (
-        <ul className="space-y-2">
-          {payouts.map((p) => (
-            <li key={p.id} className="card flex items-center justify-between gap-3">
+        <ul className="space-y-2" data-testid="runner-transfers">
+          {transfers.map((t) => (
+            <li key={t.id} className="card flex items-center justify-between gap-3">
               <div>
-                <p className="font-medium text-navy">{formatCents(p.amount_cents)}</p>
+                <p className="font-medium text-navy">{formatCents(t.amount_cents)}</p>
                 <p className="text-xs text-muted">
-                  {formatDate(p.period_start)} to {formatDate(p.period_end)}
-                  {p.paid_at ? `, paid ${formatDate(p.paid_at)}` : ""}
-                  {p.reference ? `, ref ${p.reference}` : ""}
+                  Order {orderNumber(t.order_id)}
+                  {t.transferred_at ? `, sent ${formatDate(t.transferred_at)}` : ""}
+                  {t.status === "pending" || t.status === "failed" ? ", waiting: we will send it as soon as Stripe can accept it" : ""}
                 </p>
               </div>
-              <StatusBadge status={p.status} />
+              <StatusBadge status={t.status === "failed" ? "pending" : t.status} />
             </li>
           ))}
         </ul>

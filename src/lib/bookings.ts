@@ -9,6 +9,7 @@ import { firstNameOf } from "@/lib/order-notifications";
 import { logOrderEvent, orderNumber, pricingFor, type OrderRow } from "@/lib/orders";
 import { formatCents, parseBags } from "@/lib/pricing";
 import { areaForZip, normalizeZip } from "@/lib/service-areas";
+import { countReadyRunners } from "@/lib/runners";
 import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import AdminOutOfArea from "@/emails/admin-out-of-area";
@@ -85,7 +86,7 @@ export function readBookingFields(input: Record<string, unknown>) {
 /**
  * Creates an order from a booking. Status:
  *   pending_out_of_area  if the ZIP is not in settings.service_area_zips (admin is emailed)
- *   waiting_for_runners  if fewer than the launch threshold of Runners are approved
+ *   waiting_for_runners  if fewer than the launch threshold of Runners are approved and set up with Stripe
  *   pending              otherwise (approved Runners serving that ZIP are emailed)
  */
 export async function createBooking(raw: ReturnType<typeof readBookingFields>): Promise<BookingResult> {
@@ -111,11 +112,7 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
   const settings = await getSettings();
 
   const inArea = settings.service_area_zips.includes(zip);
-  const { count: approvedRunners } = await supabase
-    .from("runners")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "approved");
-  const launched = (approvedRunners ?? 0) >= settings.launch_runner_threshold;
+  const launched = (await countReadyRunners()) >= settings.launch_runner_threshold;
   const status = !inArea ? "pending_out_of_area" : !launched ? "waiting_for_runners" : "pending";
 
   const price = pricingFor(settings, bags);
@@ -227,13 +224,17 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[]) {
   if (order.status === "pending") await notifyRunnersOfNewOrder(order);
 }
 
-/** Emails approved Runners who serve the order's ZIP that a new order is available (first accept wins). */
+/**
+ * Emails approved Runners who serve the order's ZIP that a new order is available (first accept wins).
+ * Only Runners who finished Stripe payout setup, since only they can accept.
+ */
 export async function notifyRunnersOfNewOrder(order: OrderRow) {
   const supabase = createServiceClient();
   const { data: runners } = await supabase
     .from("runners")
     .select("id, name, email")
     .eq("status", "approved")
+    .eq("stripe_ready", true)
     .contains("service_zips", [order.zip]);
   for (const r of runners ?? []) {
     await sendEmail({

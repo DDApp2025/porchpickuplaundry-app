@@ -43,6 +43,9 @@ export function statusLabel(status: string): string {
     unpaid: "Unpaid",
     paid: "Paid",
     waived: "Waived",
+    transferred: "Transferred",
+    processing: "Processing",
+    failed: "Failed",
   };
   return labels[status] ?? status;
 }

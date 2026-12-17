@@ -57,6 +57,7 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+// /api/bookings (public, cross-origin) and /api/stripe/webhook (signed by Stripe, needs the raw request) need no session.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/bookings|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/bookings|api/stripe/webhook|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

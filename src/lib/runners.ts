@@ -37,17 +37,29 @@ export async function logRunnerEvent(e: {
 }
 
 /**
- * Launch gating (playbook Section 4): once launch_runner_threshold Runners are approved, launch_ready
- * turns on and orders queued as waiting_for_runners are released to pending so Runners can accept them.
+ * Runners who can take orders: approved and with a Stripe account that can receive transfers
+ * (runners.stripe_ready). Launch gating counts these, because an approved Runner who has not finished
+ * Stripe setup cannot accept orders.
+ */
+export async function countReadyRunners(): Promise<number> {
+  const supabase = createServiceClient();
+  const { count } = await supabase
+    .from("runners")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "approved")
+    .eq("stripe_ready", true);
+  return count ?? 0;
+}
+
+/**
+ * Launch gating (playbook Section 4): once launch_runner_threshold Runners are approved and set up with Stripe,
+ * launch_ready turns on and orders queued as waiting_for_runners are released to pending so Runners can accept them.
  */
 export async function refreshLaunchReady(actorId?: string | null) {
   const supabase = createServiceClient();
   const settings = await getSettings();
-  const { count } = await supabase
-    .from("runners")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "approved");
-  const ready = (count ?? 0) >= settings.launch_runner_threshold;
+  const count = await countReadyRunners();
+  const ready = count >= settings.launch_runner_threshold;
   if (ready !== settings.launch_ready) await setSetting("launch_ready", ready);
 
   if (ready) {
@@ -72,7 +84,7 @@ export async function refreshLaunchReady(actorId?: string | null) {
       for (const order of released) await notifyRunnersOfNewOrder(order);
     }
   }
-  return { ready, approvedCount: count ?? 0 };
+  return { ready, readyCount: count };
 }
 
 async function loadRunner(runnerId: string) {

@@ -60,6 +60,10 @@ export default async function InvoicesPage({
   return (
     <div className="space-y-5">
       <h1 className="text-3xl text-navy">Customer invoices</h1>
+      <p className="text-sm text-muted">
+        Invoices are created when the Runner confirms the bag count at pickup (or for a late cancel or no show fee). Customers pay by card through
+        Stripe from the link in their email or on their order page, and the invoice is marked paid automatically.
+      </p>
 
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
@@ -110,7 +114,9 @@ export default async function InvoicesPage({
                       <p className="text-xs text-muted mt-1">
                         Issued {formatDateTime(i.created_at)} ({i.days} day{i.days === 1 ? "" : "s"} ago)
                         {i.last_reminder_at ? ` · Last reminder ${formatDateTime(i.last_reminder_at)}` : ""}
-                        {i.paid_at ? ` · Paid ${formatDateTime(i.paid_at)} by ${String(i.method ?? "").toUpperCase()}${i.reference ? `, ref ${i.reference}` : ""}` : ""}
+                        {i.paid_at
+                          ? ` · Paid ${formatDateTime(i.paid_at)} ${i.method === "stripe" ? "through Stripe" : "outside Stripe"}${i.reference ? `, ref ${i.reference}` : ""}`
+                          : ""}
                         {i.status === "waived" && i.reference ? ` · ${i.reference}` : ""}
                       </p>
                     </div>
@@ -121,23 +127,15 @@ export default async function InvoicesPage({
                   </div>
                   {i.status === "unpaid" ? (
                     <div className="grid gap-3 md:grid-cols-[1fr_auto_auto] items-end border-t border-cream-2 pt-3">
-                      <ActionForm action="invoice-paid" className="grid gap-2 sm:grid-cols-[auto_1fr_auto] items-end">
+                      <ActionForm action="invoice-paid" className="grid gap-2 sm:grid-cols-[1fr_auto] items-end">
                         <input type="hidden" name="invoice_id" value={i.id} />
                         <input type="hidden" name="filter" value={filter} />
                         <label className="block">
-                          <span className="field-label">Paid by</span>
-                          <select name="method" className="field" defaultValue="zelle">
-                            <option value="zelle">Zelle</option>
-                            <option value="venmo">Venmo</option>
-                            <option value="other">Other</option>
-                          </select>
+                          <span className="field-label">Paid outside Stripe? How (for example: cash, check 1042)</span>
+                          <input name="reference" className="field" required />
                         </label>
-                        <label className="block">
-                          <span className="field-label">Reference (optional)</span>
-                          <input name="reference" className="field" />
-                        </label>
-                        <SubmitButton className="btn btn-primary" pendingLabel="Saving...">
-                          Mark paid
+                        <SubmitButton className="btn btn-outline" pendingLabel="Saving...">
+                          Mark paid outside Stripe
                         </SubmitButton>
                       </ActionForm>
                       <ActionForm action="invoice-reminder">

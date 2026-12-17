@@ -1,15 +1,76 @@
 import Link from "next/link";
-import { StatusBadge } from "@/components/status-badge";
+import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/submit-button";
 import { requireAdmin } from "@/lib/auth/session";
-import { formatDate, formatDateTime } from "@/lib/format";
-import { addDays, currentPeriod, lastCompletedPeriod, normalizePeriodStart, periodForDate, periodLabel } from "@/lib/payouts";
+import { formatDateTime } from "@/lib/format";
+import { invoiceNumber } from "@/lib/order-notifications";
+import { addDays, currentPeriod, normalizePeriodStart, periodForDate, periodLabel } from "@/lib/payouts";
 import { formatCents } from "@/lib/pricing";
-import { loadPayoutReport, unreportedEarnings } from "./report";
-import { ActionForm } from "@/components/action-form";
+import { loadTransfersNeedingAttention, loadWeekTransfers, STATE_LABEL, type TransferLine, type TransferState } from "./report";
 
 export const metadata = { title: "Payouts" };
 export const dynamic = "force-dynamic";
+
+const TONE: Record<TransferState, string> = {
+  transferred: "bg-green-50 text-green-900 border-green-300",
+  processing: "bg-blue-50 text-navy border-navy-mid",
+  waiting_payment: "bg-gold-light text-navy border-gold",
+  waiting_runner: "bg-gold-light text-navy border-gold",
+  failed: "bg-red-50 text-red-900 border-red-300",
+  waived: "bg-stone text-muted border-stone",
+  not_started: "bg-cream-2 text-navy border-stone",
+};
+
+function StateBadge({ state }: { state: TransferState }) {
+  return (
+    <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${TONE[state]}`} data-testid="transfer-state">
+      {STATE_LABEL[state]}
+    </span>
+  );
+}
+
+function TransferItem({ line, period, testPrefix = "transfer" }: { line: TransferLine; period: string; testPrefix?: string }) {
+  return (
+    <li className="rounded-lg border border-stone p-3 space-y-2" data-testid={`${testPrefix}-${line.orderId}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <Link href={`/admin/orders/${line.orderId}`} className="font-medium text-navy underline">
+            {invoiceNumber(line.orderId)}
+          </Link>
+          <p className="text-sm">
+            {line.runnerName} <span className="text-muted">{line.runnerEmail}</span>
+          </p>
+          <p className="text-xs text-muted">
+            {line.orderStatus === "canceled" || line.orderStatus === "no_show" ? "Late fee share" : "Order"}
+            {line.earnedAt ? `, ${formatDateTime(line.earnedAt)}` : ""}
+            {line.stripeTransferId ? ` · Stripe ${line.stripeTransferId}` : ""}
+            {line.transferredAt ? ` · sent ${formatDateTime(line.transferredAt)}` : ""}
+          </p>
+          {line.reason && line.state !== "transferred" ? (
+            <p className="text-xs text-red-800" data-testid="transfer-reason">
+              {line.reason}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="font-display text-xl text-navy" data-testid="transfer-amount">
+            {formatCents(line.amountCents)}
+          </span>
+          <StateBadge state={line.state} />
+        </div>
+      </div>
+      {line.canRetry ? (
+        <ActionForm action="transfer-retry">
+          <input type="hidden" name="order_id" value={line.orderId} />
+          <input type="hidden" name="period" value={period} />
+          <SubmitButton className="btn btn-outline" pendingLabel="Sending...">
+            {line.state === "waived" ? "Pay Runner anyway" : line.state === "not_started" ? "Send transfer" : "Retry transfer"}
+          </SubmitButton>
+        </ActionForm>
+      ) : null}
+    </li>
+  );
+}
 
 export default async function PayoutsPage({
   searchParams,
@@ -18,27 +79,38 @@ export default async function PayoutsPage({
 }) {
   await requireAdmin();
   const sp = await searchParams;
-  const start = normalizePeriodStart(sp.period) ?? lastCompletedPeriod().start;
+  const start = normalizePeriodStart(sp.period) ?? currentPeriod().start;
   const period = periodForDate(start);
-  const isCurrentWeek = period.start === currentPeriod().start;
-  const isFuture = period.start > currentPeriod().start;
+  const isFuture = period.start >= currentPeriod().start;
 
-  const [rows, pending] = await Promise.all([loadPayoutReport(period.start), unreportedEarnings(period)]);
-  const pendingRunners = new Set(pending.map((o) => o.runner_id)).size;
-  const pendingCents = pending.reduce((acc, o) => acc + o.runner_payout_cents, 0);
-  const totalCents = rows.reduce((acc, r) => acc + r.amountCents, 0);
-  const unpaidCents = rows.filter((r) => r.status === "pending").reduce((acc, r) => acc + r.amountCents, 0);
+  const [lines, attention] = await Promise.all([loadWeekTransfers(period), loadTransfersNeedingAttention()]);
+  const sum = (states: TransferState[]) => lines.filter((l) => states.includes(l.state)).reduce((acc, l) => acc + l.amountCents, 0);
 
   return (
     <div className="space-y-5">
       <h1 className="text-3xl text-navy">Runner payouts</h1>
+      <p className="text-sm text-muted">
+        Runners are paid through Stripe. When an order is delivered and the customer has paid, the Runner&apos;s 89 percent (or $7 of a late cancel
+        fee) is transferred to their Stripe account automatically; Stripe then pays it out to their bank. The platform keeps 11 percent and pays
+        Stripe&apos;s fees.
+      </p>
+
+      {attention.length ? (
+        <div className="card space-y-3 border-red-300" data-testid="transfers-attention">
+          <h2 className="text-lg text-navy">Needs attention (all weeks)</h2>
+          <ul className="space-y-3">
+            {attention.map((l) => (
+              <TransferItem key={l.orderId} line={l} period={period.start} testPrefix="attention" />
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-[0.12em] text-muted">Week (Sunday to Saturday)</p>
             <p className="font-display text-2xl text-navy" data-testid="payout-period">{periodLabel(period)}</p>
-            <p className="text-sm text-muted">Pay by Monday, {formatDate(period.payDate)}. Runners get 89 percent of each order and $7 of each late cancel fee.</p>
           </div>
           <div className="flex gap-2">
             <Link className="btn btn-outline" href={`/admin/payouts?period=${addDays(period.start, -7)}`}>
@@ -61,79 +133,25 @@ export default async function PayoutsPage({
       </div>
 
       <div className="card space-y-3">
-        <h2 className="text-lg text-navy">Build the report</h2>
-        <p className="text-sm text-muted">
-          {pending.length
-            ? `${pending.length} finished order${pending.length === 1 ? "" : "s"} from ${pendingRunners} Runner${pendingRunners === 1 ? "" : "s"} (${formatCents(pendingCents)}) ${pending.length === 1 ? "is" : "are"} not in the report yet.`
-            : "Every finished order from this week is already in the report."}
-          {isCurrentWeek ? " This week is still in progress, so more orders may finish before Saturday night." : ""}
-        </p>
-        <ActionForm action="payout-generate">
-          <input type="hidden" name="period" value={period.start} />
-          <SubmitButton className="btn btn-gold" pendingLabel="Building..." disabled={!pending.length}>
-            Generate payout report
-          </SubmitButton>
-        </ActionForm>
-      </div>
-
-      <div className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg text-navy">Report</h2>
-          {rows.length ? (
+          <h2 className="text-lg text-navy">Transfers for this week</h2>
+          {lines.length ? (
             <a className="text-sm text-navy underline" href={`/admin/payouts/csv?period=${period.start}`}>
               Download CSV
             </a>
           ) : null}
         </div>
-        {!rows.length ? (
-          <p className="text-sm text-muted">No payouts for this week yet.</p>
+        {!lines.length ? (
+          <p className="text-sm text-muted">No delivered orders or late fees this week yet.</p>
         ) : (
           <>
-            <p className="text-sm text-muted">
-              Total {formatCents(totalCents)}, still to pay {formatCents(unpaidCents)}.
+            <p className="text-sm text-muted" data-testid="transfer-totals">
+              Transferred {formatCents(sum(["transferred"]))}, waiting for customer payment {formatCents(sum(["waiting_payment"]))}, needs attention{" "}
+              {formatCents(sum(["failed", "waiting_runner", "not_started", "processing"]))}.
             </p>
-            <ul className="space-y-3" data-testid="payout-report">
-              {rows.map((r) => (
-                <li key={r.payoutId} className="rounded-lg border border-stone p-3 space-y-2" data-testid={`payout-${r.runnerEmail}`}>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="font-medium text-navy">{r.runnerName}</p>
-                      <p className="text-xs text-muted">
-                        {r.orderCount} order{r.orderCount === 1 ? "" : "s"} · Pay to {String(r.payoutMethod ?? "").toUpperCase()} {r.payoutHandle ?? "(no handle on file)"}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-display text-xl text-navy" data-testid="payout-amount">
-                        {formatCents(r.amountCents)}
-                      </span>
-                      <StatusBadge status={r.status} />
-                    </div>
-                  </div>
-                  {r.status === "paid" ? (
-                    <p className="text-xs text-muted">
-                      Paid {formatDateTime(r.paidAt)} by {String(r.method ?? "").toUpperCase()}, reference {r.reference}
-                    </p>
-                  ) : (
-                    <ActionForm action="payout-paid" className="grid gap-2 sm:grid-cols-[auto_1fr_auto] items-end">
-                      <input type="hidden" name="payout_id" value={r.payoutId} />
-                      <input type="hidden" name="period" value={period.start} />
-                      <label className="block">
-                        <span className="field-label">Paid by</span>
-                        <select name="method" className="field" defaultValue={r.payoutMethod ?? "zelle"}>
-                          <option value="zelle">Zelle</option>
-                          <option value="venmo">Venmo</option>
-                        </select>
-                      </label>
-                      <label className="block">
-                        <span className="field-label">Reference or confirmation number</span>
-                        <input name="reference" className="field" required />
-                      </label>
-                      <SubmitButton className="btn btn-primary" pendingLabel="Saving...">
-                        Mark paid
-                      </SubmitButton>
-                    </ActionForm>
-                  )}
-                </li>
+            <ul className="space-y-3" data-testid="transfer-list">
+              {lines.map((l) => (
+                <TransferItem key={l.orderId} line={l} period={period.start} />
               ))}
             </ul>
           </>

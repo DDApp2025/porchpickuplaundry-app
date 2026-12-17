@@ -11,8 +11,6 @@ export type AppSettings = {
   launch_runner_threshold: number;
   service_area_zips: string[];
   admin_emails: string[];
-  payment_zelle: string;
-  payment_venmo: string;
   launch_ready: boolean;
 };
 
@@ -26,8 +24,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   launch_runner_threshold: 3,
   service_area_zips: [],
   admin_emails: [],
-  payment_zelle: "payments@porchpickuplaundry.com",
-  payment_venmo: "@PorchPickupLaundry",
   launch_ready: false,
 };
 

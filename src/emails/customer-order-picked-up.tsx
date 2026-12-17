@@ -3,25 +3,32 @@ import { CTA, Details, EmailLayout, Muted, P } from "./components/layout";
 export type CustomerOrderPickedUpProps = {
   firstName: string;
   orderUrl: string;
+  payUrl: string;
+  invoiceNumber: string;
   runnerFirstName: string;
   bags: number;
   totalFormatted: string;
 };
 
-export default function CustomerOrderPickedUp({ firstName, orderUrl, runnerFirstName, bags, totalFormatted }: CustomerOrderPickedUpProps) {
+export default function CustomerOrderPickedUp({ firstName, orderUrl, payUrl, invoiceNumber, runnerFirstName, bags, totalFormatted }: CustomerOrderPickedUpProps) {
   return (
-    <EmailLayout preview="Your laundry is picked up" heading="We have your laundry">
+    <EmailLayout preview={`Your laundry is picked up. Total ${totalFormatted}`} heading="We have your laundry">
       <P>Hi {firstName},</P>
       <P>{runnerFirstName} picked up your laundry and will wash and fold it with fragrance-free detergent.</P>
       <Details
         rows={[
           ["Bags picked up", String(bags)],
-          ["Estimated total", totalFormatted],
+          ["Invoice", invoiceNumber],
+          ["Total", totalFormatted],
         ]}
       />
-      <P>We will email you again when your laundry is on its way back. You pay after delivery, not now.</P>
-      <CTA href={orderUrl}>View your order</CTA>
-      <Muted>If the bag count looks wrong, reply to this email and we will sort it out.</Muted>
+      <P>Your total is final now that the bags are counted. You can pay securely by card with Stripe using the button below, any time before or after delivery.</P>
+      <CTA href={payUrl}>Pay {totalFormatted}</CTA>
+      <P>We will email you again when your laundry is on its way back.</P>
+      <Muted>
+        Payments are processed by Stripe. Please pay Porch Pickup Laundry through this link, not your Runner. If the bag count looks wrong, reply to
+        this email before paying and we will sort it out. Order details: {orderUrl}
+      </Muted>
     </EmailLayout>
   );
 }
@@ -29,6 +36,8 @@ export default function CustomerOrderPickedUp({ firstName, orderUrl, runnerFirst
 CustomerOrderPickedUp.PreviewProps = {
   firstName: "Alex",
   orderUrl: "https://app.porchpickuplaundry.com/order/example",
+  payUrl: "https://app.porchpickuplaundry.com/order/example/pay",
+  invoiceNumber: "PPL-A1B2C3D4",
   runnerFirstName: "Jordan",
   bags: 3,
   totalFormatted: "$105.00",

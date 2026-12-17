@@ -215,11 +215,12 @@ export function ApplyForm({ areas }: { areas: Area[] }) {
         </div>
       </Section>
 
-      <Section title="Getting paid" note="We pay every Monday for the week before (Sunday through Saturday).">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Select state={state} name="payout_method" label="Payout method" options={[["zelle", "Zelle"], ["venmo", "Venmo"]]} />
-          <Input state={state} name="payout_handle" label="Zelle email or phone, or Venmo username" />
-        </div>
+      <Section title="Getting paid">
+        <p className="text-sm text-muted">
+          We pay Runners through Stripe. After you are approved, you set up payouts with Stripe from your Runner profile: Stripe asks for your bank
+          account and tax details and handles your tax forms. You keep 89 percent of each order, sent to your Stripe account once the order is
+          delivered and paid.
+        </p>
       </Section>
 
       <Section title="Agreements">

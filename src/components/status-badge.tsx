@@ -19,6 +19,9 @@ const tone: Record<string, string> = {
   rejected: "bg-red-50 text-red-900 border-red-300",
   suspended: "bg-red-50 text-red-900 border-red-300",
   unpaid: "bg-red-50 text-red-900 border-red-300",
+  transferred: "bg-green-50 text-green-900 border-green-300",
+  processing: "bg-blue-50 text-navy border-navy-mid",
+  failed: "bg-red-50 text-red-900 border-red-300",
 };
 
 export function StatusBadge({ status }: { status: string }) {

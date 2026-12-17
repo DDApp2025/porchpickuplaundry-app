@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/status-badge";
+import { StripeStatus } from "@/components/stripe-status";
 import { SubmitButton } from "@/components/submit-button";
 import { formatDate, formatDateTime, formatPhone } from "@/lib/format";
 import { signedDocumentUrl } from "@/lib/runners";
@@ -15,7 +16,6 @@ const DOC_LABELS: Record<string, string> = {
   vehicle_reg: "Vehicle registration",
   insurance_card: "Insurance card",
   equipment_photo: "Washer and dryer",
-  w9: "W-9",
 };
 
 type Json = Record<string, unknown>;
@@ -77,7 +77,7 @@ export default async function ApplicationDetail({
           <Row label="Areas" value={areas.join(", ")} />
           <Row label="ZIP codes" value={`${r.service_zips.length}`} />
           <Row label="Applied" value={formatDateTime(r.created_at)} />
-          <Row label="Payout" value={`${s(r.payout_method).toUpperCase()} ${s(r.payout_handle)}`} />
+          <Row label="Stripe payouts" value={<StripeStatus runner={r} />} />
         </div>
         <div className="card">
           <h2 className="text-lg text-navy mb-2">Vehicle, license, insurance</h2>
@@ -179,6 +179,15 @@ export default async function ApplicationDetail({
             Runners
           </Link>{" "}
           page.
+          {r.stripe_ready ? null : " They can accept orders after they finish Stripe payout setup from their Runner profile."}
+          {r.stripe_account_id ? (
+            <ActionForm action="runner-stripe-refresh" className="mt-3">
+              <input type="hidden" name="runner_id" value={r.id} />
+              <SubmitButton className="btn btn-outline" pendingLabel="Checking...">
+                Refresh from Stripe
+              </SubmitButton>
+            </ActionForm>
+          ) : null}
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seedApprovedRunner, seedDeliveredOrderLastWeek, signInAsRunnerViaLink } from "./admin-helpers";
-import { latestEmail, service, signInAsAdmin } from "./helpers";
+import { service, signInAsAdmin } from "./helpers";
 
 test("Session 4: admin home, payout report, invoices and settings", async ({ page }) => {
   const runner = await seedApprovedRunner();
@@ -22,37 +22,64 @@ test("Session 4: admin home, payout report, invoices and settings", async ({ pag
   await page.getByRole("button", { name: "Add note" }).click();
   await expect(page.getByTestId("audit-trail")).toContainText("E2E note");
 
-  // Payout report for last completed week.
+  // Payouts: the delivered order waits for the customer's payment.
   await page.goto(`/admin/payouts?period=${period.start}`);
-  await page.getByRole("button", { name: "Generate payout report" }).click();
-  await expect(page.getByRole("status")).toContainText("Added");
-  const row = page.getByTestId(`payout-${runner.email}`);
-  await expect(row.getByTestId("payout-amount")).toHaveText("$62.30");
-  await row.getByLabel("Reference or confirmation number").fill("ZELLE-E2E-1");
-  await row.getByRole("button", { name: "Mark paid" }).click();
-  await expect(page.getByRole("status")).toContainText("Marked paid");
-  await expect(page.getByTestId(`payout-${runner.email}`)).toContainText("ZELLE-E2E-1");
-  const payoutMail = await latestEmail(runner.email, { template: "runner-weekly-payout-sent" });
-  expect(payoutMail.body_text).toContain("62.30");
+  const line = page.getByTestId(`transfer-${order.id}`);
+  await expect(line.getByTestId("transfer-state")).toHaveText("Waiting for customer payment");
+  await expect(line.getByTestId("transfer-amount")).toHaveText("$62.30");
 
-  // Invoice: mark paid, order becomes completed.
+  // Invoice: mark paid outside Stripe (escape hatch). The order completes and the Runner's 89 percent is
+  // transferred through Stripe (the test fake).
   await page.goto("/admin/invoices");
   const inv = page.getByTestId(`invoice-${order.id}`);
-  await inv.getByLabel("Reference (optional)").fill("VENMO-E2E");
-  await inv.getByRole("button", { name: "Mark paid" }).click();
-  await expect(page.getByRole("status")).toContainText("Invoice marked paid");
-  const { data: after } = await service().from("orders").select("status").eq("id", order.id).single();
-  expect(after?.status).toBe("completed");
-
-  // Settings: change the Venmo handle, see it saved, then restore it.
+  await inv.getByLabel(/Paid outside Stripe/).fill("CASH-E2E");
+  await inv.getByRole("button", { name: "Mark paid outside Stripe" }).click();
+  await expect(page.getByRole("status")).toContainText("Invoice marked paid outside Stripe");
   const db = service();
-  const { data: original } = await db.from("settings").select("value").eq("key", "payment_venmo").single();
+  const { data: after } = await db.from("orders").select("status").eq("id", order.id).single();
+  expect(after?.status).toBe("completed");
+  const { data: transfer } = await db.from("transfers").select("status, amount_cents, stripe_transfer_id").eq("order_id", order.id).single();
+  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 6230 });
+  expect(transfer?.stripe_transfer_id).toMatch(/^tr_mock_/);
+
+  await page.goto(`/admin/payouts?period=${period.start}`);
+  await expect(line.getByTestId("transfer-state")).toHaveText("Transferred");
+  await expect(line).toContainText(transfer!.stripe_transfer_id!);
+
+  // Settings: no payment handles any more; saving still works and shows the Stripe mode.
   await page.goto("/admin/settings");
-  await page.getByLabel("Venmo username").fill("@E2ETestHandle");
+  await expect(page.getByTestId("stripe-mode")).toHaveText("test fake (STRIPE_MOCK)");
+  await expect(page.getByText(/Venmo|Zelle/)).toHaveCount(0);
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByRole("status")).toContainText("Settings saved");
-  await expect(page.getByLabel("Venmo username")).toHaveValue("@E2ETestHandle");
-  await db.from("settings").update({ value: original?.value ?? "@PorchPickupLaundry" }).eq("key", "payment_venmo");
+});
+
+test("Session 4 (Stripe): a transfer waits for the Runner's Stripe setup, then Refresh from Stripe sends it", async ({ page }) => {
+  const runner = await seedApprovedRunner("s4-notready", ["89101"], false);
+  const { order, period } = await seedDeliveredOrderLastWeek(runner.id, "paid");
+  const db = service();
+
+  await signInAsAdmin(page);
+  await page.goto(`/admin/payouts?period=${period.start}`);
+  const line = page.getByTestId(`transfer-${order.id}`);
+  await expect(line.getByTestId("transfer-state")).toHaveText("Not sent yet");
+  await line.getByRole("button", { name: "Send transfer" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "cannot receive transfers yet" })).toBeVisible();
+  await expect(page.getByTestId(`transfer-${order.id}`).getByTestId("transfer-state")).toHaveText("Waiting for the Runner's Stripe setup");
+  await expect(page.getByTestId(`attention-${order.id}`)).toBeVisible();
+
+  // The Runner finished onboarding at Stripe; the admin refreshes their status, and the waiting transfer goes out.
+  await page.goto(`/admin/runners?q=${encodeURIComponent(runner.email)}`);
+  const row = page.getByTestId(`runner-${runner.email}`);
+  await expect(row.getByTestId("stripe-status")).toContainText("In progress");
+  await row.getByRole("button", { name: "Refresh from Stripe" }).click();
+  await expect(page.getByRole("status")).toContainText("Ready");
+  await expect(page.getByTestId(`runner-${runner.email}`).getByTestId("stripe-status")).toContainText("Ready");
+
+  const { data: transfer } = await db.from("transfers").select("status, amount_cents").eq("order_id", order.id).single();
+  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 6230 });
+  await page.goto(`/admin/payouts?period=${period.start}`);
+  await expect(page.getByTestId(`transfer-${order.id}`).getByTestId("transfer-state")).toHaveText("Transferred");
 });
 
 test("Session 4: a signed-in non-admin is sent away from /admin", async ({ page }) => {

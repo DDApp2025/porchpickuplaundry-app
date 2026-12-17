@@ -7,7 +7,7 @@ import { formatDate, formatDateTime, formatPhone, statusLabel, windowLabel } fro
 import { RUNNER_NEXT_STEP } from "@/lib/orders";
 import { formatCents } from "@/lib/pricing";
 import { createServiceClient } from "@/lib/supabase/service";
-import { advanceAction, noShowAction, releaseAction } from "./actions";
+import { PostForm } from "@/components/action-form";
 
 export const metadata = { title: "Order" };
 
@@ -34,7 +34,11 @@ export default async function RunnerOrderPage({
   const service = createServiceClient();
   const { data: o } = await service.from("orders").select("*").eq("id", id).eq("runner_id", runner.id).maybeSingle();
   if (!o) notFound();
-  const { data: events } = await service.from("order_events").select("*").eq("order_id", id).order("created_at", { ascending: false });
+  const [{ data: events }, { data: invoice }, { data: transfer }] = await Promise.all([
+    service.from("order_events").select("*").eq("order_id", id).order("created_at", { ascending: false }),
+    service.from("invoices").select("status").eq("order_id", id).maybeSingle(),
+    service.from("transfers").select("status").eq("order_id", id).maybeSingle(),
+  ]);
 
   const step = RUNNER_NEXT_STEP[o.status];
   const canAct = runner.status === "approved";
@@ -66,7 +70,7 @@ export default async function RunnerOrderPage({
       ) : null}
 
       {step && canAct ? (
-        <form action={advanceAction} className="card space-y-3" data-testid="next-step">
+        <PostForm endpoint="/runner/act" action="advance" className="card space-y-3" testId="next-step">
           <input type="hidden" name="order_id" value={o.id} />
           <input type="hidden" name="to" value={step.to} />
           {step.to === "picked_up" ? (
@@ -89,7 +93,7 @@ export default async function RunnerOrderPage({
           <SubmitButton className="btn btn-primary w-full" pendingLabel="Saving...">
             {step.label}
           </SubmitButton>
-        </form>
+        </PostForm>
       ) : null}
 
       <div className="card">
@@ -123,12 +127,24 @@ export default async function RunnerOrderPage({
         <Row label="You earn">
           <span data-testid="order-earns">{formatCents(earns)}</span>
         </Row>
+        {invoice ? (
+          <Row label="Customer payment">
+            <span data-testid="order-customer-paid">{invoice.status === "paid" ? "Paid" : invoice.status === "waived" ? "Waived" : "Not paid yet"}</span>
+          </Row>
+        ) : null}
+        {earns > 0 ? (
+          <Row label="Your Stripe transfer">
+            <span data-testid="order-transfer-status">
+              {transfer?.status === "transferred" ? "Sent" : transfer ? "Waiting" : "After delivery, once the customer pays"}
+            </span>
+          </Row>
+        ) : null}
       </div>
 
       {o.status === "accepted" && canAct ? (
         <div className="card space-y-4">
           <h2 className="text-lg text-navy">Something wrong?</h2>
-          <form action={releaseAction} className="space-y-2">
+          <PostForm endpoint="/runner/act" action="release" className="space-y-2">
             <input type="hidden" name="order_id" value={o.id} />
             <label className="block">
               <span className="field-label">Give this order back (optional reason)</span>
@@ -138,8 +154,8 @@ export default async function RunnerOrderPage({
               Release order
             </SubmitButton>
             <p className="text-xs text-muted">It goes back to the Available list for another Runner. No fee.</p>
-          </form>
-          <form action={noShowAction} className="space-y-2">
+          </PostForm>
+          <PostForm endpoint="/runner/act" action="no-show" className="space-y-2">
             <input type="hidden" name="order_id" value={o.id} />
             <label className="block">
               <span className="field-label">Customer not there or laundry not out (optional note)</span>
@@ -149,7 +165,7 @@ export default async function RunnerOrderPage({
               Customer not there
             </SubmitButton>
             <p className="text-xs text-muted">The customer is charged the late cancel fee and you get your share.</p>
-          </form>
+          </PostForm>
         </div>
       ) : null}
 

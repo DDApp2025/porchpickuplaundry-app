@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { seedApprovedRunner } from "./admin-helpers";
 import { extractLink, latestEmail, openSignInLink, service, uniqueEmail } from "./helpers";
 
 const MARKETING_ORIGIN = "http://marketing.test";
@@ -113,6 +114,41 @@ test("Session 5: customer opens the status link, sees the order, and cancels for
   await expect(page.getByText("Your order is canceled.")).toBeVisible();
   const { data } = await service().from("orders").select("status, total_cents").eq("id", orderId).single();
   expect(data?.status).toBe("canceled");
+});
+
+test("Session 5 (Stripe): a late cancel fee is paid by Stripe link and the Runner gets their share", async ({ page, request }) => {
+  const form = bookingForm();
+  const res = await request.post("/api/bookings", { multipart: form, headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" } });
+  const { orderId } = await res.json();
+
+  // A Runner (set up with Stripe) has accepted the pickup.
+  const runner = await seedApprovedRunner("s5-runner", ["89101"]);
+  const db = service();
+  await db.from("orders").update({ status: "accepted", runner_id: runner.id, accepted_at: new Date().toISOString() }).eq("id", orderId);
+
+  const mail = await latestEmail(form.email, { template: "customer-booking-confirmation" });
+  await openSignInLink(page, extractLink(mail.body_text));
+  await expect(page).toHaveURL(new RegExp(`/order/${orderId}$`));
+  await page.getByRole("button", { name: "Cancel and pay $10.00 fee" }).click();
+  await expect(page.getByText("Your order is canceled.")).toBeVisible();
+
+  // The customer is emailed the fee with the Stripe Pay link, and the order page shows the same Pay button.
+  const fee = await latestEmail(form.email, { template: "customer-late-fee" });
+  expect(fee.body_text).toContain(`/order/${orderId}/pay`);
+  expect(fee.body_text).toContain("$10.00");
+  await page.getByTestId("pay-button").click();
+  await expect(page).toHaveURL(/\/dev\/stripe-checkout\/cs_mock_/);
+  await expect(page.getByTestId("mock-checkout-amount")).toHaveText("$10.00");
+  await page.getByRole("button", { name: "Pay (test)" }).click();
+  await expect(page).toHaveURL(new RegExp(`/order/${orderId}\\?paid=1$`));
+  await expect(page.getByTestId("payment-notice")).toContainText("payment went through");
+  await expect(page.getByTestId("invoice-paid")).toBeVisible();
+
+  const { data: invoice } = await db.from("invoices").select("status, method, amount_cents, stripe_charge_id").eq("order_id", orderId).single();
+  expect(invoice).toMatchObject({ status: "paid", method: "stripe", amount_cents: 1000 });
+  expect(invoice?.stripe_charge_id).toMatch(/^ch_mock_/);
+  const { data: transfer } = await db.from("transfers").select("status, amount_cents").eq("order_id", orderId).single();
+  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 700 });
 });
 
 test.describe("Session 5: marketing site form", () => {

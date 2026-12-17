@@ -14,7 +14,7 @@ const fetcher = async (url: string): Promise<{ orders: AvailableOrder[] }> => {
   return res.json();
 };
 
-export function AvailableOrders({ initial }: { initial: AvailableOrder[] }) {
+export function AvailableOrders({ initial, canAccept = true }: { initial: AvailableOrder[]; canAccept?: boolean }) {
   const router = useRouter();
   const { data, error, mutate, isValidating } = useSWR("/api/runner/available", fetcher, {
     refreshInterval: 30_000,
@@ -41,7 +41,7 @@ export function AvailableOrders({ initial }: { initial: AvailableOrder[] }) {
         return;
       }
       setMessage(result.message);
-      if (result.message !== "Another Runner just took this one.") {
+      if (result.message !== "Another Runner just took this one." && canAccept) {
         setHidden((prev) => {
           const next = new Set(prev);
           next.delete(id);
@@ -94,14 +94,20 @@ export function AvailableOrders({ initial }: { initial: AvailableOrder[] }) {
                   <p className="text-xl font-semibold text-navy">{formatCents(o.runner_payout_cents)}</p>
                 </div>
               </div>
-              <button
-                type="button"
-                className="btn btn-gold w-full mt-3"
-                onClick={() => accept(o.id)}
-                disabled={pendingId !== null}
-              >
-                {pendingId === o.id ? "Accepting..." : "Accept"}
-              </button>
+              {canAccept ? (
+                <button
+                  type="button"
+                  className="btn btn-gold w-full mt-3"
+                  onClick={() => accept(o.id)}
+                  disabled={pendingId !== null}
+                >
+                  {pendingId === o.id ? "Accepting..." : "Accept"}
+                </button>
+              ) : (
+                <button type="button" className="btn btn-outline w-full mt-3" disabled title="Set up payouts with Stripe first">
+                  Accept (set up Stripe payouts first)
+                </button>
+              )}
             </li>
           ))}
         </ul>

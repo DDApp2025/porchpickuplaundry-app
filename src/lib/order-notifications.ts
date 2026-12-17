@@ -1,12 +1,13 @@
 import "server-only";
 import { createElement } from "react";
+import { payUrl } from "@/lib/checkout";
 import { sendEmail } from "@/lib/email/send";
 import { env } from "@/lib/env";
 import { formatDate, windowLabel } from "@/lib/format";
 import { formatCents } from "@/lib/pricing";
-import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
+import CustomerLateFee from "@/emails/customer-late-fee";
 import CustomerOrderAccepted from "@/emails/customer-order-accepted";
 import CustomerOrderDeliveredInvoice from "@/emails/customer-order-delivered-invoice";
 import CustomerOrderOutForDelivery from "@/emails/customer-order-out-for-delivery";
@@ -44,7 +45,8 @@ async function runnerFirstName(runnerId: string | null) {
 }
 
 /**
- * Customer emails on status changes: ACCEPTED, PICKED_UP, OUT_FOR_DELIVERY, DELIVERED (with invoice).
+ * Customer emails on status changes: ACCEPTED, PICKED_UP (final total and the Stripe Pay link),
+ * OUT_FOR_DELIVERY, DELIVERED (invoice, marked paid or with the Pay link).
  * Orders without an email address are skipped.
  */
 export async function notifyOrderStatus(order: OrderRow, to: OrderStatus) {
@@ -67,11 +69,13 @@ export async function notifyOrderStatus(order: OrderRow, to: OrderStatus) {
   } else if (to === "picked_up") {
     await sendEmail({
       to: order.email,
-      subject: "We picked up your laundry",
+      subject: `We picked up your laundry: ${formatCents(order.total_cents)} due, pay online`,
       template: "customer-order-picked-up",
       relatedOrderId: order.id,
       react: createElement(CustomerOrderPickedUp, {
         ...common,
+        payUrl: payUrl(order.id),
+        invoiceNumber: invoiceNumber(order.id),
         runnerFirstName: await runnerFirstName(order.runner_id),
         bags: order.actual_bags ?? order.estimated_bags,
         totalFormatted: formatCents(order.total_cents),
@@ -86,20 +90,41 @@ export async function notifyOrderStatus(order: OrderRow, to: OrderStatus) {
       react: createElement(CustomerOrderOutForDelivery, { ...common, runnerFirstName: await runnerFirstName(order.runner_id) }),
     });
   } else if (to === "delivered") {
-    const settings = await getSettings();
+    const supabase = createServiceClient();
+    const { data: invoice } = await supabase.from("invoices").select("status, amount_cents").eq("order_id", order.id).maybeSingle();
+    const paid = invoice?.status === "paid";
     await sendEmail({
       to: order.email,
-      subject: `Your laundry is delivered: invoice ${invoiceNumber(order.id)}`,
+      subject: paid ? `Your laundry is delivered: invoice ${invoiceNumber(order.id)} is paid` : `Your laundry is delivered: invoice ${invoiceNumber(order.id)}`,
       template: "customer-order-delivered-invoice",
       relatedOrderId: order.id,
       react: createElement(CustomerOrderDeliveredInvoice, {
         ...common,
+        payUrl: payUrl(order.id),
         invoiceNumber: invoiceNumber(order.id),
         lines: invoiceLines(order),
-        totalFormatted: formatCents(order.total_cents),
-        zelle: settings.payment_zelle,
-        venmo: settings.payment_venmo,
+        totalFormatted: formatCents(invoice?.amount_cents ?? order.total_cents),
+        paid,
       }),
     });
   }
+}
+
+/** Emails the customer the late cancel or missed pickup fee with the Stripe Pay link. */
+export async function notifyLateFee(order: OrderRow, kind: "canceled" | "no_show") {
+  if (!order.email || order.total_cents <= 0) return;
+  await sendEmail({
+    to: order.email,
+    subject: kind === "canceled" ? `Your pickup is canceled: ${formatCents(order.total_cents)} late cancel fee` : `We missed your pickup: ${formatCents(order.total_cents)} fee`,
+    template: "customer-late-fee",
+    relatedOrderId: order.id,
+    react: createElement(CustomerLateFee, {
+      firstName: firstNameOf(order.name),
+      orderUrl: orderUrl(order.id),
+      payUrl: payUrl(order.id),
+      invoiceNumber: invoiceNumber(order.id),
+      kind: kind === "canceled" ? "late_cancel" : "no_show",
+      feeFormatted: formatCents(order.total_cents),
+    }),
+  });
 }

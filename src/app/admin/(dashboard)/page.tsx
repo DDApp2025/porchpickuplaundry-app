@@ -40,29 +40,38 @@ export default async function AdminHome() {
         <div className="rounded-xl border-2 border-gold bg-gold-light px-5 py-4" data-testid="launch-ready" role="status">
           <p className="font-display text-2xl text-navy">LAUNCH READY</p>
           <p className="text-sm text-muted">
-            {stats.activeRunners} Runners are approved (the goal was {stats.launchThreshold}). New bookings go straight to Runners.
+            {stats.readyRunners} Runners are approved and set up with Stripe (the goal was {stats.launchThreshold}). New bookings go straight to Runners.
           </p>
         </div>
       ) : (
         <div className="rounded-xl border border-stone bg-cream-2 px-5 py-4" data-testid="launch-not-ready" role="status">
           <p className="font-medium text-navy">
-            Not launched yet: {stats.activeRunners} of {stats.launchThreshold} Runners approved.
+            Not launched yet: {stats.readyRunners} of {stats.launchThreshold} Runners approved and set up with Stripe.
           </p>
-          <p className="text-sm text-muted">New bookings wait as Waiting for Runners until enough Runners are approved.</p>
+          <p className="text-sm text-muted">
+            New bookings wait as Waiting for Runners until enough Runners are approved and have finished Stripe payout setup
+            {stats.activeRunners > stats.readyRunners ? ` (${stats.activeRunners - stats.readyRunners} approved Runner${stats.activeRunners - stats.readyRunners === 1 ? " has" : "s have"} not finished it yet)` : ""}.
+          </p>
         </div>
       )}
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-3">
         <Stat label="Open orders" value={String(stats.openOrders)} href="/admin/orders?status=open" testId="stat-open-orders" />
         <Stat label="Applications to review" value={String(stats.pendingApplications)} href="/admin/applications" testId="stat-applications" />
-        <Stat label="Active Runners" value={String(stats.activeRunners)} href="/admin/runners?status=approved" testId="stat-runners" />
+        <Stat
+          label="Active Runners"
+          value={String(stats.activeRunners)}
+          sub={`${stats.readyRunners} set up with Stripe`}
+          href="/admin/runners?status=approved"
+          testId="stat-runners"
+        />
         <Stat
           label="Revenue this week"
           value={formatCents(stats.weekRevenueCents)}
           sub={`Platform share of ${formatCents(stats.weekGrossCents)} in orders (${stats.weekEarnedOrders})`}
           testId="stat-revenue"
         />
-        <Stat label="Runner payouts this week" value={formatCents(stats.weekPayoutsCents)} sub="Owed the Monday after the week ends" href="/admin/payouts" testId="stat-payouts" />
+        <Stat label="Runner payouts this week" value={formatCents(stats.weekPayoutsCents)} sub="Sent by Stripe once each order is paid" href="/admin/payouts" testId="stat-payouts" />
         <Stat
           label="Unpaid invoices"
           value={String(stats.unpaidInvoices)}

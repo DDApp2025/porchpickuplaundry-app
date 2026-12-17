@@ -62,9 +62,6 @@ export const applicationSchema = z.object({
     .refine((v) => v.replace(/\D/g, "").length >= 10, { error: "Please enter your reference's 10 digit phone number." }),
   ref_relationship: text("how you know your reference"),
 
-  payout_method: z.enum(["zelle", "venmo"], { error: "Please choose how you want to be paid." }),
-  payout_handle: text("your Zelle email or phone, or Venmo username", 80),
-
   confirm_age: mustAccept("Please confirm you are at least 18."),
   confirm_equipment: mustAccept("Please confirm you have a working washer and dryer at home."),
   consent_verify: mustAccept("Please allow us to verify your documents."),

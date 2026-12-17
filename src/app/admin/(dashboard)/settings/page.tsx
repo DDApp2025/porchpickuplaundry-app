@@ -2,6 +2,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { requireAdmin } from "@/lib/auth/session";
 import { groupZipsByArea, AREA_NAMES } from "@/lib/service-areas";
 import { getSettings } from "@/lib/settings";
+import { isStripeMock } from "@/lib/stripe";
 import { ActionForm } from "@/components/action-form";
 
 export const metadata = { title: "Settings" };
@@ -26,6 +27,16 @@ export default async function SettingsPage() {
   await requireAdmin();
   const s = await getSettings();
   const groups = groupZipsByArea(s.service_area_zips);
+  const key = process.env.STRIPE_SECRET_KEY ?? "";
+  const stripeMode = isStripeMock()
+    ? "test fake (STRIPE_MOCK)"
+    : key.startsWith("sk_live_")
+      ? "live"
+      : key.startsWith("sk_test_") || key.startsWith("rk_test_")
+        ? "test"
+        : key
+          ? "configured"
+          : "not configured";
 
   return (
     <div className="space-y-5 max-w-3xl">
@@ -57,21 +68,14 @@ export default async function SettingsPage() {
           />
         </fieldset>
 
-        <fieldset className="card space-y-4">
-          <legend className="sr-only">Payment instructions</legend>
-          <h2 className="text-xl text-navy">Where customers pay</h2>
-          <p className="text-sm text-muted">Shown on every invoice and payment reminder email.</p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="field-label">Zelle email or phone</span>
-              <input name="payment_zelle" className="field" defaultValue={s.payment_zelle} />
-            </label>
-            <label className="block">
-              <span className="field-label">Venmo username</span>
-              <input name="payment_venmo" className="field" defaultValue={s.payment_venmo} />
-            </label>
-          </div>
-        </fieldset>
+        <div className="card space-y-2">
+          <h2 className="text-xl text-navy">Payments</h2>
+          <p className="text-sm text-muted">
+            Customers pay by card through Stripe Checkout, and Runners are paid through Stripe Connect. Stripe keys are set as environment
+            variables on the server (see DEPLOYMENT.md), not here. Stripe mode on this server:{" "}
+            <strong data-testid="stripe-mode">{stripeMode}</strong>.
+          </p>
+        </div>
 
         <fieldset className="card space-y-4">
           <legend className="sr-only">Service area</legend>

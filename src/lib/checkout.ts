@@ -1,0 +1,111 @@
+import "server-only";
+import { env } from "@/lib/env";
+import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { storedSessionUsable } from "@/lib/stripe-logic";
+import { createServiceClient } from "@/lib/supabase/service";
+import type { Database } from "@/lib/supabase/database.types";
+
+type InvoiceRow = Database["public"]["Tables"]["invoices"]["Row"];
+
+const invoiceLabel = (orderId: string) => `PPL-${orderId.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+
+/** The stable Pay link used in emails and on the order page. It opens (or makes) a Checkout session. */
+export function payUrl(orderId: string) {
+  return `${env.appUrl}/order/${orderId}/pay`;
+}
+
+/**
+ * Creates a Stripe Checkout session for an unpaid invoice (full amount, card payment to the platform account)
+ * and stores its id, URL and expiry on the invoice. Metadata carries order_id and invoice_id so the webhook
+ * can mark the right invoice paid; the PaymentIntent gets transfer_group = order id for the Runner transfer.
+ */
+export async function createCheckoutSession(invoice: Pick<InvoiceRow, "id" | "order_id" | "amount_cents">): Promise<{ id: string; url: string }> {
+  const supabase = createServiceClient();
+  const { data: order } = await supabase.from("orders").select("id, email").eq("id", invoice.order_id).single();
+  if (!order) throw new Error("Order not found");
+
+  const session = await getStripe().checkout.sessions.create({
+    mode: "payment",
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: "usd",
+          unit_amount: invoice.amount_cents,
+          product_data: { name: `Laundry order ${invoiceLabel(order.id)}` },
+        },
+      },
+    ],
+    ...(order.email ? { customer_email: order.email } : {}),
+    client_reference_id: invoice.id,
+    metadata: { order_id: order.id, invoice_id: invoice.id },
+    payment_intent_data: {
+      transfer_group: order.id,
+      description: `Porch Pickup Laundry order ${invoiceLabel(order.id)}`,
+      metadata: { order_id: order.id, invoice_id: invoice.id },
+    },
+    success_url: `${env.appUrl}/order/${order.id}/pay/done?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${env.appUrl}/order/${order.id}`,
+  });
+  if (!session.url) throw new Error("Stripe did not return a Checkout URL");
+
+  await supabase
+    .from("invoices")
+    .update({
+      stripe_checkout_session_id: session.id,
+      stripe_checkout_url: session.url,
+      stripe_checkout_expires_at: new Date(session.expires_at * 1000).toISOString(),
+    })
+    .eq("id", invoice.id)
+    .eq("status", "unpaid");
+  return { id: session.id, url: session.url };
+}
+
+/**
+ * Makes sure an unpaid invoice has a usable Checkout session, without failing the caller: used right after the
+ * invoice is created (at pickup or for a late fee). If Stripe is unreachable now, the Pay link makes one later.
+ */
+export async function prepareCheckout(invoice: Pick<InvoiceRow, "id" | "order_id" | "amount_cents" | "status" | "stripe_checkout_session_id" | "stripe_checkout_url" | "stripe_checkout_expires_at">) {
+  if (invoice.status !== "unpaid" || !isStripeConfigured()) return;
+  if (storedSessionUsable(invoice)) return;
+  try {
+    await createCheckoutSession(invoice);
+  } catch (e) {
+    console.error(`[checkout] could not create a session for invoice ${invoice.id}:`, e instanceof Error ? e.message : e);
+  }
+}
+
+export type CheckoutTarget =
+  | { kind: "redirect"; url: string }
+  | { kind: "already_paid" }
+  | { kind: "not_payable"; message: string };
+
+/**
+ * Where the Pay button should send the customer: the stored Checkout session while it is still open,
+ * otherwise a fresh one (sessions expire after 24 hours). If the stored session was paid but the webhook has
+ * not arrived yet, the payment is recorded now instead.
+ */
+export async function checkoutTargetForOrder(orderId: string): Promise<CheckoutTarget> {
+  const supabase = createServiceClient();
+  const { data: invoice } = await supabase.from("invoices").select("*").eq("order_id", orderId).maybeSingle();
+  if (!invoice) return { kind: "not_payable", message: "There is nothing to pay on this order yet." };
+  if (invoice.status === "paid") return { kind: "already_paid" };
+  if (invoice.status !== "unpaid") return { kind: "not_payable", message: "This invoice does not need to be paid." };
+  if (!isStripeConfigured()) return { kind: "not_payable", message: "Online payment is not available right now. Please reply to our email." };
+
+  if (storedSessionUsable(invoice)) {
+    try {
+      const session = await getStripe().checkout.sessions.retrieve(invoice.stripe_checkout_session_id!);
+      if (session.status === "open" && session.url && session.amount_total === invoice.amount_cents) return { kind: "redirect", url: session.url };
+      if (session.status === "complete" && session.payment_status === "paid") {
+        const { syncCheckoutSession } = await import("@/lib/stripe-webhook");
+        await syncCheckoutSession(session.id);
+        return { kind: "already_paid" };
+      }
+    } catch (e) {
+      console.error(`[checkout] stored session ${invoice.stripe_checkout_session_id} unusable:`, e instanceof Error ? e.message : e);
+    }
+  }
+  const created = await createCheckoutSession(invoice);
+  return { kind: "redirect", url: created.url };
+}

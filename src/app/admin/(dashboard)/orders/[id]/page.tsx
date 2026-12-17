@@ -41,12 +41,13 @@ export default async function AdminOrderDetail({
   const { data: o } = await supabase.from("orders").select("*").eq("id", id).maybeSingle();
   if (!o) notFound();
 
-  const [{ data: events }, { data: invoice }, { data: runner }, { data: approvedRunners }, { data: payoutLine }] = await Promise.all([
+  const [{ data: events }, { data: invoice }, { data: runner }, { data: approvedRunners }, { data: transfer }] = await Promise.all([
     supabase.from("order_events").select("*").eq("order_id", id).order("created_at", { ascending: true }),
     supabase.from("invoices").select("*").eq("order_id", id).maybeSingle(),
     o.runner_id ? supabase.from("runners").select("id, name, email, phone").eq("id", o.runner_id).maybeSingle() : Promise.resolve({ data: null }),
-    supabase.from("runners").select("id, name, service_zips").eq("status", "approved").order("name"),
-    supabase.from("payout_lines").select("payout_id").eq("order_id", id).maybeSingle(),
+    // Only Runners who finished Stripe payout setup can take orders.
+    supabase.from("runners").select("id, name, service_zips").eq("status", "approved").eq("stripe_ready", true).order("name"),
+    supabase.from("transfers").select("status, stripe_transfer_id, failure_reason, transferred_at").eq("order_id", id).maybeSingle(),
   ]);
 
   const actorIds = Array.from(new Set((events ?? []).map((e) => e.actor_id).filter((v): v is string => Boolean(v))));
@@ -98,14 +99,27 @@ export default async function AdminOrderDetail({
               invoice ? (
                 <span>
                   <StatusBadge status={invoice.status} /> {formatCents(invoice.amount_cents)}
-                  {invoice.paid_at ? ` paid ${formatDateTime(invoice.paid_at)}` : ""}
+                  {invoice.paid_at ? ` paid ${formatDateTime(invoice.paid_at)} ${invoice.method === "stripe" ? "through Stripe" : "outside Stripe"}` : ""}
                 </span>
               ) : (
                 "Not issued yet"
               )
             }
           />
-          <Row label="Runner payout" value={payoutLine ? "Included in a payout report" : "Not paid out yet"} />
+          <Row
+            label="Runner payout"
+            value={
+              transfer ? (
+                <span data-testid="order-transfer">
+                  <StatusBadge status={transfer.status} />
+                  {transfer.stripe_transfer_id ? ` ${transfer.stripe_transfer_id}` : ""}
+                  {transfer.failure_reason && transfer.status !== "transferred" ? <span className="block text-xs text-red-800">{transfer.failure_reason}</span> : null}
+                </span>
+              ) : (
+                "Not sent yet (after delivery and payment)"
+              )
+            }
+          />
         </div>
         <div className="card">
           <h2 className="text-lg text-navy mb-2">Runner</h2>
@@ -167,7 +181,7 @@ export default async function AdminOrderDetail({
             <ActionForm action="order-assign" className="space-y-2">
               <input type="hidden" name="order_id" value={o.id} />
               <label className="block">
-                <span className="field-label">Assign to a Runner</span>
+                <span className="field-label">Assign to a Runner (only Runners set up with Stripe are listed)</span>
                 <select name="runner_id" className="field" defaultValue="">
                   <option value="">Choose a Runner</option>
                   {sortedRunners.map((r) => (

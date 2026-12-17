@@ -71,14 +71,14 @@ isOneToOne: false
                   ]
                 },"invoices": {
                   Row: {
-                    "amount_cents": number,"created_at": string,"id": string,"last_reminder_at": string | null,"method": Database["public"]['Enums']["invoice_method"] | null,"order_id": string,"paid_at": string | null,"reference": string | null,"status": Database["public"]['Enums']["invoice_status"],"updated_at": string
+                    "amount_cents": number,"created_at": string,"id": string,"last_reminder_at": string | null,"method": Database["public"]['Enums']["invoice_method"] | null,"order_id": string,"paid_at": string | null,"reference": string | null,"status": Database["public"]['Enums']["invoice_status"],"stripe_charge_id": string | null,"stripe_checkout_expires_at": string | null,"stripe_checkout_session_id": string | null,"stripe_checkout_url": string | null,"stripe_payment_intent_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"created_at"?: string,"id"?: string,"last_reminder_at"?: string | null,"method"?: Database["public"]['Enums']["invoice_method"] | null,"order_id": string,"paid_at"?: string | null,"reference"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"updated_at"?: string
+                    "amount_cents": number,"created_at"?: string,"id"?: string,"last_reminder_at"?: string | null,"method"?: Database["public"]['Enums']["invoice_method"] | null,"order_id": string,"paid_at"?: string | null,"reference"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"stripe_charge_id"?: string | null,"stripe_checkout_expires_at"?: string | null,"stripe_checkout_session_id"?: string | null,"stripe_checkout_url"?: string | null,"stripe_payment_intent_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"created_at"?: string,"id"?: string,"last_reminder_at"?: string | null,"method"?: Database["public"]['Enums']["invoice_method"] | null,"order_id"?: string,"paid_at"?: string | null,"reference"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"updated_at"?: string
+                    "amount_cents"?: number,"created_at"?: string,"id"?: string,"last_reminder_at"?: string | null,"method"?: Database["public"]['Enums']["invoice_method"] | null,"order_id"?: string,"paid_at"?: string | null,"reference"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"stripe_charge_id"?: string | null,"stripe_checkout_expires_at"?: string | null,"stripe_checkout_session_id"?: string | null,"stripe_checkout_url"?: string | null,"stripe_payment_intent_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -155,52 +155,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"payout_lines": {
-                  Row: {
-                    "created_at": string,"id": string,"order_id": string,"order_total_cents": number,"payout_id": string,"runner_share_cents": number,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"id"?: string,"order_id": string,"order_total_cents": number,"payout_id": string,"runner_share_cents": number,"updated_at"?: string
-                  }
-                  Update: {
-                    "created_at"?: string,"id"?: string,"order_id"?: string,"order_total_cents"?: number,"payout_id"?: string,"runner_share_cents"?: number,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "payout_lines_order_id_fkey"
-      columns: ["order_id"]
-isOneToOne: false
-      referencedRelation: "orders"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payout_lines_payout_id_fkey"
-      columns: ["payout_id"]
-isOneToOne: false
-      referencedRelation: "payouts"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"payouts": {
-                  Row: {
-                    "amount_cents": number,"created_at": string,"id": string,"method": Database["public"]['Enums']["payout_method"] | null,"paid_at": string | null,"period_end": string,"period_start": string,"reference": string | null,"runner_id": string,"status": Database["public"]['Enums']["payout_status"],"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "amount_cents"?: number,"created_at"?: string,"id"?: string,"method"?: Database["public"]['Enums']["payout_method"] | null,"paid_at"?: string | null,"period_end": string,"period_start": string,"reference"?: string | null,"runner_id": string,"status"?: Database["public"]['Enums']["payout_status"],"updated_at"?: string
-                  }
-                  Update: {
-                    "amount_cents"?: number,"created_at"?: string,"id"?: string,"method"?: Database["public"]['Enums']["payout_method"] | null,"paid_at"?: string | null,"period_end"?: string,"period_start"?: string,"reference"?: string | null,"runner_id"?: string,"status"?: Database["public"]['Enums']["payout_status"],"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "payouts_runner_id_fkey"
-      columns: ["runner_id"]
-isOneToOne: false
-      referencedRelation: "runners"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email": string,"id": string,"role": Database["public"]['Enums']["user_role"],"updated_at": string
@@ -269,14 +223,14 @@ isOneToOne: false
                   ]
                 },"runners": {
                   Row: {
-                    "agreements": NonNullable<Json>,"approved_at": string | null,"approved_by": string | null,"created_at": string,"drivers_license": NonNullable<Json>,"dryer": NonNullable<Json>,"email": string,"home_address": NonNullable<Json>,"id": string,"insurance": NonNullable<Json>,"name": string,"payout_handle": string | null,"payout_method": Database["public"]['Enums']["payout_method"] | null,"phone": string,"profile_id": string | null,"reference": NonNullable<Json>,"rejected_reason": string | null,"service_zips": (string)[],"status": Database["public"]['Enums']["runner_status"],"updated_at": string,"vehicle": NonNullable<Json>,"washer": NonNullable<Json>
+                    "agreements": NonNullable<Json>,"approved_at": string | null,"approved_by": string | null,"created_at": string,"drivers_license": NonNullable<Json>,"dryer": NonNullable<Json>,"email": string,"home_address": NonNullable<Json>,"id": string,"insurance": NonNullable<Json>,"name": string,"phone": string,"profile_id": string | null,"reference": NonNullable<Json>,"rejected_reason": string | null,"service_zips": (string)[],"status": Database["public"]['Enums']["runner_status"],"stripe_account_id": string | null,"stripe_details_submitted": boolean,"stripe_payouts_enabled": boolean,"stripe_ready": boolean | null,"stripe_requirements": NonNullable<Json>,"stripe_transfers_active": boolean,"stripe_updated_at": string | null,"updated_at": string,"vehicle": NonNullable<Json>,"washer": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "agreements"?: NonNullable<Json>,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"drivers_license"?: NonNullable<Json>,"dryer"?: NonNullable<Json>,"email": string,"home_address"?: NonNullable<Json>,"id"?: string,"insurance"?: NonNullable<Json>,"name": string,"payout_handle"?: string | null,"payout_method"?: Database["public"]['Enums']["payout_method"] | null,"phone": string,"profile_id"?: string | null,"reference"?: NonNullable<Json>,"rejected_reason"?: string | null,"service_zips"?: (string)[],"status"?: Database["public"]['Enums']["runner_status"],"updated_at"?: string,"vehicle"?: NonNullable<Json>,"washer"?: NonNullable<Json>
+                    "agreements"?: NonNullable<Json>,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"drivers_license"?: NonNullable<Json>,"dryer"?: NonNullable<Json>,"email": string,"home_address"?: NonNullable<Json>,"id"?: string,"insurance"?: NonNullable<Json>,"name": string,"phone": string,"profile_id"?: string | null,"reference"?: NonNullable<Json>,"rejected_reason"?: string | null,"service_zips"?: (string)[],"status"?: Database["public"]['Enums']["runner_status"],"stripe_account_id"?: string | null,"stripe_details_submitted"?: boolean,"stripe_payouts_enabled"?: boolean,"stripe_ready"?: never,"stripe_requirements"?: NonNullable<Json>,"stripe_transfers_active"?: boolean,"stripe_updated_at"?: string | null,"updated_at"?: string,"vehicle"?: NonNullable<Json>,"washer"?: NonNullable<Json>
                   }
                   Update: {
-                    "agreements"?: NonNullable<Json>,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"drivers_license"?: NonNullable<Json>,"dryer"?: NonNullable<Json>,"email"?: string,"home_address"?: NonNullable<Json>,"id"?: string,"insurance"?: NonNullable<Json>,"name"?: string,"payout_handle"?: string | null,"payout_method"?: Database["public"]['Enums']["payout_method"] | null,"phone"?: string,"profile_id"?: string | null,"reference"?: NonNullable<Json>,"rejected_reason"?: string | null,"service_zips"?: (string)[],"status"?: Database["public"]['Enums']["runner_status"],"updated_at"?: string,"vehicle"?: NonNullable<Json>,"washer"?: NonNullable<Json>
+                    "agreements"?: NonNullable<Json>,"approved_at"?: string | null,"approved_by"?: string | null,"created_at"?: string,"drivers_license"?: NonNullable<Json>,"dryer"?: NonNullable<Json>,"email"?: string,"home_address"?: NonNullable<Json>,"id"?: string,"insurance"?: NonNullable<Json>,"name"?: string,"phone"?: string,"profile_id"?: string | null,"reference"?: NonNullable<Json>,"rejected_reason"?: string | null,"service_zips"?: (string)[],"status"?: Database["public"]['Enums']["runner_status"],"stripe_account_id"?: string | null,"stripe_details_submitted"?: boolean,"stripe_payouts_enabled"?: boolean,"stripe_ready"?: never,"stripe_requirements"?: NonNullable<Json>,"stripe_transfers_active"?: boolean,"stripe_updated_at"?: string | null,"updated_at"?: string,"vehicle"?: NonNullable<Json>,"washer"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
@@ -306,6 +260,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"transfers": {
+                  Row: {
+                    "amount_cents": number,"attempts": number,"created_at": string,"failure_reason": string | null,"id": string,"order_id": string,"runner_id": string,"source_charge_id": string | null,"status": Database["public"]['Enums']["transfer_status"],"stripe_account_id": string | null,"stripe_transfer_id": string | null,"transferred_at": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"attempts"?: number,"created_at"?: string,"failure_reason"?: string | null,"id"?: string,"order_id": string,"runner_id": string,"source_charge_id"?: string | null,"status"?: Database["public"]['Enums']["transfer_status"],"stripe_account_id"?: string | null,"stripe_transfer_id"?: string | null,"transferred_at"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"attempts"?: number,"created_at"?: string,"failure_reason"?: string | null,"id"?: string,"order_id"?: string,"runner_id"?: string,"source_charge_id"?: string | null,"status"?: Database["public"]['Enums']["transfer_status"],"stripe_account_id"?: string | null,"stripe_transfer_id"?: string | null,"transferred_at"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transfers_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transfers_runner_id_fkey"
+      columns: ["runner_id"]
+isOneToOne: false
+      referencedRelation: "runners"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }
@@ -370,7 +350,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "invoice_method": "zelle"|"venmo"|"other","invoice_status": "unpaid"|"paid"|"waived","order_event_type": "status_change"|"note"|"issue_reported"|"bag_count_adjusted","order_status": "pending"|"pending_out_of_area"|"waiting_for_runners"|"accepted"|"picked_up"|"washing"|"out_for_delivery"|"delivered"|"completed"|"canceled"|"no_show","payout_method": "zelle"|"venmo","payout_status": "pending"|"paid","pickup_window": "am"|"pm","runner_document_type": "drivers_license"|"vehicle_reg"|"insurance_card"|"equipment_photo"|"w9","runner_status": "pending"|"needs_info"|"approved"|"suspended"|"rejected","user_role": "customer"|"runner"|"admin"
+            "invoice_method": "stripe"|"other","invoice_status": "unpaid"|"paid"|"waived","order_event_type": "status_change"|"note"|"issue_reported"|"bag_count_adjusted","order_status": "pending"|"pending_out_of_area"|"waiting_for_runners"|"accepted"|"picked_up"|"washing"|"out_for_delivery"|"delivered"|"completed"|"canceled"|"no_show","pickup_window": "am"|"pm","runner_document_type": "drivers_license"|"vehicle_reg"|"insurance_card"|"equipment_photo","runner_status": "pending"|"needs_info"|"approved"|"suspended"|"rejected","transfer_status": "pending"|"processing"|"transferred"|"failed","user_role": "customer"|"runner"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -490,7 +470,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "invoice_method": ["zelle", "venmo", "other"],"invoice_status": ["unpaid", "paid", "waived"],"order_event_type": ["status_change", "note", "issue_reported", "bag_count_adjusted"],"order_status": ["pending", "pending_out_of_area", "waiting_for_runners", "accepted", "picked_up", "washing", "out_for_delivery", "delivered", "completed", "canceled", "no_show"],"payout_method": ["zelle", "venmo"],"payout_status": ["pending", "paid"],"pickup_window": ["am", "pm"],"runner_document_type": ["drivers_license", "vehicle_reg", "insurance_card", "equipment_photo", "w9"],"runner_status": ["pending", "needs_info", "approved", "suspended", "rejected"],"user_role": ["customer", "runner", "admin"]
+            "invoice_method": ["stripe", "other"],"invoice_status": ["unpaid", "paid", "waived"],"order_event_type": ["status_change", "note", "issue_reported", "bag_count_adjusted"],"order_status": ["pending", "pending_out_of_area", "waiting_for_runners", "accepted", "picked_up", "washing", "out_for_delivery", "delivered", "completed", "canceled", "no_show"],"pickup_window": ["am", "pm"],"runner_document_type": ["drivers_license", "vehicle_reg", "insurance_card", "equipment_photo"],"runner_status": ["pending", "needs_info", "approved", "suspended", "rejected"],"transfer_status": ["pending", "processing", "transferred", "failed"],"user_role": ["customer", "runner", "admin"]
           }
         }
 } as const

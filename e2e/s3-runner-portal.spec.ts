@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
-import { service, signInAsRunner, uniqueEmail } from "./helpers";
+import { latestEmail, service, signInAsRunner, stripeReadyColumns, uniqueEmail } from "./helpers";
 
 test("Session 3: Runner accepts an order, works it to delivered, and sees 89 percent in earnings", async ({ page }) => {
   const db = service();
@@ -14,20 +14,20 @@ test("Session 3: Runner accepts an order, works it to delivered, and sees 89 per
       status: "approved",
       approved_at: new Date().toISOString(),
       service_zips: ["89101"],
-      payout_method: "zelle",
-      payout_handle: runnerEmail,
+      ...stripeReadyColumns(),
     })
     .select("id")
     .single();
   expect(runnerError).toBeNull();
 
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  const customerEmail = uniqueEmail("s3-customer");
   const { data: order, error: orderError } = await db
     .from("orders")
     .insert({
       name: "Casey Customer",
       phone: "7025550122",
-      email: uniqueEmail("s3-customer"),
+      email: customerEmail,
       street: "200 Fremont St",
       city: "Las Vegas",
       state: "NV",
@@ -72,6 +72,15 @@ test("Session 3: Runner accepts an order, works it to delivered, and sees 89 per
   await expect(page.getByTestId("order-status")).toContainText("Picked up");
   await expect(page.getByTestId("order-earns")).toHaveText("$93.45");
 
+  // Pickup confirms the bag count: the invoice for the final total exists now, with a Stripe Checkout session,
+  // and the customer is emailed the Pay link.
+  const { data: pickupInvoice } = await db.from("invoices").select("amount_cents, status, stripe_checkout_session_id").eq("order_id", orderId).single();
+  expect(pickupInvoice).toMatchObject({ amount_cents: 10500, status: "unpaid" });
+  expect(pickupInvoice?.stripe_checkout_session_id).toMatch(/^cs_mock_/);
+  const pickedUpMail = await latestEmail(customerEmail, { template: "customer-order-picked-up" });
+  expect(pickedUpMail.body_text).toContain(`/order/${orderId}/pay`);
+  expect(pickedUpMail.body_text).toContain("$105.00");
+
   await page.getByRole("button", { name: "Start washing" }).click();
   await expect(page.getByTestId("order-status")).toContainText("Washing");
   await page.getByRole("button", { name: "Out for delivery" }).click();
@@ -88,14 +97,59 @@ test("Session 3: Runner accepts an order, works it to delivered, and sees 89 per
   expect(finalOrder).toMatchObject({ status: "delivered", total_cents: 10500, runner_payout_cents: 9345, runner_id: runner!.id });
   const { data: invoice } = await db.from("invoices").select("amount_cents, status").eq("order_id", orderId).single();
   expect(invoice).toMatchObject({ amount_cents: 10500, status: "unpaid" });
+  // Not paid yet, so nothing is transferred to the Runner.
+  const { count: transfers } = await db.from("transfers").select("id", { count: "exact", head: true }).eq("order_id", orderId).eq("status", "transferred");
+  expect(transfers).toBe(0);
 });
 
-async function runnerSession(email: string) {
+test("Session 3 (Stripe): a Runner who has not finished Stripe setup cannot accept orders", async ({ page }) => {
   const db = service();
+  const runnerEmail = uniqueEmail("s3-nostripe");
   await db.from("runners").insert({
-    name: "Race Runner", email, phone: "7025550144", status: "approved",
-    approved_at: new Date().toISOString(), service_zips: ["89101"],
+    name: "Nora NoStripe",
+    email: runnerEmail,
+    phone: "7025550155",
+    status: "approved",
+    approved_at: new Date().toISOString(),
+    service_zips: ["89101"],
   });
+  const { data: order } = await db
+    .from("orders")
+    .insert({
+      name: "Stripe Gate", phone: "7025550166", street: "1 Gate St", city: "Las Vegas", zip: "89101",
+      pickup_date: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), window: "am", estimated_bags: 2,
+      status: "pending", total_cents: 7000, platform_fee_cents: 770, runner_payout_cents: 6230, source: "e2e",
+    })
+    .select("id")
+    .single();
+
+  await signInAsRunner(page, runnerEmail);
+  await expect(page.getByTestId("stripe-setup-needed")).toBeVisible();
+  const card = page.getByTestId(`available-order-${order!.id}`);
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("button", { name: "Accept", exact: true })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: /set up Stripe payouts first/ })).toBeDisabled();
+
+  await page.goto("/runner/profile");
+  await expect(page.getByTestId("stripe-card")).toContainText("Not started");
+
+  // The database refuses too, even if the page is bypassed.
+  const client = await runnerSession(runnerEmail, { insert: false });
+  const { data, error } = await client.rpc("claim_order", { p_order_id: order!.id });
+  expect(error?.message).toContain("Stripe");
+  expect(data).toBeNull();
+  const { data: still } = await db.from("orders").select("status, runner_id").eq("id", order!.id).single();
+  expect(still).toMatchObject({ status: "pending", runner_id: null });
+});
+
+async function runnerSession(email: string, opts: { insert?: boolean } = {}) {
+  const db = service();
+  if (opts.insert !== false) {
+    await db.from("runners").insert({
+      name: "Race Runner", email, phone: "7025550144", status: "approved",
+      approved_at: new Date().toISOString(), service_zips: ["89101"], ...stripeReadyColumns(),
+    });
+  }
   await db.auth.admin.createUser({ email, email_confirm: true });
   const { data } = await db.auth.admin.generateLink({ type: "magiclink", email });
   const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {

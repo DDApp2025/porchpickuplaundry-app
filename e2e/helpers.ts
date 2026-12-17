@@ -10,6 +10,21 @@ export function service() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
+/**
+ * Columns that make a Runner "set up with Stripe" (runners.stripe_ready). The account id is a made-up id the
+ * Stripe test fake (STRIPE_MOCK=1) treats as a ready Express account.
+ */
+export function stripeReadyColumns(tag = `${Date.now()}${Math.floor(Math.random() * 1e6)}`) {
+  return {
+    stripe_account_id: `acct_e2e_${tag}`,
+    stripe_details_submitted: true,
+    stripe_payouts_enabled: true,
+    stripe_transfers_active: true,
+    stripe_requirements: [],
+    stripe_updated_at: new Date().toISOString(),
+  };
+}
+
 export function uniqueEmail(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
 }
@@ -87,13 +102,11 @@ export async function submitRunnerApplication(page: Page, r: { name: string; ema
     insurance_carrier: "Test Mutual", insurance_policy: "POL-1", insurance_expires: nextYear,
     washer_brand: "Maytag", dryer_brand: "Maytag",
     ref_name: "Pat Reference", ref_phone: "7025550199", ref_relationship: "Former manager",
-    payout_handle: r.email,
   };
   for (const [n, v] of Object.entries(fields)) await page.locator(`[name="${n}"]`).fill(v);
   for (const a of r.areas ?? ["Las Vegas"]) await page.getByRole("checkbox", { name: new RegExp(`^${a} \\(`) }).check();
   await page.locator('select[name="washer_type"]').selectOption("front_load");
   await page.locator('select[name="dryer_type"]').selectOption("electric");
-  await page.locator('select[name="payout_method"]').selectOption("zelle");
   await page.locator('input[name="doc_drivers_license"]').setInputFiles(FILES.jpg("license.jpg"));
   await page.locator('input[name="doc_vehicle_reg"]').setInputFiles(FILES.pdf("registration.pdf"));
   await page.locator('input[name="doc_insurance_card"]').setInputFiles(FILES.png("insurance.png"));

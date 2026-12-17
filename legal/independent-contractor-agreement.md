@@ -18,7 +18,7 @@ Porch Pickup Laundry runs an online marketplace that connects customers in the L
 
 2.3 You may work for other companies, including competing laundry services, at any time.
 
-2.4 You are responsible for your own taxes, including self-employment tax. We do not withhold taxes from your payouts. We will issue an IRS Form 1099 when required by law. You must give us a completed IRS Form W-9 before your first payout.
+2.4 You are responsible for your own taxes, including self-employment tax. We do not withhold taxes from your payouts. You give your tax details (taxpayer identification) to Stripe during payout setup, and tax forms (such as IRS Form 1099) are issued through Stripe when required by law. [CONFIRM WITH COUNSEL: 1099 filing responsibility when using Stripe Connect Express tax reporting.]
 
 2.5 You are not eligible for employee benefits, workers' compensation or unemployment insurance through Porch Pickup Laundry, except where the law requires otherwise.
 
@@ -62,13 +62,15 @@ You agree to:
 
 6.2 **Late cancel and no show.** If a customer cancels after you accept and before pickup, or you report a no show, the customer is charged a $10 fee. You receive $7 and Porch Pickup Laundry keeps $3.
 
-6.3 **Payout schedule.** The pay week runs Sunday through Saturday. We pay you on the following Monday for orders delivered during that week, by Zelle or Venmo to the account you give us. If Monday is a bank holiday, payment may arrive the next business day.
+6.3 **How you are paid.** We pay you through Stripe Connect, a service of Stripe, Inc. Before you can accept orders you must set up a Stripe Express account from your Runner profile, give Stripe the bank and identity details it asks for, and agree to the [Stripe Connected Account Agreement](https://stripe.com/connect-account/legal), which includes the Stripe Services Agreement. Stripe, not Porch Pickup Laundry, holds your bank details. Porch Pickup Laundry pays Stripe's processing fees; your share is not reduced by them.
 
-6.4 **Customer payment.** Customers pay Porch Pickup Laundry, not you. You must not ask a customer for payment or tips through any other channel for an order placed through the platform. Your payout does not depend on whether the customer has paid us. [CONFIRM WITH COUNSEL: whether payouts should be held for unpaid invoices.]
+6.4 **When you are paid.** When an order is delivered and the customer has paid, we transfer your share for that order to your Stripe account. For a late cancel or no show fee, we transfer your share when the customer pays the fee. Stripe then pays the money out to your bank on your Stripe payout schedule. Bank processing times are set by Stripe and your bank.
 
-6.5 **Expenses.** You pay all costs of performing the work, including vehicle, fuel, detergent, utilities and equipment.
+6.5 **Customer payment.** Customers pay Porch Pickup Laundry by card through Stripe, not you. You must not ask a customer for payment or tips through any other channel for an order placed through the platform. Your share for an order is transferred once the customer has paid. If a customer does not pay, we may choose to pay your share anyway. [CONFIRM WITH COUNSEL: whether holding a Runner's share until the customer pays is acceptable, and the handling of customer refunds and chargebacks after a transfer.]
 
-6.6 **Disputes.** If you believe a payout is wrong, tell us within 30 days of the payout date.
+6.6 **Expenses.** You pay all costs of performing the work, including vehicle, fuel, detergent, utilities and equipment.
+
+6.7 **Disputes.** If you believe a payout is wrong, tell us within 30 days of the transfer date shown on your Earnings page or in your Stripe Express dashboard.
 
 ## 7. Lost or damaged items
 

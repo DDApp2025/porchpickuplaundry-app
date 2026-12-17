@@ -1,10 +1,11 @@
+import { StripeStatus } from "@/components/stripe-status";
 import { SubmitButton } from "@/components/submit-button";
 import { requireRunner } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { AREA_NAMES, areaForZip, groupZipsByArea } from "@/lib/service-areas";
 import { getSettings } from "@/lib/settings";
-import { createServiceClient } from "@/lib/supabase/service";
-import { updateDetailsAction, updateInsuranceAction, uploadW9Action } from "./actions";
+import { requirementsDue, stripeBadge } from "@/lib/stripe-logic";
+import { updateDetailsAction, updateInsuranceAction } from "./actions";
 
 export const metadata = { title: "Profile" };
 
@@ -18,14 +19,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const areas = AREA_NAMES.filter((a) => groups[a].length > 0);
   const myAreas = new Set(runner.service_zips.map(areaForZip));
 
-  const service = createServiceClient();
-  const { data: docs } = await service
-    .from("runner_documents")
-    .select("type, uploaded_at")
-    .eq("runner_id", runner.id)
-    .in("type", ["insurance_card", "w9"])
-    .order("uploaded_at", { ascending: false });
-  const w9 = docs?.find((d) => d.type === "w9");
+  const badge = stripeBadge(runner);
+  const due = requirementsDue(runner.stripe_requirements);
   const ins = (runner.insurance ?? {}) as { carrier?: string; policy_number?: string; expires_on?: string };
   const insExpired = ins.expires_on ? new Date(`${ins.expires_on}T23:59:59`) < new Date() : false;
 
@@ -48,8 +43,42 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </div>
       ) : null}
 
+      <div className="card space-y-3" data-testid="stripe-card">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl text-navy">Payouts with Stripe</h2>
+          <StripeStatus runner={runner} />
+        </div>
+        {badge === "ready" ? (
+          <p className="text-sm text-muted">
+            Your payouts are set up. After each order is delivered and the customer has paid, we send your share to your Stripe account, and Stripe
+            pays it out to your bank. Your bank account, payout schedule and tax forms are in your Stripe Express dashboard.
+          </p>
+        ) : (
+          <p className="text-sm text-muted">
+            We pay you through Stripe, our payment partner. Stripe asks for your bank account and tax details and handles your tax forms. You can
+            accept orders once this is done.
+            {due.length ? ` Stripe still needs ${due.length} item${due.length === 1 ? "" : "s"}.` : ""}
+          </p>
+        )}
+        {runner.status === "approved" || runner.status === "suspended" ? (
+          <div className="flex flex-wrap gap-2">
+            {/* Plain links to routes that redirect to Stripe (not server actions). */}
+            {badge !== "ready" ? (
+              <a className="btn btn-gold" href="/runner/profile/stripe/start">
+                {badge === "not_started" ? "Set up payouts with Stripe" : "Continue Stripe setup"}
+              </a>
+            ) : null}
+            {runner.stripe_account_id && runner.stripe_details_submitted ? (
+              <a className="btn btn-outline" href="/runner/profile/stripe/dashboard">
+                Open Stripe Express dashboard
+              </a>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
       <form action={updateDetailsAction} className="card space-y-4">
-        <h2 className="text-xl text-navy">Contact, areas and pay</h2>
+        <h2 className="text-xl text-navy">Contact and areas</h2>
         <label className="block">
           <span className="field-label">Mobile phone</span>
           <input className="field" name="phone" type="tel" inputMode="tel" defaultValue={runner.phone} required />
@@ -66,20 +95,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </div>
           <p className="mt-1 text-xs text-muted">You currently cover {runner.service_zips.length} ZIP codes.</p>
         </fieldset>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="field-label">Payout method</span>
-            <select className="field" name="payout_method" defaultValue={runner.payout_method ?? ""}>
-              <option value="">Choose one</option>
-              <option value="zelle">Zelle</option>
-              <option value="venmo">Venmo</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="field-label">Zelle email or phone, or Venmo username</span>
-            <input className="field" name="payout_handle" defaultValue={runner.payout_handle ?? ""} />
-          </label>
-        </div>
         <SubmitButton className="btn btn-primary" pendingLabel="Saving...">
           Save changes
         </SubmitButton>
@@ -114,23 +129,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </label>
         <SubmitButton className="btn btn-primary" pendingLabel="Uploading...">
           Update insurance
-        </SubmitButton>
-      </form>
-
-      <form action={uploadW9Action} className="card space-y-4">
-        <div>
-          <h2 className="text-xl text-navy">W-9 tax form</h2>
-          <p className="text-sm text-muted">
-            {w9 ? `On file, uploaded ${formatDate(w9.uploaded_at)}.` : "We need a W-9 before your first payout."}
-          </p>
-        </div>
-        <label className="block">
-          <span className="field-label">W-9 (signed)</span>
-          <input className={fileClass} name="w9" type="file" accept="image/jpeg,image/png,application/pdf" />
-          <span className="mt-1 block text-xs text-muted">PDF preferred. JPG or PNG photos also work. Up to 10 MB.</span>
-        </label>
-        <SubmitButton className="btn btn-primary" pendingLabel="Uploading...">
-          Upload W-9
         </SubmitButton>
       </form>
     </div>

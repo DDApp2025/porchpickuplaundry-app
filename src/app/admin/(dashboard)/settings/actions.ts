@@ -56,11 +56,6 @@ export async function saveSettingsAction(_prev: ActionResult | null, formData: F
     if (!admins.length) fail("Keep at least one admin email.");
     if (myEmail && !admins.includes(myEmail.toLowerCase())) fail("You cannot remove your own email from the admin list.");
 
-    const zelle = String(formData.get("payment_zelle") ?? "").trim();
-    const venmo = String(formData.get("payment_venmo") ?? "").trim();
-    if (!zelle || zelle.length > 120) fail("Enter the Zelle email or phone customers should pay.");
-    if (!/^@?[A-Za-z0-9_-]{2,40}$/.test(venmo)) fail("Enter the Venmo username, like @PorchPickupLaundry.");
-
     const before = await getSettings();
     const next: Partial<AppSettings> = {
       platform_fee_pct: platformFeePct,
@@ -72,8 +67,6 @@ export async function saveSettingsAction(_prev: ActionResult | null, formData: F
       launch_runner_threshold: threshold,
       service_area_zips: zips,
       admin_emails: admins,
-      payment_zelle: zelle,
-      payment_venmo: venmo.startsWith("@") ? venmo : `@${venmo}`,
     };
     for (const [key, value] of Object.entries(next) as [keyof AppSettings, AppSettings[keyof AppSettings]][]) {
       if (JSON.stringify(before[key]) !== JSON.stringify(value)) {

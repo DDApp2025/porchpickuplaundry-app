@@ -3,7 +3,9 @@ import { priceLateCancel, priceOrder } from "@/lib/pricing";
 import { getSettings, type AppSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
-import { notifyOrderStatus } from "@/lib/order-notifications";
+import { prepareCheckout } from "@/lib/checkout";
+import { notifyLateFee, notifyOrderStatus } from "@/lib/order-notifications";
+import { transferForOrder } from "@/lib/transfers";
 
 export type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
 export type OrderStatus = Database["public"]["Enums"]["order_status"];
@@ -69,29 +71,69 @@ async function loadOrder(orderId: string) {
   return data;
 }
 
-/** Creates (or reuses) the invoice for a delivered order or a late cancel. */
+/**
+ * Creates (or reuses) the invoice for an order: at pickup (final total from the real bag count), at delivery
+ * (for orders picked up before invoices moved to pickup), and for a late cancel or no show fee.
+ * If an unpaid invoice's amount changes, its stored Checkout session is dropped so the Pay link makes a new
+ * one for the right amount.
+ */
 async function ensureInvoice(order: OrderRow) {
   const supabase = createServiceClient();
   const { data: existing } = await supabase.from("invoices").select("*").eq("order_id", order.id).maybeSingle();
   if (existing) {
     if (existing.status === "unpaid" && existing.amount_cents !== order.total_cents) {
-      await supabase.from("invoices").update({ amount_cents: order.total_cents }).eq("id", existing.id);
+      const { data: changed } = await supabase
+        .from("invoices")
+        .update({ amount_cents: order.total_cents, stripe_checkout_session_id: null, stripe_checkout_url: null, stripe_checkout_expires_at: null })
+        .eq("id", existing.id)
+        .select("*")
+        .single();
+      return changed ?? existing;
     }
     return existing;
   }
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("invoices")
     .insert({ order_id: order.id, amount_cents: order.total_cents, status: "unpaid" })
     .select("*")
     .single();
+  if (error?.code === "23505") {
+    // Created at the same moment by another request.
+    const { data: again } = await supabase.from("invoices").select("*").eq("order_id", order.id).maybeSingle();
+    return again;
+  }
   return data;
+}
+
+/** After delivery: an order whose invoice is already paid is complete, and its Runner is paid through Stripe. */
+async function completeIfPaid(order: OrderRow, actorId: string | null): Promise<OrderRow> {
+  const supabase = createServiceClient();
+  const { data: invoice } = await supabase.from("invoices").select("status").eq("order_id", order.id).maybeSingle();
+  let result = order;
+  if (invoice?.status === "paid" && order.status === "delivered") {
+    const { data: completed } = await supabase
+      .from("orders")
+      .update({ status: "completed", completed_at: new Date().toISOString() })
+      .eq("id", order.id)
+      .eq("status", "delivered")
+      .select("*")
+      .maybeSingle();
+    if (completed) {
+      await logOrderEvent({ orderId: order.id, eventType: "status_change", from: "delivered", to: "completed", note: "Invoice was already paid", actorId });
+      result = completed;
+    }
+  }
+  await transferForOrder(order.id, { actorId });
+  return result;
 }
 
 export type TransitionResult = { ok: true; order: OrderRow } | { ok: false; message: string };
 
 /**
  * Moves an order forward one step as its Runner. Only the step in RUNNER_NEXT_STEP is allowed.
- * Picked up requires the real bag count and reprices the order. Delivered creates the invoice.
+ * Picked up requires the real bag count, reprices the order and creates the invoice with a Stripe Checkout
+ * session (the customer is emailed the Pay link). Delivered completes the order and pays the Runner through
+ * Stripe when the invoice is already paid.
  * The status update is conditional on the current status, so two taps cannot double-apply.
  */
 export async function runnerAdvanceOrder(opts: {
@@ -137,10 +179,18 @@ export async function runnerAdvanceOrder(opts: {
 
   await logOrderEvent({ orderId: order.id, eventType: "status_change", from: order.status, to: opts.to, actorId: opts.actorId });
   if (bagNote) await logOrderEvent({ orderId: order.id, eventType: "bag_count_adjusted", note: bagNote, actorId: opts.actorId });
-  if (opts.to === "delivered") await ensureInvoice(updated);
+  let result = updated;
+  if (opts.to === "picked_up") {
+    const invoice = await ensureInvoice(updated);
+    if (invoice) await prepareCheckout(invoice);
+  }
+  if (opts.to === "delivered") {
+    await ensureInvoice(updated);
+    result = await completeIfPaid(updated, opts.actorId);
+  }
 
-  await notifyOrderStatus(updated, opts.to);
-  return { ok: true, order: updated };
+  await notifyOrderStatus(result, opts.to);
+  return { ok: true, order: result };
 }
 
 /**
@@ -205,7 +255,11 @@ async function applyLateFee(order: OrderRow, to: "canceled" | "no_show", actorId
   if (error) return { ok: false, message: error.message };
   if (!updated) return { ok: false, message: "This order changed. Refresh and try again." };
   await logOrderEvent({ orderId: order.id, eventType: "status_change", from: order.status, to, note, actorId });
-  await ensureInvoice(updated);
+  const invoice = await ensureInvoice(updated);
+  if (invoice) {
+    await prepareCheckout(invoice);
+    await notifyLateFee(updated, to);
+  }
   return { ok: true, order: updated };
 }
 
@@ -285,20 +339,39 @@ export async function adminSetOrderStatus(opts: { orderId: string; actorId: stri
   if (error || !updated) return { ok: false, message: error?.message ?? "Update failed" };
   await logOrderEvent({ orderId: order.id, eventType: "status_change", from: order.status, to: opts.to, note: opts.note ? `Admin: ${opts.note}` : "Admin override", actorId: opts.actorId });
   if (opts.to === "delivered") await ensureInvoice(updated);
+  // Correcting an order to delivered or completed may make its Runner transfer due (only if the invoice is paid).
+  if (opts.to === "delivered" || opts.to === "completed") await transferForOrder(order.id, { actorId: opts.actorId });
   return { ok: true, order: updated };
 }
 
-/** Marks an invoice paid; the order moves from delivered to completed. */
+/**
+ * Marks an invoice paid: by Stripe (the webhook, method "stripe") or by an admin for a payment received outside
+ * Stripe (method "other"). A delivered order moves to completed, and the Runner's share is sent through Stripe
+ * when the order is delivered (or the paid invoice is a late fee).
+ */
 export async function markInvoicePaid(opts: {
   invoiceId: string;
-  actorId: string;
+  actorId: string | null;
   method: Database["public"]["Enums"]["invoice_method"];
   reference?: string | null;
+  stripe?: { sessionId: string; paymentIntentId: string | null; chargeId: string | null };
 }) {
   const supabase = createServiceClient();
   const { data: invoice, error } = await supabase
     .from("invoices")
-    .update({ status: "paid", method: opts.method, reference: opts.reference ?? null, paid_at: new Date().toISOString() })
+    .update({
+      status: "paid",
+      method: opts.method,
+      reference: opts.reference ?? null,
+      paid_at: new Date().toISOString(),
+      ...(opts.stripe
+        ? {
+            stripe_checkout_session_id: opts.stripe.sessionId,
+            stripe_payment_intent_id: opts.stripe.paymentIntentId,
+            stripe_charge_id: opts.stripe.chargeId,
+          }
+        : {}),
+    })
     .eq("id", opts.invoiceId)
     .eq("status", "unpaid")
     .select("*")
@@ -318,9 +391,10 @@ export async function markInvoicePaid(opts: {
     eventType: order ? "status_change" : "note",
     from: order ? "delivered" : null,
     to: order ? "completed" : null,
-    note: `Invoice paid by ${opts.method}${opts.reference ? ` (ref ${opts.reference})` : ""}`,
+    note: opts.method === "stripe" ? `Invoice paid through Stripe (${opts.reference ?? "no reference"})` : `Invoice marked paid outside Stripe${opts.reference ? ` (ref ${opts.reference})` : ""}`,
     actorId: opts.actorId,
   });
+  await transferForOrder(invoice.order_id, { actorId: opts.actorId });
   return { ok: true as const };
 }
 

@@ -64,10 +64,10 @@ export default async function OrderPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ new?: string; notice?: string; error?: string }>;
+  searchParams: Promise<{ new?: string; notice?: string; error?: string; paid?: string }>;
 }) {
   const { id } = await params;
-  const { new: isNew, notice, error } = await searchParams;
+  const { new: isNew, notice, error, paid } = await searchParams;
   if (!UUID.test(id)) notFound();
 
   const service = createServiceClient();
@@ -130,6 +130,11 @@ export default async function OrderPage({
             {error}
           </div>
         ) : null}
+        {paid && invoice ? (
+          <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status" data-testid="payment-notice">
+            {invoice.status === "paid" ? "Thank you, your payment went through." : "Thank you. We are confirming your payment with Stripe; reload this page in a minute."}
+          </div>
+        ) : null}
         {message ? <div className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm">{message}</div> : null}
 
         {!ended && stepIndex !== undefined ? (
@@ -183,7 +188,7 @@ export default async function OrderPage({
             <span>{bags}</span>
           </div>
           <div className="flex justify-between gap-4">
-            <span className="text-muted">{order.status === "delivered" || order.status === "completed" || ended ? "Total" : "Estimated total"}</span>
+            <span className="text-muted">{order.actual_bags || ended ? "Total" : "Estimated total"}</span>
             <span className="font-medium">{formatCents(order.total_cents)}</span>
           </div>
         </div>
@@ -207,18 +212,17 @@ export default async function OrderPage({
               </li>
             </ul>
             {invoice.status === "unpaid" ? (
-              <div className="rounded-lg bg-gold-light border-l-4 border-gold px-4 py-3 text-sm space-y-1">
-                <p className="font-medium text-navy">How to pay</p>
-                <p>
-                  Zelle: <strong>{settings.payment_zelle}</strong>
-                </p>
-                <p>
-                  Venmo: <strong>{settings.payment_venmo}</strong>
-                </p>
-                <p className="text-muted">Please put {invoiceNumber(order.id)} in the memo. Pay Porch Pickup Laundry, not your Runner.</p>
+              <div className="rounded-lg bg-gold-light border-l-4 border-gold px-4 py-3 text-sm space-y-2">
+                <p>Pay securely by card. Payments are processed by Stripe. Please pay Porch Pickup Laundry here, not your Runner.</p>
+                {/* Plain link to a route that opens Stripe Checkout (not a server action). */}
+                <a className="btn btn-gold" href={`/order/${order.id}/pay`} data-testid="pay-button">
+                  Pay {formatCents(invoice.amount_cents)}
+                </a>
               </div>
             ) : invoice.status === "paid" ? (
-              <p className="text-sm text-green-900">Paid {formatDateTime(invoice.paid_at)}. Thank you.</p>
+              <p className="text-sm text-green-900" data-testid="invoice-paid">
+                Paid {formatDateTime(invoice.paid_at)}. Thank you.
+              </p>
             ) : null}
           </div>
         ) : null}
@@ -229,7 +233,7 @@ export default async function OrderPage({
             <h2 className="text-lg text-navy">Cancel this pickup</h2>
             <p className="text-sm text-muted">
               {quote.feeCents > 0
-                ? `A Runner has already accepted this pickup, so canceling now has a ${formatCents(quote.feeCents)} late cancel fee.`
+                ? `A Runner has already accepted this pickup, so canceling now has a ${formatCents(quote.feeCents)} late cancel fee, paid by card through Stripe.`
                 : "You can cancel for free until a Runner accepts your pickup."}
             </p>
             <label className="block">

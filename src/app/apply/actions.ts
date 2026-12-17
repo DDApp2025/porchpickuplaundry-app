@@ -19,7 +19,6 @@ const TEXT_FIELDS = [
   "insurance_carrier", "insurance_policy", "insurance_expires",
   "washer_brand", "washer_type", "dryer_brand", "dryer_type",
   "ref_name", "ref_phone", "ref_relationship",
-  "payout_method", "payout_handle",
   "confirm_age", "confirm_equipment", "consent_verify", "agree_ic", "agree_terms",
 ] as const;
 
@@ -99,8 +98,6 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
       washer: { brand: input.washer_brand, type: input.washer_type },
       dryer: { brand: input.dryer_brand, type: input.dryer_type },
       reference: { name: input.ref_name, phone: input.ref_phone, relationship: input.ref_relationship },
-      payout_method: input.payout_method,
-      payout_handle: input.payout_handle,
       agreements: {
         confirm_age: now,
         confirm_equipment: now,

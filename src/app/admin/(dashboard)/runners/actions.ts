@@ -3,6 +3,7 @@ import "server-only";
 import { fail, runAction, succeed, type ActionResult } from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth/session";
 import { logRunnerEvent, setRunnerStatus } from "@/lib/runners";
+import { refreshRunnerStripe } from "@/lib/stripe-connect";
 import { normalizeZip } from "@/lib/service-areas";
 import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -22,6 +23,33 @@ export async function updateRunnerStatusAction(_prev: ActionResult | null, formD
     const result = await setRunnerStatus(runnerId, profileId, to, note);
     if (result.ok) succeed("Runner status saved.");
     fail(result.message ?? "Could not save.");
+  });
+}
+
+/** "Refresh from Stripe": reads the Runner's Express account from Stripe and stores its status. */
+export async function refreshRunnerStripeAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    await requireAdmin();
+    const runnerId = String(formData.get("runner_id") ?? "");
+    let message: string;
+    let ok = true;
+    try {
+      const result = await refreshRunnerStripe(runnerId);
+      if (!result.ok) {
+        ok = false;
+        message = result.message;
+      } else if (result.ready) {
+        message = "Stripe status refreshed: Ready. This Runner can accept orders.";
+      } else {
+        const due = result.requirements.length;
+        message = `Stripe status refreshed: not ready yet${due ? `, ${due} item${due === 1 ? "" : "s"} due (${result.requirements.slice(0, 5).join(", ")})` : ""}.`;
+      }
+    } catch (e) {
+      ok = false;
+      message = `Could not reach Stripe: ${e instanceof Error ? e.message : String(e)}`;
+    }
+    if (ok) succeed(message);
+    fail(message);
   });
 }
 

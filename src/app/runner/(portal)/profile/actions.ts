@@ -21,8 +21,6 @@ function back(q: { notice?: string; error?: string }): never {
 const detailsSchema = z.object({
   phone: z.string().trim().refine((v) => v.replace(/\D/g, "").length >= 10, { error: "Please enter a 10 digit phone number." }),
   areas: z.array(z.enum(AREA_NAMES)).min(1, { error: "Pick at least one area you can serve." }),
-  payout_method: z.enum(["zelle", "venmo"], { error: "Please choose Zelle or Venmo." }),
-  payout_handle: z.string().trim().min(1, { error: "Please enter your Zelle email or phone, or Venmo username." }).max(80),
 });
 
 export async function updateDetailsAction(formData: FormData) {
@@ -30,8 +28,6 @@ export async function updateDetailsAction(formData: FormData) {
   const parsed = detailsSchema.safeParse({
     phone: formData.get("phone"),
     areas: formData.getAll("areas").map(String),
-    payout_method: formData.get("payout_method"),
-    payout_handle: formData.get("payout_handle"),
   });
   if (!parsed.success) back({ error: parsed.error.issues[0]?.message ?? "Please check the form." });
   const input = parsed.data;
@@ -48,21 +44,20 @@ export async function updateDetailsAction(formData: FormData) {
   const service = createServiceClient();
   const { error } = await service
     .from("runners")
-    .update({ phone: input.phone, service_zips: serviceZips, payout_method: input.payout_method, payout_handle: input.payout_handle })
+    .update({ phone: input.phone, service_zips: serviceZips })
     .eq("id", runner.id);
   if (error) back({ error: "We could not save your changes. Please try again." });
 
   const changed: string[] = [];
   if (input.phone !== runner.phone) changed.push("phone");
   if (!sameAreas) changed.push(`areas: ${input.areas.join(", ")}`);
-  if (input.payout_method !== runner.payout_method || input.payout_handle !== runner.payout_handle) changed.push("payout method");
   if (changed.length) {
     await logRunnerEvent({ runnerId: runner.id, eventType: "profile_updated", note: `Runner updated ${changed.join("; ")}`, actorId: userId });
   }
   back({ notice: "Saved." });
 }
 
-async function uploadDoc(runnerId: string, type: "insurance_card" | "w9", file: FormDataEntryValue | null) {
+async function uploadDoc(runnerId: string, type: "insurance_card", file: FormDataEntryValue | null) {
   if (!(file instanceof File) || file.size === 0) return { ok: false as const, message: "Please choose a file." };
   const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
   const check = checkUpload(file, head);
@@ -114,12 +109,4 @@ export async function updateInsuranceAction(formData: FormData) {
     actorId: userId,
   });
   back({ notice: "Insurance updated. We will review the new card." });
-}
-
-export async function uploadW9Action(formData: FormData) {
-  const { userId, runner } = await requireRunner();
-  const upload = await uploadDoc(runner.id, "w9", formData.get("w9"));
-  if (!upload.ok) back({ error: upload.message });
-  await logRunnerEvent({ runnerId: runner.id, eventType: "w9_uploaded", note: "W-9 uploaded by Runner", actorId: userId });
-  back({ notice: "W-9 uploaded. Thank you." });
 }

@@ -3,8 +3,8 @@
 Two-sided residential laundry marketplace behind porchpickuplaundry.com.
 
 - **Customers** book a pickup on porchpickuplaundry.com (the marketing site posts to this app's `/api/bookings`).
-- **Runners** apply at `/apply`, are vetted by an admin, then accept pickups in their area, wash and fold at home, and return the laundry. They keep 89 percent of each order, paid weekly.
-- **Admins** review applications, watch orders, generate weekly payouts, track invoices and edit settings.
+- **Runners** apply at `/apply`, are vetted by an admin, set up payouts with Stripe Connect (Express), then accept pickups in their area, wash and fold at home, and return the laundry. They keep 89 percent of each order, transferred through Stripe once the order is delivered and paid.
+- **Admins** review applications, watch orders, track Stripe transfers and invoices, and edit settings.
 
 Production URL: `https://app.porchpickuplaundry.com` (Vercel). Marketing site: separate repo `DDApp2025/porchpickuplaundry.com` (GitHub Pages).
 
@@ -18,6 +18,7 @@ Read `RESUME_HERE.md` for current status, `DEPLOYMENT.md` for the cloud runbook,
 | Styling | Tailwind CSS 4 with the PPL brand tokens (`src/app/globals.css`), Playfair Display and Jost |
 | Database, auth, files | Supabase: Postgres with Row Level Security, Auth, Storage bucket `runner-docs` (private) |
 | Email | Resend, templates in React Email (`src/emails/`) |
+| Payments | Stripe: Checkout for customers, Connect Express accounts and transfers for Runners (`src/lib/stripe*.ts`) |
 | Tests | Vitest (unit), Playwright (end to end) |
 | Hosting | Vercel, deploys on every push to `main` |
 
@@ -48,7 +49,14 @@ RESEND_FROM_EMAIL=notifications@porchpickuplaundry.com
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_MARKETING_URL=https://porchpickuplaundry.com
 BOOKING_ALLOWED_ORIGINS=http://localhost:5500,http://marketing.test
+STRIPE_MOCK=1
 ```
+
+### Stripe locally
+
+With `STRIPE_MOCK=1` the app uses a built-in Stripe test fake (`src/lib/stripe.ts`) and never calls Stripe: the Pay button opens a mock Checkout page at `/dev/stripe-checkout/<session>` with a "Pay (test)" button, and "Set up payouts with Stripe" opens a mock onboarding page at `/dev/stripe-onboarding/<account>`. Both send the same events through the same handler as the real webhook. The `/dev/stripe-*` pages answer 404 unless `STRIPE_MOCK` is set, and the fake never turns on with a live key or on a Vercel production deployment. The fake keeps its state in memory, so restart the dev server and an unfinished mock Checkout session is simply replaced by a new one.
+
+To use real Stripe test mode instead, leave `STRIPE_MOCK` empty, set `STRIPE_SECRET_KEY=sk_test_...` and forward webhooks with the Stripe CLI: `stripe listen --forward-to localhost:3000/api/stripe/webhook --forward-connect-to localhost:3000/api/stripe/webhook`, then put the `whsec_...` it prints in `STRIPE_WEBHOOK_SECRET` (and `STRIPE_CONNECT_WEBHOOK_SECRET`). Test card: 4242 4242 4242 4242, any future date, any CVC.
 
 ### Signing in locally
 
@@ -82,6 +90,10 @@ curl -X POST http://localhost:3000/api/bookings \
 | `NEXT_PUBLIC_APP_URL` | links in emails | `http://localhost:3000` | `https://app.porchpickuplaundry.com` |
 | `NEXT_PUBLIC_MARKETING_URL` | allowed booking origin, links | `https://porchpickuplaundry.com` | same |
 | `BOOKING_ALLOWED_ORIGINS` | extra origins allowed to POST bookings | test origins | empty |
+| `STRIPE_SECRET_KEY` | server only, Stripe API | empty (with `STRIPE_MOCK=1`) or `sk_test_...` | `sk_test_...` until launch, then `sk_live_...` |
+| `STRIPE_WEBHOOK_SECRET` | server only, verifies `/api/stripe/webhook` (events on your account) | empty with the fake | `whsec_...` of the account endpoint |
+| `STRIPE_CONNECT_WEBHOOK_SECRET` | server only, verifies `/api/stripe/webhook` (events on connected accounts) | empty with the fake | `whsec_...` of the Connect endpoint |
+| `STRIPE_MOCK` | `1` = built-in Stripe test fake, no network | `1` | empty (never set) |
 
 ## Supabase: local and production
 
@@ -113,8 +125,8 @@ Full click-by-click runbook: `DEPLOYMENT.md`. In short:
 | `npm run build` / `npm start` | Production build and server |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check |
-| `npm test` | Vitest unit tests (pricing, uploads, payout weeks, earnings) |
-| `npm run test:e2e` | Playwright end-to-end tests; needs local Supabase running and `.env.local` |
+| `npm test` | Vitest unit tests (pricing, uploads, payout weeks, earnings, Stripe decisions and the Stripe fake) |
+| `npm run test:e2e` | Playwright end-to-end tests with the Stripe fake (`STRIPE_MOCK=1`); needs local Supabase running and `.env.local` |
 | `npm run seed` | Demo data (refuses non-local databases unless `--allow-remote`) |
 | `npm run email:preview` | React Email preview server on port 3001 |
 | `npm run email:render` | Renders every email template to `email-previews/*.html` |
@@ -128,13 +140,20 @@ Full click-by-click runbook: `DEPLOYMENT.md`. In short:
 | Runner application | `/apply`, `/apply/thanks` |
 | Runner portal | `/runner` (available orders, refreshes every 30 seconds), `/runner/my-orders`, `/runner/order/[id]`, `/runner/earnings`, `/runner/profile` |
 | Admin | `/admin`, `/admin/applications`, `/admin/runners`, `/admin/orders`, `/admin/payouts`, `/admin/invoices`, `/admin/settings` |
-| Customer | `/order/[id]` |
-| Public API | `POST /api/bookings` |
+| Customer | `/order/[id]`, `/order/[id]/pay` (opens Stripe Checkout) |
+| Public API | `POST /api/bookings`, `POST /api/stripe/webhook` |
+| Runner Stripe setup | `/runner/profile/stripe/start`, `/runner/profile/stripe/return`, `/runner/profile/stripe/dashboard` |
 | Legal (draft) | `/terms`, `/privacy`, `/runner-agreement`, `/liability` (markdown in `/legal/`) |
 
-Order statuses: `pending` (open to Runners in that ZIP), `pending_out_of_area` (ZIP not served, admin emailed), `waiting_for_runners` (fewer than 3 approved Runners), `accepted`, `picked_up`, `washing`, `out_for_delivery`, `delivered` (invoice emailed), `completed` (invoice paid), `canceled`, `no_show`.
+Order statuses: `pending` (open to Runners in that ZIP), `pending_out_of_area` (ZIP not served, admin emailed), `waiting_for_runners` (fewer than 3 approved Runners), `accepted`, `picked_up`, `washing`, `out_for_delivery`, `delivered` (delivery email, with the Pay link if still unpaid), `completed` (delivered and paid), `canceled`, `no_show`.
 
-Money: $35 per bag, 2 bag minimum, $10 delivery fee under the minimum, platform keeps 11 percent, Runner gets 89 percent. Late cancel (after a Runner accepts, before pickup) or no show: $10, split $7 Runner and $3 platform. Customers pay the platform by Zelle or Venmo after delivery; Runners are paid every Monday for the Sunday to Saturday week before.
+Money: $35 per bag, 2 bag minimum, $10 delivery fee under the minimum, platform keeps 11 percent, Runner gets 89 percent. Late cancel (after a Runner accepts, before pickup) or no show: $10, split $7 Runner and $3 platform.
+
+Payments (Stripe, "separate charges and transfers"):
+- When the Runner confirms the bag count at pickup, the invoice for the final total is created with a Stripe Checkout session, and the customer is emailed a Pay link (`/order/<id>/pay`, which reuses or renews the 24 hour Checkout session). The order page shows the same Pay button. Late cancel and no show fees are emailed with a Pay link too.
+- The customer pays the platform account. The webhook (`checkout.session.completed`) marks the invoice paid; returning from Checkout also checks it.
+- When an order is delivered and paid (in either order), the platform transfers `orders.runner_payout_cents` (89 percent, or $7 of a late fee) to the Runner's Stripe Express account (`transfer_group` = order id, `source_transaction` = the customer's charge, idempotency key `transfer-<order id>`). The platform absorbs Stripe's fees. Each transfer is a row in `transfers`; `/admin/payouts` shows them by week with Retry.
+- Runners must finish Stripe onboarding (after admin approval) before they can accept orders (`runners.stripe_ready`, enforced in `claim_order`). Launch gating counts approved Runners who are Stripe-ready.
 
 ## Project layout
 
@@ -145,6 +164,12 @@ src/emails/            React Email templates and the shared branded layout
 src/lib/orders.ts      order lifecycle: steps, pricing at pickup, cancel rules, invoices
 src/lib/bookings.ts    booking intake from the marketing site
 src/lib/runners.ts     Runner approval, launch gating
+src/lib/stripe.ts      Stripe client (lazy, from env) and the STRIPE_MOCK test fake
+src/lib/stripe-logic.ts  pure Stripe decisions (ready predicate, webhook events, transfer rules), unit tested
+src/lib/checkout.ts    Checkout sessions and the Pay link
+src/lib/stripe-webhook.ts  webhook event handling (shared with the mock pages)
+src/lib/stripe-connect.ts  Runner Express accounts, onboarding links, status
+src/lib/transfers.ts   idempotent transfers of the Runner share
 src/lib/auth/          single-use sign-in links and role checks
 src/lib/email/send.ts  Resend sender with retries and email_log audit
 legal/                 draft legal documents (attorney review required)

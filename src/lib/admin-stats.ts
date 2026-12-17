@@ -17,6 +17,8 @@ export type AdminStats = {
   openOrders: number;
   pendingApplications: number;
   activeRunners: number;
+  /** Approved Runners who finished Stripe payout setup (they can accept orders; launch gating counts these). */
+  readyRunners: number;
   launchThreshold: number;
   launchReady: boolean;
   week: { start: string; end: string };
@@ -40,10 +42,11 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
   const from = period.startUtc.toISOString();
   const to = period.endUtc.toISOString();
 
-  const [open, apps, runners, delivered, fees, invoices] = await Promise.all([
+  const [open, apps, runners, ready, delivered, fees, invoices] = await Promise.all([
     supabase.from("orders").select("id", { count: "exact", head: true }).in("status", [...OPEN_ORDER_STATUSES]),
     supabase.from("runners").select("id", { count: "exact", head: true }).in("status", ["pending", "needs_info"]),
     supabase.from("runners").select("id", { count: "exact", head: true }).eq("status", "approved"),
+    supabase.from("runners").select("id", { count: "exact", head: true }).eq("status", "approved").eq("stripe_ready", true),
     supabase
       .from("orders")
       .select("total_cents, platform_fee_cents, runner_payout_cents")
@@ -64,13 +67,15 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
   const sum = (key: "total_cents" | "platform_fee_cents" | "runner_payout_cents") =>
     earned.reduce((acc, o) => acc + (o[key] ?? 0), 0);
   const activeRunners = runners.count ?? 0;
+  const readyRunners = ready.count ?? 0;
 
   return {
     openOrders: open.count ?? 0,
     pendingApplications: apps.count ?? 0,
     activeRunners,
+    readyRunners,
     launchThreshold: settings.launch_runner_threshold,
-    launchReady: activeRunners >= settings.launch_runner_threshold,
+    launchReady: readyRunners >= settings.launch_runner_threshold,
     week: { start: period.start, end: period.end },
     weekRevenueCents: sum("platform_fee_cents"),
     weekGrossCents: sum("total_cents"),

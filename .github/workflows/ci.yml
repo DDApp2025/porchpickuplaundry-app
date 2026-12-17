@@ -13,6 +13,8 @@ jobs:
       NEXT_PUBLIC_MARKETING_URL: https://porchpickuplaundry.com
       BOOKING_ALLOWED_ORIGINS: http://marketing.test
       RESEND_FROM_EMAIL: notifications@porchpickuplaundry.com
+      # Stripe test fake (src/lib/stripe.ts): no Stripe keys or network calls in CI.
+      STRIPE_MOCK: "1"
     steps:
       - uses: actions/checkout@v4
 
