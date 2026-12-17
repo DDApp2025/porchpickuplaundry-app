@@ -7,10 +7,12 @@ export type CustomerOrderPickedUpProps = {
   invoiceNumber: string;
   runnerFirstName: string;
   bags: number;
+  /** Invoice line items (bags, delivery fee, specialty items, rush). */
+  lines: { label: string; amount: string }[];
   totalFormatted: string;
 };
 
-export default function CustomerOrderPickedUp({ firstName, orderUrl, payUrl, invoiceNumber, runnerFirstName, bags, totalFormatted }: CustomerOrderPickedUpProps) {
+export default function CustomerOrderPickedUp({ firstName, orderUrl, payUrl, invoiceNumber, runnerFirstName, bags, lines, totalFormatted }: CustomerOrderPickedUpProps) {
   return (
     <EmailLayout preview={`Your laundry is picked up. Total ${totalFormatted}`} heading="We have your laundry">
       <P>Hi {firstName},</P>
@@ -19,6 +21,7 @@ export default function CustomerOrderPickedUp({ firstName, orderUrl, payUrl, inv
         rows={[
           ["Bags picked up", String(bags)],
           ["Invoice", invoiceNumber],
+          ...lines.map((l) => [l.label, l.amount] as [string, string]),
           ["Total", totalFormatted],
         ]}
       />
@@ -40,5 +43,9 @@ CustomerOrderPickedUp.PreviewProps = {
   invoiceNumber: "PPL-A1B2C3D4",
   runnerFirstName: "Jordan",
   bags: 3,
-  totalFormatted: "$105.00",
+  lines: [
+    { label: "3 bags at $35.00", amount: "$105.00" },
+    { label: "1 Comforter at $30.00", amount: "$30.00" },
+  ],
+  totalFormatted: "$135.00",
 } satisfies CustomerOrderPickedUpProps;

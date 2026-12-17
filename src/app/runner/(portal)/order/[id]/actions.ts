@@ -1,6 +1,7 @@
 import "server-only";
 import { requireApprovedRunner } from "@/lib/auth/session";
 import { runnerAdvanceOrder, runnerReleaseOrder, runnerReportNoShow, type OrderStatus } from "@/lib/orders";
+import { SPECIALTY_KINDS, type SpecialtyKind } from "@/lib/pricing";
 
 const STEPS: OrderStatus[] = ["picked_up", "washing", "out_for_delivery", "delivered"];
 const DONE: Record<string, string> = {
@@ -25,12 +26,15 @@ export async function advanceAction(formData: FormData): Promise<string> {
   const to = String(formData.get("to") ?? "") as OrderStatus;
   if (!STEPS.includes(to)) return back(orderId, { error: "That step is not available." });
   const bagsRaw = formData.get("actual_bags");
+  const specialtyCounts: Partial<Record<SpecialtyKind, unknown>> = {};
+  for (const k of SPECIALTY_KINDS) specialtyCounts[k.kind] = formData.get(`specialty_${k.kind}`);
   const result = await runnerAdvanceOrder({
     orderId,
     runnerId: runner.id,
     actorId: userId,
     to,
     actualBags: bagsRaw === null || bagsRaw === "" ? null : Number(bagsRaw),
+    specialtyCounts,
   });
   return back(orderId, result.ok ? { notice: DONE[to] } : { error: result.message });
 }

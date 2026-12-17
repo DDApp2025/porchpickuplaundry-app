@@ -49,7 +49,7 @@ function maskEmail(email: string | null) {
 function stateMessage(order: OrderRow) {
   switch (order.status) {
     case "waiting_for_runners":
-      return "We are onboarding Runners in your area. We will confirm your pickup by text or email.";
+      return "We are onboarding Runners in your area. We will confirm your pickup by email.";
     case "pending_out_of_area":
       return "Your address may be outside our current service area. We will contact you about this pickup.";
     case "pending":
@@ -191,6 +191,12 @@ export default async function OrderPage({
             <span className="text-muted">{order.actual_bags ? "Bags" : "Estimated bags"}</span>
             <span>{bags}</span>
           </div>
+          {order.rush ? (
+            <div className="flex justify-between gap-4">
+              <span className="text-muted">Rush service</span>
+              <span data-testid="order-rush">Yes (+25 percent)</span>
+            </div>
+          ) : null}
           <div className="flex justify-between gap-4">
             <span className="text-muted">{order.actual_bags || ended ? "Total" : "Estimated total"}</span>
             <span className="font-medium">{formatCents(order.total_cents)}</span>

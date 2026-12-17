@@ -1,5 +1,7 @@
 "use client";
 
+import { CONTACT_EMAIL } from "@/lib/contact";
+
 // Shown only when the root layout itself fails, so it carries its own html, body and inline brand styles.
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
@@ -10,7 +12,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         </header>
         <main style={{ maxWidth: 520, margin: "48px auto", padding: "28px 24px", background: "#ffffff", border: "1px solid #e2d9c8", borderRadius: 14, textAlign: "center" }}>
           <h1 style={{ fontFamily: "Georgia, 'Times New Roman', serif", color: "#1a2744", fontSize: 28, margin: "0 0 12px" }}>Sorry, something went wrong</h1>
-          <p style={{ color: "#3a4a6b", margin: "0 0 24px", lineHeight: 1.5 }}>Please try again. If it keeps happening, text us or email us and we will help.</p>
+          <p style={{ color: "#3a4a6b", margin: "0 0 24px", lineHeight: 1.5 }}>Please try again. If it keeps happening, email us at {CONTACT_EMAIL} and we will help.</p>
           <button
             type="button"
             onClick={() => reset()}

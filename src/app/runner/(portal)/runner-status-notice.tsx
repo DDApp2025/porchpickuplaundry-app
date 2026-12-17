@@ -1,4 +1,5 @@
 import type { RunnerRow } from "@/lib/auth/session";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 const MESSAGES: Record<string, { title: string; body: string }> = {
   pending: {
@@ -11,7 +12,7 @@ const MESSAGES: Record<string, { title: string; body: string }> = {
   },
   suspended: {
     title: "Your Runner account is paused",
-    body: "You cannot accept new orders right now. Reply to any of our emails or text us if you have questions.",
+    body: `You cannot accept new orders right now. Reply to any of our emails or email us at ${CONTACT_EMAIL} if you have questions.`,
   },
   rejected: {
     title: "Your application was not approved",

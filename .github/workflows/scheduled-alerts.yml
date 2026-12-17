@@ -1,0 +1,28 @@
+name: Scheduled alerts
+
+# Every 15 minutes, asks the live app to email admins about orders no Runner has accepted for 2 hours.
+# Vercel's free plan runs cron jobs only once a day, so this schedule lives on GitHub Actions (free for this
+# public repository). Needs the repository secret CRON_SECRET, the same value as CRON_SECRET in Vercel.
+# GitHub may start scheduled runs a few minutes late, and turns schedules off after 60 days without a commit.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  unaccepted-orders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check orders no Runner has accepted
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET repository secret is not set"
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://app.porchpickuplaundry.com/api/cron/unaccepted-orders

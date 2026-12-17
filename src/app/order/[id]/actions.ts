@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createLoginLink, LINK_TTL_MINUTES } from "@/lib/auth/links";
 import { getCurrentUser } from "@/lib/auth/session";
 import { sendEmail } from "@/lib/email/send";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { cancelOrder } from "@/lib/orders";
 import { createServiceClient } from "@/lib/supabase/service";
 import SignInLink from "@/emails/sign-in-link";
@@ -25,7 +26,7 @@ export async function requestOrderLink(_prev: OrderLinkState, formData: FormData
   const supabase = createServiceClient();
   const { data: order } = await supabase.from("orders").select("id, email").eq("id", orderId).maybeSingle();
   if (!order) return { error: "We could not find this order." };
-  if (!order.email) return { error: "This order has no email address. Please text us for an update." };
+  if (!order.email) return { error: `This order has no email address. Please email us at ${CONTACT_EMAIL} for an update.` };
 
   const oneMinuteAgo = new Date(Date.now() - 60_000).toISOString();
   const { count } = await supabase

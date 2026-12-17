@@ -1,4 +1,5 @@
 import "server-only";
+import type { SpecialtyKind } from "@/lib/pricing";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export type AppSettings = {
@@ -8,6 +9,9 @@ export type AppSettings = {
   under_minimum_fee_cents: number;
   late_cancel_fee_cents: number;
   late_cancel_runner_cents: number;
+  comforter_cents: number;
+  dog_bed_cents: number;
+  large_blanket_cents: number;
   launch_runner_threshold: number;
   service_area_zips: string[];
   admin_emails: string[];
@@ -21,6 +25,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   under_minimum_fee_cents: 1000,
   late_cancel_fee_cents: 1000,
   late_cancel_runner_cents: 700,
+  comforter_cents: 3000,
+  dog_bed_cents: 2000,
+  large_blanket_cents: 1500,
   launch_runner_threshold: 3,
   service_area_zips: [],
   admin_emails: [],
@@ -50,6 +57,11 @@ export async function setSetting<K extends keyof AppSettings>(key: K, value: App
     .from("settings")
     .upsert({ key, value: value as never }, { onConflict: "key" });
   if (error) throw new Error(`Could not save setting ${key}: ${error.message}`);
+}
+
+/** Current specialty item prices by kind. */
+export function specialtyPrices(settings: Pick<AppSettings, "comforter_cents" | "dog_bed_cents" | "large_blanket_cents">): Record<SpecialtyKind, number> {
+  return { comforter: settings.comforter_cents, dog_bed: settings.dog_bed_cents, large_blanket: settings.large_blanket_cents };
 }
 
 export function isAdminEmail(settings: AppSettings, email: string | null | undefined): boolean {

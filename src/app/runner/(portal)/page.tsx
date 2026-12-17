@@ -2,6 +2,8 @@ import Link from "next/link";
 import { loadAvailableOrders } from "@/app/runner/available-data";
 import { requireRunner } from "@/lib/auth/session";
 import { firstName } from "@/lib/runners";
+import { runnerSharePct } from "@/lib/runner-pitch";
+import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import { AvailableOrders } from "./available-orders";
 import { RunnerStatusNotice } from "./runner-status-notice";
@@ -13,13 +15,14 @@ export default async function RunnerDashboard() {
   if (runner.status !== "approved") return <RunnerStatusNotice runner={runner} />;
 
   const service = createServiceClient();
-  const [available, { count: activeCount }] = await Promise.all([
+  const [available, { count: activeCount }, settings] = await Promise.all([
     loadAvailableOrders(),
     service
       .from("orders")
       .select("id", { count: "exact", head: true })
       .eq("runner_id", runner.id)
       .in("status", ["accepted", "picked_up", "washing", "out_for_delivery"]),
+    getSettings(),
   ]);
 
   return (
@@ -56,7 +59,7 @@ export default async function RunnerDashboard() {
           to see orders.
         </div>
       ) : (
-        <AvailableOrders initial={available.ok ? available.orders : []} canAccept={Boolean(runner.stripe_ready)} />
+        <AvailableOrders initial={available.ok ? available.orders : []} canAccept={Boolean(runner.stripe_ready)} runnerPct={runnerSharePct(settings)} />
       )}
     </div>
   );

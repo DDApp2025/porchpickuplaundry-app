@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { createElement } from "react";
 import { redirect } from "next/navigation";
+import { alertAdminsNewApplication } from "@/lib/admin-alerts";
 import { sendEmail } from "@/lib/email/send";
 import { firstName, logRunnerEvent } from "@/lib/runners";
 import { groupZipsByArea } from "@/lib/service-areas";
@@ -147,6 +148,15 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
     template: "application-received",
     relatedRunnerId: runner.id,
     react: createElement(ApplicationReceived, { firstName: firstName(input.name) }),
+  });
+
+  await alertAdminsNewApplication({
+    runnerId: runner.id,
+    name: input.name,
+    email: input.email,
+    phone: input.phone,
+    areas: input.areas,
+    documents: uploaded.length,
   });
 
   redirect("/apply/thanks");

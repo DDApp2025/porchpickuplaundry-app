@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { BrandShell } from "@/components/brand-shell";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
@@ -15,7 +16,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <p className="text-gold uppercase tracking-[0.2em] text-xs font-semibold mb-2">Something went wrong</p>
         <h1 className="text-3xl text-navy mb-3">Sorry, that did not work</h1>
         <p className="text-muted mb-6">
-          Something went wrong on our side. Please try again. If it keeps happening, text us or email us and we will help.
+          Something went wrong on our side. Please try again. If it keeps happening, email us at {CONTACT_EMAIL} and we will help.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <button type="button" onClick={() => reset()} className="btn btn-primary">

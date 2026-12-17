@@ -5,7 +5,9 @@ import { SubmitButton } from "@/components/submit-button";
 import { requireRunner } from "@/lib/auth/session";
 import { formatDate, formatDateTime, formatPhone, statusLabel, windowLabel } from "@/lib/format";
 import { RUNNER_NEXT_STEP } from "@/lib/orders";
-import { formatCents } from "@/lib/pricing";
+import { formatCents, invoiceLineItems, MAX_SPECIALTY_COUNT, SPECIALTY_KINDS } from "@/lib/pricing";
+import { getSettings } from "@/lib/settings";
+import { runnerSharePct } from "@/lib/runner-pitch";
 import { createServiceClient } from "@/lib/supabase/service";
 import { PostForm } from "@/components/action-form";
 
@@ -41,6 +43,7 @@ export default async function RunnerOrderPage({
   ]);
 
   const step = RUNNER_NEXT_STEP[o.status];
+  const settings = step?.to === "picked_up" ? await getSettings() : null;
   const canAct = runner.status === "approved";
   const address = `${o.street}, ${o.city}, ${o.state} ${o.zip}`;
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
@@ -57,7 +60,17 @@ export default async function RunnerOrderPage({
         <span data-testid="order-status">
           <StatusBadge status={o.status} />
         </span>
+        {o.rush ? (
+          <span className="rounded-full bg-gold px-2 py-0.5 text-[0.65rem] font-semibold tracking-[0.12em] text-white" data-testid="rush-badge">
+            RUSH
+          </span>
+        ) : null}
       </div>
+      {o.rush && !["delivered", "completed", "canceled", "no_show"].includes(o.status) ? (
+        <p className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm">
+          Rush order: the customer paid 25 percent extra for priority. Please do it first.
+        </p>
+      ) : null}
       {notice ? (
         <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status">
           {notice}
@@ -89,6 +102,32 @@ export default async function RunnerOrderPage({
               />
               <span className="mt-1 block text-xs text-muted">The customer is charged for this count.</span>
             </label>
+          ) : null}
+          {step.to === "picked_up" && settings ? (
+            <fieldset className="space-y-2" data-testid="specialty-items">
+              <legend className="field-label">Specialty items (leave 0 if none)</legend>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {SPECIALTY_KINDS.map((k) => (
+                  <label key={k.kind} className="block">
+                    <span className="block text-sm">
+                      {k.plural} <span className="text-muted">({formatCents(settings[k.settingKey])} each)</span>
+                    </span>
+                    <input
+                      className="field"
+                      type="number"
+                      name={`specialty_${k.kind}`}
+                      min={0}
+                      max={MAX_SPECIALTY_COUNT}
+                      step={1}
+                      inputMode="numeric"
+                      defaultValue={0}
+                      aria-label={`Number of ${k.plural.toLowerCase()}`}
+                    />
+                  </label>
+                ))}
+              </div>
+              <span className="block text-xs text-muted">Each item is added to the customer&apos;s total, and you get {runnerSharePct(settings)} percent of it.</span>
+            </fieldset>
           ) : null}
           <SubmitButton className="btn btn-primary w-full" pendingLabel="Saving...">
             {step.label}
@@ -123,7 +162,12 @@ export default async function RunnerOrderPage({
       <div className="card">
         <h2 className="text-lg text-navy mb-2">Pay</h2>
         <Row label={o.actual_bags ? "Bags picked up" : "Estimated bags"}>{bags}</Row>
-        <Row label="Order total">{formatCents(o.total_cents)}</Row>
+        {invoiceLineItems(o).map((l) => (
+          <Row key={l.label} label={l.label}>
+            {formatCents(l.cents)}
+          </Row>
+        ))}
+        <Row label={o.actual_bags ? "Order total" : "Estimated order total"}>{formatCents(o.total_cents)}</Row>
         <Row label="You earn">
           <span data-testid="order-earns">{formatCents(earns)}</span>
         </Row>

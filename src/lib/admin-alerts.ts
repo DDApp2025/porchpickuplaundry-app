@@ -1,0 +1,141 @@
+import "server-only";
+import { createElement, type ReactElement } from "react";
+import { sendEmail } from "@/lib/email/send";
+import { env } from "@/lib/env";
+import { formatDate, formatDateTime, formatPhone, statusLabel, windowLabel } from "@/lib/format";
+import { formatCents } from "@/lib/pricing";
+import { areaForZip } from "@/lib/service-areas";
+import { getSettings } from "@/lib/settings";
+import { createServiceClient } from "@/lib/supabase/service";
+import type { Database } from "@/lib/supabase/database.types";
+import AdminNewApplication from "@/emails/admin-new-application";
+import AdminNewBooking from "@/emails/admin-new-booking";
+import AdminOrderUnaccepted from "@/emails/admin-order-unaccepted";
+import { isUnacceptedAlertDue, UNACCEPTED_ALERT_HOURS } from "@/lib/unaccepted";
+
+type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
+
+function shortOrderNumber(orderId: string) {
+  return orderId.replace(/-/g, "").slice(0, 8).toUpperCase();
+}
+
+/** Emails every admin address on the Settings page. Never throws (sendEmail logs failures). */
+async function emailAdmins(input: {
+  subject: string;
+  template: string;
+  react: ReactElement;
+  relatedOrderId?: string | null;
+  relatedRunnerId?: string | null;
+  adminEmails?: string[];
+}) {
+  let admins = input.adminEmails;
+  if (!admins) {
+    try {
+      admins = (await getSettings()).admin_emails;
+    } catch (e) {
+      console.error("[admin-alerts] could not load admin emails", e);
+      return;
+    }
+  }
+  for (const to of admins) {
+    await sendEmail({
+      to,
+      subject: input.subject,
+      template: input.template,
+      react: input.react,
+      relatedOrderId: input.relatedOrderId ?? null,
+      relatedRunnerId: input.relatedRunnerId ?? null,
+    });
+  }
+}
+
+/** A Runner application came in. */
+export async function alertAdminsNewApplication(a: { runnerId: string; name: string; email: string; phone: string; areas: string[]; documents: number }) {
+  await emailAdmins({
+    subject: `New Runner application: ${a.name}`,
+    template: "admin-new-application",
+    relatedRunnerId: a.runnerId,
+    react: createElement(AdminNewApplication, {
+      applicantName: a.name,
+      email: a.email,
+      phone: formatPhone(a.phone),
+      areas: a.areas.join(", "),
+      documents: a.documents,
+      adminApplicationUrl: `${env.appUrl}/admin/applications/${a.runnerId}`,
+    }),
+  });
+}
+
+/** A customer booked (bookings outside the service area get their own admin email instead). */
+export async function alertAdminsNewBooking(order: OrderRow, adminEmails?: string[]) {
+  const bags = order.estimated_bags === 1 ? "Under 2 bags" : `${order.estimated_bags} bags`;
+  await emailAdmins({
+    adminEmails,
+    subject: `New booking ${shortOrderNumber(order.id)}: ${order.name}, ${formatDate(order.pickup_date)}${order.rush ? " (Rush)" : ""}`,
+    template: "admin-new-booking",
+    relatedOrderId: order.id,
+    react: createElement(AdminNewBooking, {
+      orderNumber: shortOrderNumber(order.id),
+      customerName: order.name,
+      address: `${order.street}, ${order.city} ${order.state} ${order.zip}`,
+      pickupDate: formatDate(order.pickup_date),
+      windowLabel: windowLabel(order.window),
+      bags,
+      rush: order.rush,
+      totalFormatted: formatCents(order.total_cents),
+      statusLabel: statusLabel(order.status),
+      adminOrderUrl: `${env.appUrl}/admin/orders/${order.id}`,
+    }),
+  });
+}
+
+/**
+ * Emails admins about each order that has been open to Runners (status pending) for UNACCEPTED_ALERT_HOURS
+ * without being accepted. Each order is claimed first (unaccepted_alert_at set with a conditional update),
+ * so overlapping runs cannot email twice. Called by the scheduled job /api/cron/unaccepted-orders.
+ */
+export async function alertAdminsUnacceptedOrders(now = new Date()): Promise<{ checked: number; alerted: string[] }> {
+  const supabase = createServiceClient();
+  const cutoff = new Date(now.getTime() - UNACCEPTED_ALERT_HOURS * 3_600_000).toISOString();
+  const { data, error } = await supabase
+    .from("orders")
+    .select("*")
+    .eq("status", "pending")
+    .is("runner_id", null)
+    .lte("pending_since", cutoff)
+    .order("pending_since", { ascending: true })
+    .limit(200);
+  if (error) throw new Error(`Could not load open orders: ${error.message}`);
+
+  const due = (data ?? []).filter((o) => isUnacceptedAlertDue(o, now));
+  if (!due.length) return { checked: data?.length ?? 0, alerted: [] };
+
+  const adminEmails = (await getSettings()).admin_emails;
+  const alerted: string[] = [];
+  for (const o of due) {
+    let claim = supabase.from("orders").update({ unaccepted_alert_at: now.toISOString() }).eq("id", o.id).eq("status", "pending");
+    claim = o.unaccepted_alert_at ? claim.eq("unaccepted_alert_at", o.unaccepted_alert_at) : claim.is("unaccepted_alert_at", null);
+    const { data: claimed } = await claim.select("id").maybeSingle();
+    if (!claimed) continue;
+    await emailAdmins({
+      adminEmails,
+      subject: `No Runner has accepted order ${shortOrderNumber(o.id)} in ${UNACCEPTED_ALERT_HOURS} hours`,
+      template: "admin-order-unaccepted",
+      relatedOrderId: o.id,
+      react: createElement(AdminOrderUnaccepted, {
+        orderNumber: shortOrderNumber(o.id),
+        customerName: o.name,
+        area: areaForZip(o.zip),
+        zip: o.zip,
+        pickupDate: formatDate(o.pickup_date),
+        windowLabel: windowLabel(o.window),
+        rush: o.rush,
+        openSince: formatDateTime(o.pending_since),
+        hours: UNACCEPTED_ALERT_HOURS,
+        adminOrderUrl: `${env.appUrl}/admin/orders/${o.id}`,
+      }),
+    });
+    alerted.push(o.id);
+  }
+  return { checked: data?.length ?? 0, alerted };
+}

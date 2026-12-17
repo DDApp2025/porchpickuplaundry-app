@@ -3,16 +3,19 @@ import Link from "next/link";
 /**
  * Page frame shared by every area of the app: navy header with the wordmark, cream page, small footer.
  * badge shows a small gold label next to the wordmark (for example RUNNER or ADMIN).
+ * hero renders full width between the header and the page content.
  */
 export function BrandShell({
   children,
   badge,
   nav,
+  hero,
   homeHref = "/",
 }: {
   children: React.ReactNode;
   badge?: string;
   nav?: React.ReactNode;
+  hero?: React.ReactNode;
   homeHref?: string;
 }) {
   return (
@@ -33,6 +36,7 @@ export function BrandShell({
           {nav ? <nav className="flex items-center gap-1 sm:gap-3 text-sm overflow-x-auto">{nav}</nav> : null}
         </div>
       </header>
+      {hero}
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-6">{children}</main>
       <footer className="border-t border-stone bg-cream-2">
         <div className="mx-auto max-w-6xl px-4 py-4 text-xs text-muted flex flex-wrap gap-x-4 gap-y-1">

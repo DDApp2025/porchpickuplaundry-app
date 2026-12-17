@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatDate, formatDateTime, formatPhone, statusLabel, windowLabel } from "@/lib/format";
 import { invoiceNumber } from "@/lib/order-notifications";
-import { formatCents } from "@/lib/pricing";
+import { formatCents, invoiceLineItems } from "@/lib/pricing";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
 import { ActionForm } from "@/components/action-form";
@@ -56,8 +56,6 @@ export default async function AdminOrderDetail({
     : { data: [] as { id: string; email: string; role: string }[] };
   const actorLabel = new Map((actors ?? []).map((a) => [a.id, `${a.email} (${a.role})`]));
 
-  const bags = o.actual_bags ?? o.estimated_bags;
-  const bagsCents = o.late_cancel_fee_cents > 0 ? 0 : bags * o.per_bag_cents;
   const canAssign = ["pending", "pending_out_of_area", "waiting_for_runners", "accepted"].includes(o.status);
   const canCancel = !["canceled", "no_show", "completed"].includes(o.status);
   const sortedRunners = [...(approvedRunners ?? [])].sort((a, b) => Number(b.service_zips.includes(o.zip)) - Number(a.service_zips.includes(o.zip)));
@@ -80,6 +78,7 @@ export default async function AdminOrderDetail({
           <Row label="Email" value={o.email ?? ""} />
           <Row label="Address" value={`${o.street}, ${o.city}, ${o.state} ${o.zip}`} />
           <Row label="Pickup" value={`${formatDate(o.pickup_date)}, ${windowLabel(o.window)}`} />
+          <Row label="Rush service" value={o.rush ? "Yes (+25 percent)" : "No"} />
           <Row label="Details" value={o.order_details ?? ""} />
           <Row label="Booked" value={formatDateTime(o.created_at)} />
           <Row label="Source" value={o.source} />
@@ -87,9 +86,9 @@ export default async function AdminOrderDetail({
         <div className="card">
           <h2 className="text-lg text-navy mb-2">Price</h2>
           <Row label="Bags" value={o.actual_bags ? `${o.actual_bags} picked up (estimated ${o.estimated_bags})` : `${o.estimated_bags} estimated`} />
-          {bagsCents ? <Row label={`Bags at ${formatCents(o.per_bag_cents)}`} value={formatCents(bagsCents)} /> : null}
-          {o.delivery_fee_cents ? <Row label="Under minimum delivery fee" value={formatCents(o.delivery_fee_cents)} /> : null}
-          {o.late_cancel_fee_cents ? <Row label="Late cancel fee" value={formatCents(o.late_cancel_fee_cents)} /> : null}
+          {o.total_cents > 0
+            ? invoiceLineItems(o).map((l) => <Row key={l.label} label={l.label} value={formatCents(l.cents)} />)
+            : null}
           <Row label="Total" value={formatCents(o.total_cents)} />
           <Row label="Platform share" value={formatCents(o.platform_fee_cents)} />
           <Row label="Runner share" value={formatCents(o.runner_payout_cents)} />

@@ -14,7 +14,7 @@ const fetcher = async (url: string): Promise<{ orders: AvailableOrder[] }> => {
   return res.json();
 };
 
-export function AvailableOrders({ initial, canAccept = true }: { initial: AvailableOrder[]; canAccept?: boolean }) {
+export function AvailableOrders({ initial, canAccept = true, runnerPct }: { initial: AvailableOrder[]; canAccept?: boolean; runnerPct: number }) {
   const router = useRouter();
   const { data, error, mutate, isValidating } = useSWR("/api/runner/available", fetcher, {
     refreshInterval: 30_000,
@@ -82,6 +82,11 @@ export function AvailableOrders({ initial, canAccept = true }: { initial: Availa
                 <div>
                   <p className="font-medium text-navy">
                     {o.area} <span className="text-muted font-normal">{o.zip}</span>
+                    {o.rush ? (
+                      <span className="ml-2 rounded-full bg-gold px-2 py-0.5 text-[0.65rem] font-semibold tracking-[0.12em] text-white align-middle" data-testid="rush-badge">
+                        RUSH
+                      </span>
+                    ) : null}
                   </p>
                   <p className="text-sm">{formatDate(o.pickup_date)}</p>
                   <p className="text-sm text-muted">{windowLabel(o.window)}</p>
@@ -92,6 +97,7 @@ export function AvailableOrders({ initial, canAccept = true }: { initial: Availa
                 <div className="text-right">
                   <p className="text-xs text-muted">You earn about</p>
                   <p className="text-xl font-semibold text-navy">{formatCents(o.runner_payout_cents)}</p>
+                  {o.rush ? <p className="text-xs text-muted">includes the 25 percent rush fee</p> : null}
                 </div>
               </div>
               {canAccept ? (
@@ -113,7 +119,9 @@ export function AvailableOrders({ initial, canAccept = true }: { initial: Availa
         </ul>
       )}
       <p className="mt-4 text-xs text-muted">
-        The customer&apos;s name, phone and address show after you accept. Final pay is set by the bag count at pickup.
+        The customer&apos;s name, phone and address show after you accept. Final pay is set at pickup by the bag count and any specialty items
+        (comforters, dog beds, large blankets) you add. Rush orders are marked RUSH: the customer paid 25 percent extra for priority, and your {runnerPct}{" "}
+        percent includes it.
       </p>
     </div>
   );

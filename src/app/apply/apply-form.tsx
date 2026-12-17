@@ -124,7 +124,7 @@ function Section({ title, children, note }: { title: string; children: React.Rea
   );
 }
 
-export function ApplyForm({ areas }: { areas: Area[] }) {
+export function ApplyForm({ areas, runnerPct }: { areas: Area[]; runnerPct: number }) {
   const [state, action] = useActionState(submitApplication, {} as ApplyState);
   const selectedAreas = new Set(Array.isArray(state.values?.areas) ? state.values?.areas : []);
   const fileHint = "JPG, PNG or PDF, up to 10 MB.";
@@ -218,7 +218,7 @@ export function ApplyForm({ areas }: { areas: Area[] }) {
       <Section title="Getting paid">
         <p className="text-sm text-muted">
           We pay Runners through Stripe. After you are approved, you set up payouts with Stripe from your Runner profile: Stripe asks for your bank
-          account and tax details and handles your tax forms. You keep 89 percent of each order, sent to your Stripe account once the order is
+          account and tax details and handles your tax forms. You keep {runnerPct} percent of each order, sent to your Stripe account once the order is
           delivered and paid.
         </p>
       </Section>

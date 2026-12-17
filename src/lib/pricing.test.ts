@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCents, parseBags, priceLateCancel, priceOrder } from "./pricing";
+import { buildSpecialtyItems, formatCents, invoiceLineItems, parseBags, parseRush, priceLateCancel, priceOrder, readSpecialtyItems } from "./pricing";
 
 const base = { perBagCents: 3500, minBags: 2, underMinimumFeeCents: 1000, platformFeePct: 11 };
 
@@ -56,5 +56,96 @@ describe("formatCents", () => {
   it("formats dollars", () => {
     expect(formatCents(7000)).toBe("$70.00");
     expect(formatCents(623)).toBe("$6.23");
+  });
+});
+
+describe("rush service", () => {
+  it("adds 25 percent of the subtotal and the Runner gets 89 percent of the whole total", () => {
+    const p = priceOrder({ ...base, bags: 2, rush: true });
+    expect(p.rushFeeCents).toBe(1750);
+    expect(p.totalCents).toBe(8750);
+    expect(p.platformFeeCents).toBe(963);
+    expect(p.runnerPayoutCents).toBe(7787);
+  });
+
+  it("applies to the under-minimum delivery fee and specialty items too", () => {
+    const items = [{ kind: "comforter" as const, label: "Comforter", count: 1, unit_cents: 3000 }];
+    const p = priceOrder({ ...base, bags: 1, rush: true, specialtyItems: items });
+    // 3500 bag + 1000 delivery + 3000 comforter = 7500 subtotal, rush 1875
+    expect(p.specialtyCents).toBe(3000);
+    expect(p.rushFeeCents).toBe(1875);
+    expect(p.totalCents).toBe(9375);
+    expect(p.platformFeeCents + p.runnerPayoutCents).toBe(9375);
+  });
+
+  it("is zero without rush", () => {
+    expect(priceOrder({ ...base, bags: 3 }).rushFeeCents).toBe(0);
+  });
+
+  it("reads the booking form checkbox", () => {
+    expect(parseRush("yes")).toBe(true);
+    expect(parseRush("on")).toBe(true);
+    expect(parseRush("true")).toBe(true);
+    expect(parseRush(undefined)).toBe(false);
+    expect(parseRush("")).toBe(false);
+    expect(parseRush("no")).toBe(false);
+  });
+});
+
+describe("specialty items", () => {
+  const prices = { comforter: 3000, dog_bed: 2000, large_blanket: 1500 };
+
+  it("builds lines from counts, skipping zero and blank", () => {
+    const items = buildSpecialtyItems({ comforter: "2", dog_bed: "0", large_blanket: "" }, prices);
+    expect(items).toEqual([{ kind: "comforter", label: "Comforter", count: 2, unit_cents: 3000 }]);
+  });
+
+  it("rejects counts that are not whole numbers from 0 to 20", () => {
+    expect(buildSpecialtyItems({ comforter: "-1" }, prices)).toBeNull();
+    expect(buildSpecialtyItems({ comforter: "1.5" }, prices)).toBeNull();
+    expect(buildSpecialtyItems({ comforter: "21" }, prices)).toBeNull();
+    expect(buildSpecialtyItems({ comforter: "abc" }, prices)).toBeNull();
+  });
+
+  it("adds them to the total and the Runner share", () => {
+    const items = buildSpecialtyItems({ comforter: "1", dog_bed: "1", large_blanket: "2" }, prices)!;
+    const p = priceOrder({ ...base, bags: 2, specialtyItems: items });
+    expect(p.specialtyCents).toBe(8000);
+    expect(p.totalCents).toBe(15000);
+    expect(p.runnerPayoutCents).toBe(13350);
+  });
+
+  it("reads stored lines and ignores malformed ones", () => {
+    expect(readSpecialtyItems([{ kind: "dog_bed", label: "Dog bed", count: 1, unit_cents: 2000 }, { kind: "sofa", count: 1, unit_cents: 1 }, null])).toEqual([
+      { kind: "dog_bed", label: "Dog bed", count: 1, unit_cents: 2000 },
+    ]);
+    expect(readSpecialtyItems("nope")).toEqual([]);
+  });
+});
+
+describe("invoiceLineItems", () => {
+  const order = {
+    late_cancel_fee_cents: 0,
+    actual_bags: 2,
+    estimated_bags: 3,
+    per_bag_cents: 3500,
+    delivery_fee_cents: 0,
+    specialty_items: [{ kind: "large_blanket", label: "Large blanket", count: 2, unit_cents: 1500 }],
+    rush_fee_cents: 2500,
+  };
+
+  it("lists bags, specialty items and rush, adding up to the total", () => {
+    const lines = invoiceLineItems(order);
+    expect(lines).toEqual([
+      { label: "2 bags at $35.00", cents: 7000 },
+      { label: "2 Large blankets at $15.00", cents: 3000 },
+      { label: "Rush service (+25 percent)", cents: 2500 },
+    ]);
+    const p = priceOrder({ ...base, bags: 2, rush: true, specialtyItems: readSpecialtyItems(order.specialty_items) });
+    expect(lines.reduce((s, l) => s + l.cents, 0)).toBe(p.totalCents);
+  });
+
+  it("shows only the fee on a late cancel", () => {
+    expect(invoiceLineItems({ ...order, late_cancel_fee_cents: 1000 })).toEqual([{ label: "Late cancel fee", cents: 1000 }]);
   });
 });

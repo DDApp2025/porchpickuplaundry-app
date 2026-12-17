@@ -7,7 +7,10 @@ import { env } from "@/lib/env";
 import { formatDate, windowLabel } from "@/lib/format";
 import { firstNameOf } from "@/lib/order-notifications";
 import { logOrderEvent, orderNumber, pricingFor, type OrderRow } from "@/lib/orders";
-import { formatCents, parseBags } from "@/lib/pricing";
+import { formatCents, parseBags, parseRush } from "@/lib/pricing";
+import { alertAdminsNewBooking } from "@/lib/admin-alerts";
+import { runnerSharePct } from "@/lib/runner-pitch";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { areaForZip, normalizeZip } from "@/lib/service-areas";
 import { countReadyRunners } from "@/lib/runners";
 import { getSettings } from "@/lib/settings";
@@ -52,6 +55,7 @@ const bookingSchema = z.object({
   window: z.string().refine((v) => parseWindow(v) !== null, { error: "Please choose a pickup window." }),
   bags: z.string().refine((v) => parseBags(v) !== null, { error: "Please choose the number of bags." }),
   details: z.string().trim().max(2000, { error: "Order details are too long." }).optional(),
+  rush: z.boolean(),
 });
 
 export type BookingFieldError = { field: string; message: string };
@@ -61,7 +65,10 @@ export type BookingResult =
   | { ok: true; spam: true }
   | { ok: false; errors: BookingFieldError[] };
 
-/** Reads the same fields the porchpickuplaundry.com pickup form submits (plus an optional email). */
+/**
+ * Reads the same fields the porchpickuplaundry.com pickup form submits (plus an optional email).
+ * Rush is a checkbox named "rush" with value "yes": a missing field means no rush.
+ */
 export function readBookingFields(input: Record<string, unknown>) {
   const pick = (k: string) => {
     const v = input[k];
@@ -79,6 +86,7 @@ export function readBookingFields(input: Record<string, unknown>) {
     window: pick("window"),
     bags: pick("bags"),
     details: pick("details") || undefined,
+    rush: parseRush(input["rush"]),
     honeypot: pick("_gotcha") ?? "",
   };
 }
@@ -115,7 +123,7 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
   const launched = (await countReadyRunners()) >= settings.launch_runner_threshold;
   const status = !inArea ? "pending_out_of_area" : !launched ? "waiting_for_runners" : "pending";
 
-  const price = pricingFor(settings, bags);
+  const price = pricingFor(settings, bags, { rush: input.rush });
 
   // Find or create the customer record (guests allowed: profile_id stays null until they sign in).
   let customerId: string | null = null;
@@ -159,6 +167,8 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
       status,
       per_bag_cents: settings.per_bag_cents,
       delivery_fee_cents: price.deliveryFeeCents,
+      rush: input.rush,
+      rush_fee_cents: price.rushFeeCents,
       total_cents: price.totalCents,
       platform_fee_cents: price.platformFeeCents,
       runner_payout_cents: price.runnerPayoutCents,
@@ -169,7 +179,7 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
 
   if (error || !order) {
     console.error("[bookings] insert failed", error?.message);
-    return { ok: false, errors: [{ field: "form", message: "We could not save your request. Please try again, or text us directly." }] };
+    return { ok: false, errors: [{ field: "form", message: `We could not save your request. Please try again, or email us at ${CONTACT_EMAIL}.` }] };
   }
 
   await logOrderEvent({ orderId: order.id, eventType: "status_change", to: status, note: `Booked from ${order.source}` });
@@ -194,12 +204,18 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[]) {
         pickupDate,
         windowLabel: win,
         bags: order.estimated_bags === 1 ? "Under 2 bags" : `${order.estimated_bags} bags`,
+        rush: order.rush,
+        estimatedTotal: formatCents(order.total_cents),
         statusUrl: link.url,
         ttlMinutes: LINK_TTL_MINUTES.customer,
         state: order.status as "pending" | "waiting_for_runners" | "pending_out_of_area",
       }),
     });
   }
+
+  // Every booking alerts the admins. One outside the service area gets the out-of-area email instead,
+  // which asks the admin to act, so admins get one email per booking either way.
+  if (order.status !== "pending_out_of_area") await alertAdminsNewBooking(order, adminEmails);
 
   if (order.status === "pending_out_of_area") {
     for (const admin of adminEmails) {
@@ -230,6 +246,7 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[]) {
  */
 export async function notifyRunnersOfNewOrder(order: OrderRow) {
   const supabase = createServiceClient();
+  const settings = await getSettings();
   const { data: runners } = await supabase
     .from("runners")
     .select("id, name, email")
@@ -250,6 +267,8 @@ export async function notifyRunnersOfNewOrder(order: OrderRow) {
         pickupDate: formatDate(order.pickup_date),
         windowLabel: windowLabel(order.window),
         bags: order.estimated_bags,
+        rush: order.rush,
+        runnerPct: runnerSharePct(settings),
         payoutFormatted: formatCents(order.runner_payout_cents),
         portalUrl: `${env.appUrl}/runner`,
       }),

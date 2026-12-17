@@ -221,7 +221,7 @@ test.describe("Session 5: marketing site form", () => {
     await page.goto(`${MARKETING_ORIGIN}/`);
   }
 
-  async function fillMarketingForm(page: import("@playwright/test").Page, email: string) {
+  async function fillMarketingForm(page: import("@playwright/test").Page, email: string, opts: { rush?: boolean } = {}) {
     const f = page.locator("#pickupForm");
     await f.locator('[name="name"]').fill("Morgan Marketing");
     await f.locator('[name="phone"]').fill("7025550177");
@@ -232,6 +232,7 @@ test.describe("Session 5: marketing site form", () => {
     await f.locator('[name="pickup_date"]').fill(tomorrow());
     await f.locator('[name="window"]').selectOption({ label: "PM (12pm to 8pm)" });
     await f.locator('[name="bags"]').selectOption({ label: "2 bags" });
+    if (opts.rush) await f.locator('[name="rush"]').check();
     await f.getByRole("button", { name: "Schedule Pickup" }).click();
   }
 
@@ -248,6 +249,19 @@ test.describe("Session 5: marketing site form", () => {
     const { data } = await service().from("orders").select("status, window, estimated_bags").eq("email", email).single();
     expect(["pending", "waiting_for_runners"]).toContain(data?.status);
     expect(data?.window).toBe("pm");
+  });
+
+  test("sends the Rush choice to the app", async ({ page, baseURL }) => {
+    await page.route("https://app.porchpickuplaundry.com/api/bookings", async (route) => {
+      const response = await route.fetch({ url: `${baseURL}/api/bookings` });
+      await route.fulfill({ response });
+    });
+    const email = uniqueEmail("s5-marketing-rush");
+    await openMarketing(page);
+    await fillMarketingForm(page, email, { rush: true });
+    await expect(page.locator("#formSuccess")).toHaveClass(/show/);
+    const { data } = await service().from("orders").select("rush, rush_fee_cents, total_cents").eq("email", email).single();
+    expect(data).toMatchObject({ rush: true, rush_fee_cents: 1750, total_cents: 8750 });
   });
 
   test("falls back to Formspree when the app cannot be reached", async ({ page }) => {

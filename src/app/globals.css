@@ -97,6 +97,11 @@ h3 {
 .btn-gold:hover:not(:disabled) {
   background: #a3821f;
 }
+.btn-lg {
+  padding: 0.95rem 2.6rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
 .btn-outline {
   border: 1px solid var(--navy);
   color: var(--navy);

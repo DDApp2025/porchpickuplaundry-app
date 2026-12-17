@@ -11,6 +11,8 @@ export type AvailableOrder = {
   pickup_date: string;
   window: "am" | "pm";
   estimated_bags: number;
+  /** The customer chose Rush service (+25 percent, included in runner_payout_cents). */
+  rush: boolean;
   runner_payout_cents: number;
 };
 
@@ -42,7 +44,7 @@ export async function loadAvailableOrders(): Promise<AvailableResult> {
 
   const { data, error } = await supabase
     .from("orders")
-    .select("id, zip, pickup_date, window, estimated_bags, runner_payout_cents")
+    .select("id, zip, pickup_date, window, estimated_bags, rush, runner_payout_cents")
     .eq("status", "pending")
     .is("runner_id", null)
     .in("zip", runner.service_zips)

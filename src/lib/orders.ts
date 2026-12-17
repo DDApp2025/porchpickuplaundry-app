@@ -1,11 +1,12 @@
 import "server-only";
-import { priceLateCancel, priceOrder } from "@/lib/pricing";
-import { getSettings, type AppSettings } from "@/lib/settings";
+import { buildSpecialtyItems, priceLateCancel, priceOrder, type SpecialtyItem, type SpecialtyKind } from "@/lib/pricing";
+import { getSettings, specialtyPrices, type AppSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
 import { prepareCheckout } from "@/lib/checkout";
 import { notifyLateFee, notifyOrderStatus } from "@/lib/order-notifications";
 import { transferForOrder } from "@/lib/transfers";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 export type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
 export type OrderStatus = Database["public"]["Enums"]["order_status"];
@@ -54,13 +55,19 @@ export async function logOrderEvent(e: {
   if (error) console.error("[order_events] insert failed", error.message);
 }
 
-export function pricingFor(settings: AppSettings, bags: number, perBagCents?: number) {
+export function pricingFor(
+  settings: AppSettings,
+  bags: number,
+  opts: { perBagCents?: number; rush?: boolean; specialtyItems?: SpecialtyItem[] } = {},
+) {
   return priceOrder({
     bags,
-    perBagCents: perBagCents ?? settings.per_bag_cents,
+    perBagCents: opts.perBagCents ?? settings.per_bag_cents,
     minBags: settings.min_bags,
     underMinimumFeeCents: settings.under_minimum_fee_cents,
     platformFeePct: settings.platform_fee_pct,
+    rush: opts.rush ?? false,
+    specialtyItems: opts.specialtyItems ?? [],
   });
 }
 
@@ -131,8 +138,9 @@ export type TransitionResult = { ok: true; order: OrderRow } | { ok: false; mess
 
 /**
  * Moves an order forward one step as its Runner. Only the step in RUNNER_NEXT_STEP is allowed.
- * Picked up requires the real bag count, reprices the order and creates the invoice with a Stripe Checkout
- * session (the customer is emailed the Pay link). Delivered completes the order and pays the Runner through
+ * Picked up requires the real bag count and takes the specialty item counts (comforters, dog beds, large
+ * blankets, priced from settings at that moment), reprices the order (keeping the booked per-bag price and
+ * the rush choice) and creates the invoice with a Stripe Checkout session (the customer is emailed the Pay link). Delivered completes the order and pays the Runner through
  * Stripe when the invoice is already paid.
  * The status update is conditional on the current status, so two taps cannot double-apply.
  */
@@ -142,6 +150,8 @@ export async function runnerAdvanceOrder(opts: {
   actorId: string;
   to: OrderStatus;
   actualBags?: number | null;
+  /** Specialty item counts entered at pickup, as typed (blank means 0). */
+  specialtyCounts?: Partial<Record<SpecialtyKind, unknown>>;
 }): Promise<TransitionResult> {
   const order = await loadOrder(opts.orderId);
   if (order.runner_id !== opts.runnerId) return { ok: false, message: "This order is not assigned to you." };
@@ -158,13 +168,22 @@ export async function runnerAdvanceOrder(opts: {
   if (opts.to === "picked_up") {
     const bags = Math.floor(Number(opts.actualBags));
     if (!Number.isFinite(bags) || bags < 1 || bags > 30) return { ok: false, message: "Enter how many bags you picked up (1 to 30)." };
-    const p = pricingFor(settings, bags, order.per_bag_cents);
+    const items = buildSpecialtyItems(opts.specialtyCounts ?? {}, specialtyPrices(settings));
+    if (!items) return { ok: false, message: "Enter each specialty item count as a whole number from 0 to 20." };
+    const p = pricingFor(settings, bags, { perBagCents: order.per_bag_cents, rush: order.rush, specialtyItems: items });
     patch.actual_bags = bags;
     patch.delivery_fee_cents = p.deliveryFeeCents;
+    patch.specialty_items = items;
+    patch.specialty_cents = p.specialtyCents;
+    patch.rush_fee_cents = p.rushFeeCents;
     patch.total_cents = p.totalCents;
     patch.platform_fee_cents = p.platformFeeCents;
     patch.runner_payout_cents = p.runnerPayoutCents;
     if (bags !== order.estimated_bags) bagNote = `Bag count ${order.estimated_bags} estimated, ${bags} picked up`;
+    if (items.length) {
+      const added = `Specialty items added: ${items.map((i) => `${i.count} x ${i.label} at $${(i.unit_cents / 100).toFixed(2)}`).join(", ")}`;
+      bagNote = bagNote ? `${bagNote}. ${added}` : added;
+    }
   }
 
   const { data: updated, error } = await supabase
@@ -244,6 +263,9 @@ async function applyLateFee(order: OrderRow, to: "canceled" | "no_show", actorId
       canceled_reason: note,
       late_cancel_fee_cents: fee.totalCents,
       delivery_fee_cents: 0,
+      rush_fee_cents: 0,
+      specialty_items: [],
+      specialty_cents: 0,
       total_cents: fee.totalCents,
       platform_fee_cents: fee.platformFeeCents,
       runner_payout_cents: fee.runnerPayoutCents,
@@ -273,7 +295,7 @@ export function cancelQuote(order: Pick<OrderRow, "status">, settings: Pick<AppS
   if (OPEN_STATUSES.includes(order.status)) return { allowed: true, feeCents: 0 };
   if (order.status === "accepted") return { allowed: true, feeCents: settings.late_cancel_fee_cents };
   if (order.status === "canceled" || order.status === "no_show") return { allowed: false, feeCents: 0, reason: "This order is already canceled." };
-  return { allowed: false, feeCents: 0, reason: "Your laundry is already picked up, so this order cannot be canceled online. Please text us." };
+  return { allowed: false, feeCents: 0, reason: `Your laundry is already picked up, so this order cannot be canceled online. Please email us at ${CONTACT_EMAIL}.` };
 }
 
 export async function cancelOrder(opts: { orderId: string; actorId: string | null; reason?: string | null; by: "customer" | "admin" }): Promise<TransitionResult> {
@@ -299,6 +321,9 @@ export async function cancelOrder(opts: { orderId: string; actorId: string | nul
       canceled_reason: note,
       delivery_fee_cents: 0,
       late_cancel_fee_cents: 0,
+      rush_fee_cents: 0,
+      specialty_items: [],
+      specialty_cents: 0,
       total_cents: 0,
       platform_fee_cents: 0,
       runner_payout_cents: 0,
@@ -331,6 +356,9 @@ export async function adminSetOrderStatus(opts: { orderId: string; actorId: stri
   // Admin cancel or no show without a late fee: nothing is owed, so clear the booking estimate.
   if ((opts.to === "canceled" || opts.to === "no_show") && order.late_cancel_fee_cents === 0) {
     patch.delivery_fee_cents = 0;
+    patch.rush_fee_cents = 0;
+    patch.specialty_items = [];
+    patch.specialty_cents = 0;
     patch.total_cents = 0;
     patch.platform_fee_cents = 0;
     patch.runner_payout_cents = 0;

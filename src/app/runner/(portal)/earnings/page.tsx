@@ -3,6 +3,8 @@ import { requireRunner } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { orderNumber } from "@/lib/orders";
 import { formatCents } from "@/lib/pricing";
+import { runnerSharePct } from "@/lib/runner-pitch";
+import { getSettings } from "@/lib/settings";
 import { payoutWeek, sumEarnings } from "@/lib/runner-portal";
 import { createServiceClient } from "@/lib/supabase/service";
 import { RunnerStatusNotice } from "../runner-status-notice";
@@ -23,6 +25,7 @@ function Stat({ label, value, note, testId }: { label: string; value: string; no
 
 export default async function EarningsPage() {
   const { runner } = await requireRunner();
+  const runnerPct = runnerSharePct(await getSettings());
   if (runner.status === "pending" || runner.status === "needs_info" || runner.status === "rejected") {
     return <RunnerStatusNotice runner={runner} />;
   }
@@ -54,7 +57,7 @@ export default async function EarningsPage() {
     <div className="max-w-2xl">
       <h1 className="text-3xl text-navy mb-1">Earnings</h1>
       <p className="text-muted mb-5">
-        You keep 89 percent of each order. When an order is delivered and the customer has paid, we send your share to your Stripe account right
+        You keep {runnerPct} percent of each order. When an order is delivered and the customer has paid, we send your share to your Stripe account right
         away; Stripe then pays it out to your bank on your Stripe payout schedule.{" "}
         {runner.stripe_ready ? (
           <a className="text-navy underline" href="/runner/profile/stripe/dashboard">

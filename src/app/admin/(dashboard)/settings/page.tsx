@@ -58,6 +58,20 @@ export default async function SettingsPage() {
         </fieldset>
 
         <fieldset className="card space-y-4">
+          <legend className="sr-only">Specialty items</legend>
+          <h2 className="text-xl text-navy">Specialty item prices</h2>
+          <p className="text-sm text-muted">
+            Runners add these at pickup with a count for each. Each item is added to the order total and split like the rest of the order. Changes
+            apply to pickups from now on; orders already picked up keep their prices.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Comforter" name="comforter" prefix="$" defaultValue={dollars(s.comforter_cents)} />
+            <Field label="Dog bed" name="dog_bed" prefix="$" defaultValue={dollars(s.dog_bed_cents)} />
+            <Field label="Large blanket" name="large_blanket" prefix="$" defaultValue={dollars(s.large_blanket_cents)} />
+          </div>
+        </fieldset>
+
+        <fieldset className="card space-y-4">
           <legend className="sr-only">Launch</legend>
           <h2 className="text-xl text-navy">Launch</h2>
           <Field

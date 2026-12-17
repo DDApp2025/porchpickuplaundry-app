@@ -1,38 +1,154 @@
 // Order pricing. Pure functions, no I/O, covered by unit tests in pricing.test.ts.
 
+/** Rush service adds this percent to the order subtotal. */
+export const RUSH_PCT = 25;
+
+/** Specialty items a Runner can add at pickup. The price of each comes from settings (key `<kind>_cents`). */
+export const SPECIALTY_KINDS = [
+  { kind: "comforter", label: "Comforter", plural: "Comforters", settingKey: "comforter_cents" },
+  { kind: "dog_bed", label: "Dog bed", plural: "Dog beds", settingKey: "dog_bed_cents" },
+  { kind: "large_blanket", label: "Large blanket", plural: "Large blankets", settingKey: "large_blanket_cents" },
+] as const;
+
+export type SpecialtyKind = (typeof SPECIALTY_KINDS)[number]["kind"];
+
+/** One specialty item line stored on the order, with the unit price frozen at pickup. */
+export type SpecialtyItem = { kind: SpecialtyKind; label: string; count: number; unit_cents: number };
+
+/** Most of one specialty item a Runner can enter. */
+export const MAX_SPECIALTY_COUNT = 20;
+
 export type PricingInput = {
   bags: number;
   perBagCents: number;
   minBags: number;
   underMinimumFeeCents: number;
   platformFeePct: number;
+  /** Rush service: adds RUSH_PCT percent of the subtotal. */
+  rush?: boolean;
+  /** Specialty items added at pickup. */
+  specialtyItems?: SpecialtyItem[];
 };
 
 export type OrderPricing = {
   bagsCents: number;
   deliveryFeeCents: number;
+  specialtyCents: number;
+  rushFeeCents: number;
   totalCents: number;
   platformFeeCents: number;
   runnerPayoutCents: number;
 };
 
+/** Total of the specialty item lines. */
+export function specialtyTotal(items: SpecialtyItem[] | null | undefined): number {
+  return (items ?? []).reduce((sum, i) => sum + Math.max(0, Math.floor(i.count)) * Math.max(0, i.unit_cents), 0);
+}
+
+/** Rush fee: RUSH_PCT percent of the subtotal, rounded to the nearest cent. */
+export function rushFee(subtotalCents: number): number {
+  return Math.round((subtotalCents * RUSH_PCT) / 100);
+}
+
 /**
- * Total = bags x per-bag price, plus the under-minimum delivery fee when fewer than the minimum bags.
- * Platform keeps platform_fee_pct of the total (rounded to the nearest cent); the Runner gets the rest.
+ * Subtotal = bags x per-bag price, plus the under-minimum delivery fee when fewer than the minimum bags,
+ * plus specialty items. Rush adds RUSH_PCT percent of that subtotal. Total = subtotal + rush fee.
+ * Platform keeps platform_fee_pct of the total (rounded to the nearest cent); the Runner gets the rest,
+ * so the Runner's share includes the rush fee and the specialty items.
  */
 export function priceOrder(input: PricingInput): OrderPricing {
   const bags = Math.max(1, Math.floor(input.bags));
   const bagsCents = bags * input.perBagCents;
   const deliveryFeeCents = bags < input.minBags ? input.underMinimumFeeCents : 0;
-  const totalCents = bagsCents + deliveryFeeCents;
+  const specialtyCents = specialtyTotal(input.specialtyItems);
+  const subtotal = bagsCents + deliveryFeeCents + specialtyCents;
+  const rushFeeCents = input.rush ? rushFee(subtotal) : 0;
+  const totalCents = subtotal + rushFeeCents;
   const platformFeeCents = Math.round((totalCents * input.platformFeePct) / 100);
   return {
     bagsCents,
     deliveryFeeCents,
+    specialtyCents,
+    rushFeeCents,
     totalCents,
     platformFeeCents,
     runnerPayoutCents: totalCents - platformFeeCents,
   };
+}
+
+/**
+ * Builds the specialty item lines from the counts a Runner entered and the current prices.
+ * Items with a count of 0 are left out. Returns null if a count is not a whole number from 0 to MAX_SPECIALTY_COUNT.
+ */
+export function buildSpecialtyItems(
+  counts: Partial<Record<SpecialtyKind, unknown>>,
+  prices: Record<SpecialtyKind, number>,
+): SpecialtyItem[] | null {
+  const items: SpecialtyItem[] = [];
+  for (const k of SPECIALTY_KINDS) {
+    const raw = counts[k.kind];
+    const text = raw === undefined || raw === null ? "" : String(raw).trim();
+    if (text === "") continue;
+    if (!/^\d+$/.test(text)) return null;
+    const count = Number(text);
+    if (count > MAX_SPECIALTY_COUNT) return null;
+    if (count > 0) items.push({ kind: k.kind, label: k.label, count, unit_cents: prices[k.kind] });
+  }
+  return items;
+}
+
+/** Reads specialty item lines stored on an order (jsonb), ignoring anything malformed. */
+export function readSpecialtyItems(value: unknown): SpecialtyItem[] {
+  if (!Array.isArray(value)) return [];
+  const kinds = new Set<string>(SPECIALTY_KINDS.map((k) => k.kind));
+  return value.flatMap((v) => {
+    if (!v || typeof v !== "object") return [];
+    const o = v as Record<string, unknown>;
+    if (typeof o.kind !== "string" || !kinds.has(o.kind)) return [];
+    const count = Number(o.count);
+    const unit = Number(o.unit_cents);
+    if (!Number.isInteger(count) || count < 1 || !Number.isInteger(unit) || unit < 0) return [];
+    return [{ kind: o.kind as SpecialtyKind, label: typeof o.label === "string" ? o.label : o.kind, count, unit_cents: unit }];
+  });
+}
+
+/** "2 Comforters", "1 Dog bed". */
+export function specialtyLabel(item: Pick<SpecialtyItem, "kind" | "count" | "label">): string {
+  const k = SPECIALTY_KINDS.find((x) => x.kind === item.kind);
+  const name = k ? (item.count === 1 ? k.label : k.plural) : item.label;
+  return `${item.count} ${name}`;
+}
+
+export type InvoiceLineOrder = {
+  late_cancel_fee_cents: number;
+  actual_bags: number | null;
+  estimated_bags: number;
+  per_bag_cents: number;
+  delivery_fee_cents: number;
+  specialty_items: unknown;
+  rush_fee_cents: number;
+};
+
+/**
+ * Invoice line items from an order's stored prices: bags, under-minimum delivery fee, each specialty item,
+ * and the rush fee. A late cancel or no show invoice is the fee alone. The lines add up to the order total.
+ */
+export function invoiceLineItems(order: InvoiceLineOrder): { label: string; cents: number }[] {
+  if (order.late_cancel_fee_cents > 0) return [{ label: "Late cancel fee", cents: order.late_cancel_fee_cents }];
+  const bags = order.actual_bags ?? order.estimated_bags;
+  const lines = [{ label: `${bags} bag${bags === 1 ? "" : "s"} at ${formatCents(order.per_bag_cents)}`, cents: bags * order.per_bag_cents }];
+  if (order.delivery_fee_cents > 0) lines.push({ label: "Under 2 bag delivery fee", cents: order.delivery_fee_cents });
+  for (const item of readSpecialtyItems(order.specialty_items)) {
+    lines.push({ label: `${specialtyLabel(item)} at ${formatCents(item.unit_cents)}`, cents: item.count * item.unit_cents });
+  }
+  if (order.rush_fee_cents > 0) lines.push({ label: `Rush service (+${RUSH_PCT} percent)`, cents: order.rush_fee_cents });
+  return lines;
+}
+
+/** Reads the booking form's rush field: a checked checkbox sends "yes" (also accepts on, true, 1). */
+export function parseRush(value: unknown): boolean {
+  const v = String(value ?? "").trim().toLowerCase();
+  return v === "yes" || v === "on" || v === "true" || v === "1" || v.startsWith("rush");
 }
 
 /** Late cancel: flat fee, split between the Runner and the platform. */

@@ -4,7 +4,7 @@ import { payUrl } from "@/lib/checkout";
 import { sendEmail } from "@/lib/email/send";
 import { env } from "@/lib/env";
 import { formatDate, windowLabel } from "@/lib/format";
-import { formatCents } from "@/lib/pricing";
+import { formatCents, invoiceLineItems } from "@/lib/pricing";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
 import CustomerLateFee from "@/emails/customer-late-fee";
@@ -28,13 +28,9 @@ export function invoiceNumber(orderId: string) {
   return `PPL-${orderId.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 }
 
-/** Line items for an invoice, built from the order's stored prices. */
+/** Line items for an invoice, built from the order's stored prices (bags, delivery fee, specialty items, rush). */
 export function invoiceLines(order: OrderRow): { label: string; amount: string }[] {
-  if (order.late_cancel_fee_cents > 0) return [{ label: "Late cancel fee", amount: formatCents(order.late_cancel_fee_cents) }];
-  const bags = order.actual_bags ?? order.estimated_bags;
-  const lines = [{ label: `${bags} bag${bags === 1 ? "" : "s"} at ${formatCents(order.per_bag_cents)}`, amount: formatCents(bags * order.per_bag_cents) }];
-  if (order.delivery_fee_cents > 0) lines.push({ label: "Under 2 bag delivery fee", amount: formatCents(order.delivery_fee_cents) });
-  return lines;
+  return invoiceLineItems(order).map((l) => ({ label: l.label, amount: formatCents(l.cents) }));
 }
 
 async function runnerFirstName(runnerId: string | null) {
@@ -78,6 +74,7 @@ export async function notifyOrderStatus(order: OrderRow, to: OrderStatus) {
         invoiceNumber: invoiceNumber(order.id),
         runnerFirstName: await runnerFirstName(order.runner_id),
         bags: order.actual_bags ?? order.estimated_bags,
+        lines: invoiceLines(order),
         totalFormatted: formatCents(order.total_cents),
       }),
     });

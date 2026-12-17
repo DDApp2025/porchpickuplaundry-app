@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "accepted_at": string | null,"actual_bags": number | null,"canceled_at": string | null,"canceled_reason": string | null,"city": string,"completed_at": string | null,"created_at": string,"customer_id": string | null,"delivered_at": string | null,"delivery_fee_cents": number,"email": string | null,"estimated_bags": number,"id": string,"late_cancel_fee_cents": number,"name": string,"order_details": string | null,"per_bag_cents": number,"phone": string,"picked_up_at": string | null,"pickup_date": string,"platform_fee_cents": number,"runner_id": string | null,"runner_payout_cents": number,"source": string,"state": string,"status": Database["public"]['Enums']["order_status"],"street": string,"total_cents": number,"updated_at": string,"window": Database["public"]['Enums']["pickup_window"],"zip": string
+                    "accepted_at": string | null,"actual_bags": number | null,"canceled_at": string | null,"canceled_reason": string | null,"city": string,"completed_at": string | null,"created_at": string,"customer_id": string | null,"delivered_at": string | null,"delivery_fee_cents": number,"email": string | null,"estimated_bags": number,"id": string,"late_cancel_fee_cents": number,"name": string,"order_details": string | null,"pending_since": string | null,"per_bag_cents": number,"phone": string,"picked_up_at": string | null,"pickup_date": string,"platform_fee_cents": number,"runner_id": string | null,"runner_payout_cents": number,"rush": boolean,"rush_fee_cents": number,"source": string,"specialty_cents": number,"specialty_items": NonNullable<Json>,"state": string,"status": Database["public"]['Enums']["order_status"],"street": string,"total_cents": number,"unaccepted_alert_at": string | null,"updated_at": string,"window": Database["public"]['Enums']["pickup_window"],"zip": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"actual_bags"?: number | null,"canceled_at"?: string | null,"canceled_reason"?: string | null,"city": string,"completed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"delivered_at"?: string | null,"delivery_fee_cents"?: number,"email"?: string | null,"estimated_bags": number,"id"?: string,"late_cancel_fee_cents"?: number,"name": string,"order_details"?: string | null,"per_bag_cents"?: number,"phone": string,"picked_up_at"?: string | null,"pickup_date": string,"platform_fee_cents"?: number,"runner_id"?: string | null,"runner_payout_cents"?: number,"source"?: string,"state"?: string,"status"?: Database["public"]['Enums']["order_status"],"street": string,"total_cents"?: number,"updated_at"?: string,"window": Database["public"]['Enums']["pickup_window"],"zip": string
+                    "accepted_at"?: string | null,"actual_bags"?: number | null,"canceled_at"?: string | null,"canceled_reason"?: string | null,"city": string,"completed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"delivered_at"?: string | null,"delivery_fee_cents"?: number,"email"?: string | null,"estimated_bags": number,"id"?: string,"late_cancel_fee_cents"?: number,"name": string,"order_details"?: string | null,"pending_since"?: string | null,"per_bag_cents"?: number,"phone": string,"picked_up_at"?: string | null,"pickup_date": string,"platform_fee_cents"?: number,"runner_id"?: string | null,"runner_payout_cents"?: number,"rush"?: boolean,"rush_fee_cents"?: number,"source"?: string,"specialty_cents"?: number,"specialty_items"?: NonNullable<Json>,"state"?: string,"status"?: Database["public"]['Enums']["order_status"],"street": string,"total_cents"?: number,"unaccepted_alert_at"?: string | null,"updated_at"?: string,"window": Database["public"]['Enums']["pickup_window"],"zip": string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"actual_bags"?: number | null,"canceled_at"?: string | null,"canceled_reason"?: string | null,"city"?: string,"completed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"delivered_at"?: string | null,"delivery_fee_cents"?: number,"email"?: string | null,"estimated_bags"?: number,"id"?: string,"late_cancel_fee_cents"?: number,"name"?: string,"order_details"?: string | null,"per_bag_cents"?: number,"phone"?: string,"picked_up_at"?: string | null,"pickup_date"?: string,"platform_fee_cents"?: number,"runner_id"?: string | null,"runner_payout_cents"?: number,"source"?: string,"state"?: string,"status"?: Database["public"]['Enums']["order_status"],"street"?: string,"total_cents"?: number,"updated_at"?: string,"window"?: Database["public"]['Enums']["pickup_window"],"zip"?: string
+                    "accepted_at"?: string | null,"actual_bags"?: number | null,"canceled_at"?: string | null,"canceled_reason"?: string | null,"city"?: string,"completed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"delivered_at"?: string | null,"delivery_fee_cents"?: number,"email"?: string | null,"estimated_bags"?: number,"id"?: string,"late_cancel_fee_cents"?: number,"name"?: string,"order_details"?: string | null,"pending_since"?: string | null,"per_bag_cents"?: number,"phone"?: string,"picked_up_at"?: string | null,"pickup_date"?: string,"platform_fee_cents"?: number,"runner_id"?: string | null,"runner_payout_cents"?: number,"rush"?: boolean,"rush_fee_cents"?: number,"source"?: string,"specialty_cents"?: number,"specialty_items"?: NonNullable<Json>,"state"?: string,"status"?: Database["public"]['Enums']["order_status"],"street"?: string,"total_cents"?: number,"unaccepted_alert_at"?: string | null,"updated_at"?: string,"window"?: Database["public"]['Enums']["pickup_window"],"zip"?: string
                   }
                   Relationships: [
                     {
@@ -311,6 +311,7 @@ isOneToOne: false
 "late_cancel_fee_cents": number,
 "name": string,
 "order_details": string | null,
+"pending_since": string | null,
 "per_bag_cents": number,
 "phone": string,
 "picked_up_at": string | null,
@@ -318,11 +319,16 @@ isOneToOne: false
 "platform_fee_cents": number,
 "runner_id": string | null,
 "runner_payout_cents": number,
+"rush": boolean,
+"rush_fee_cents": number,
 "source": string,
+"specialty_cents": number,
+"specialty_items": NonNullable<Json>,
 "state": string,
 "status": Database["public"]['Enums']["order_status"],
 "street": string,
 "total_cents": number,
+"unaccepted_alert_at": string | null,
 "updated_at": string,
 "window": Database["public"]['Enums']["pickup_window"],
 "zip": string

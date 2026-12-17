@@ -211,7 +211,7 @@ export const STALE_PROCESSING_MS = 5 * 60_000;
  * Earned: delivered or completed orders, and canceled or no-show orders that charged a late fee.
  * Paid: the invoice is paid (through Stripe, or marked paid by an admin outside Stripe). A waived invoice
  * pays the Runner only when an admin asks for it. The amount is orders.runner_payout_cents
- * (89 percent of the order, or the Runner's share of a late fee); Stripe's fees are paid by the platform.
+ * (the Runner's percent of the order, or the Runner's share of a late fee); Stripe's fees are paid by the platform.
  */
 export function decideTransfer(i: TransferInputs): TransferDecision {
   const { order, invoice, runner, existing } = i;

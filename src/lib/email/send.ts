@@ -2,6 +2,7 @@ import "server-only";
 import { render } from "@react-email/components";
 import { Resend } from "resend";
 import type { ReactElement } from "react";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { env } from "@/lib/env";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -25,7 +26,8 @@ function sleep(ms: number) {
 
 /**
  * Sends a transactional email through Resend, retrying up to 3 times with backoff, and writes an
- * audit row to email_log for every attempt outcome. Without RESEND_API_KEY the email is not sent:
+ * audit row to email_log for every attempt outcome. Every email has reply-to set to the public contact
+ * address (CONTACT_EMAIL), so replies reach a real inbox instead of the no-reply sender. Without RESEND_API_KEY the email is not sent:
  * it is printed to the server console and stored (with its plain-text body) in email_log.
  * Never throws: email problems must not break the action that triggered them.
  */
@@ -44,7 +46,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
   const apiKey = env.resendApiKey;
   if (!apiKey) {
     console.log(
-      `\n[email:logged] to=${input.to} template=${input.template}\nsubject: ${input.subject}\n${text}\n[email:end]\n`,
+      `\n[email:logged] to=${input.to} reply-to=${CONTACT_EMAIL} template=${input.template}\nsubject: ${input.subject}\n${text}\n[email:end]\n`,
     );
     await writeLog(input, "logged", { bodyText: text, attempts: 0 });
     return { status: "logged" };
@@ -56,6 +58,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
     try {
       const { data, error } = await resend.emails.send({
         from: `Porch Pickup Laundry <${env.resendFromEmail}>`,
+        replyTo: CONTACT_EMAIL,
         to: input.to,
         subject: input.subject,
         html,

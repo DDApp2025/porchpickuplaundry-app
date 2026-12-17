@@ -6,6 +6,8 @@ import { formatDateTime } from "@/lib/format";
 import { invoiceNumber } from "@/lib/order-notifications";
 import { addDays, currentPeriod, normalizePeriodStart, periodForDate, periodLabel } from "@/lib/payouts";
 import { formatCents } from "@/lib/pricing";
+import { runnerSharePct } from "@/lib/runner-pitch";
+import { getSettings } from "@/lib/settings";
 import { loadTransfersNeedingAttention, loadWeekTransfers, STATE_LABEL, type TransferLine, type TransferState } from "./report";
 
 export const metadata = { title: "Payouts" };
@@ -78,6 +80,7 @@ export default async function PayoutsPage({
   searchParams: Promise<{ period?: string }>;
 }) {
   await requireAdmin();
+  const settings = await getSettings();
   const sp = await searchParams;
   const start = normalizePeriodStart(sp.period) ?? currentPeriod().start;
   const period = periodForDate(start);
@@ -90,9 +93,9 @@ export default async function PayoutsPage({
     <div className="space-y-5">
       <h1 className="text-3xl text-navy">Runner payouts</h1>
       <p className="text-sm text-muted">
-        Runners are paid through Stripe. When an order is delivered and the customer has paid, the Runner&apos;s 89 percent (or $7 of a late cancel
-        fee) is transferred to their Stripe account automatically; Stripe then pays it out to their bank. The platform keeps 11 percent and pays
-        Stripe&apos;s fees.
+        Runners are paid through Stripe. When an order is delivered and the customer has paid, the Runner&apos;s {runnerSharePct(settings)} percent (or{" "}
+        {formatCents(settings.late_cancel_runner_cents)} of a late cancel fee) is transferred to their Stripe account automatically; Stripe then pays it
+        out to their bank. The platform keeps {settings.platform_fee_pct} percent and pays Stripe&apos;s fees.
       </p>
 
       {attention.length ? (

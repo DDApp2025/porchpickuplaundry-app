@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from "../lib/contact";
 import { CTA, Callout, Details, EmailLayout, Muted, P } from "./components/layout";
 
 export type CustomerBookingConfirmationProps = {
@@ -6,6 +7,8 @@ export type CustomerBookingConfirmationProps = {
   pickupDate: string;
   windowLabel: string;
   bags: string;
+  rush: boolean;
+  estimatedTotal: string;
   statusUrl: string;
   ttlMinutes: number;
   state: "pending" | "waiting_for_runners" | "pending_out_of_area";
@@ -14,7 +17,7 @@ export type CustomerBookingConfirmationProps = {
 const NEXT_STEP: Record<CustomerBookingConfirmationProps["state"], string> = {
   pending: "A local Runner will accept your pickup soon. We will email you as soon as they do.",
   waiting_for_runners:
-    "We are bringing on Runners in your area right now. We will confirm your pickup by text or email before your pickup day.",
+    "We are bringing on Runners in your area right now. We will confirm your pickup by email before your pickup day.",
   pending_out_of_area:
     "Your address may be outside our current service area. We will contact you shortly to let you know if we can serve you.",
 };
@@ -25,6 +28,8 @@ export default function CustomerBookingConfirmation({
   pickupDate,
   windowLabel,
   bags,
+  rush,
+  estimatedTotal,
   statusUrl,
   ttlMinutes,
   state,
@@ -39,6 +44,8 @@ export default function CustomerBookingConfirmation({
           ["Pickup day", pickupDate],
           ["Pickup window", windowLabel],
           ["Bags", bags],
+          ["Rush service", rush ? "Yes (+25 percent)" : "No"],
+          ["Estimated total", estimatedTotal],
         ]}
       />
       <Callout>
@@ -49,7 +56,8 @@ export default function CustomerBookingConfirmation({
         This status link works once and expires in {ttlMinutes} minutes. After that, open any of our order emails and ask
         for a fresh link.
       </Muted>
-      <Muted>Need to change something? Reply to this email or text us.</Muted>
+      <Muted>The final total is set when your Runner counts the bags at pickup.</Muted>
+      <Muted>Need to change something? Reply to this email or write to us at {CONTACT_EMAIL}.</Muted>
     </EmailLayout>
   );
 }
@@ -60,6 +68,8 @@ CustomerBookingConfirmation.PreviewProps = {
   pickupDate: "Fri, Dec 18, 2026",
   windowLabel: "AM (8am to 12pm)",
   bags: "3 bags",
+  rush: false,
+  estimatedTotal: "$105.00",
   statusUrl: "https://app.porchpickuplaundry.com/auth/verify?token=example",
   ttlMinutes: 30,
   state: "pending",
