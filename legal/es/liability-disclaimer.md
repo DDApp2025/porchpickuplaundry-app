@@ -34,4 +34,4 @@ Los Linen Concierges son contratistas independientes. Porch Pickup Laundry los v
 
 En la máxima medida que permitan las leyes de Nevada, nuestra responsabilidad total por cualquier pedido se limita según lo indicado en nuestros Términos de Servicio. Nada de lo aquí dicho limita la responsabilidad que no pueda limitarse por ley.
 
-**Contacto:** [CONTACT EMAIL], [PHONE]
+**Contacto:** info@nraai.com, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148

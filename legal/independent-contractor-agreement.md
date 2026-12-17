@@ -143,7 +143,7 @@ We store your application details and documents privately and use them to verify
 
 14.3 **What you need.** A device with internet access, a current web browser, an email account you can open, and a way to view and save or print documents, such as PDF files.
 
-14.4 **Paper copies and withdrawing consent.** You may ask for a paper copy of any document, or withdraw your consent to electronic delivery, at any time by emailing info@nraai.com. Paper copies cost [FEE FOR PAPER COPIES, for example none]. Withdrawing consent does not affect documents already delivered. Because the Linen Concierge portal works only electronically, if you withdraw consent you may no longer be able to accept orders.
+14.4 **Paper copies and withdrawing consent.** You may ask for a paper copy of any document, or withdraw your consent to electronic delivery, at any time by emailing info@nraai.com. Paper copies are free of charge. Withdrawing consent does not affect documents already delivered. Because the Linen Concierge portal works only electronically, if you withdraw consent you may no longer be able to accept orders.
 
 14.5 **Keep your email address current.** If your email address changes, tell us at info@nraai.com. Notices sent to the last email address you gave us count as delivered. **[ATTORNEY REVIEW: PRIORITY]**
 
@@ -167,4 +167,4 @@ We store your application details and documents privately and use them to verify
 
 16.5 This agreement, together with the Terms of Service and Privacy Policy, is the entire agreement between you and Porch Pickup Laundry about Linen Concierge services.
 
-**Contact:** [CONTACT EMAIL], [MAILING ADDRESS]
+**Contact:** info@nraai.com, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148

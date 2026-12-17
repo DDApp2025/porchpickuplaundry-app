@@ -526,7 +526,7 @@ const es: Messages = {
   },
   email: {
     footer:
-      "Porch Pickup Laundry, Las Vegas, NV. Lavado y doblado sin fragancia, con recogida y entrega en Las Vegas, Henderson, Summerlin y North Las Vegas.",
+      "Porch Pickup Laundry, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148. Lavado y doblado sin fragancia, con recogida y entrega en Las Vegas, Henderson, Summerlin y North Las Vegas.",
     hi: "Hola, {name}:",
     there: "cliente",
     yourRunner: "su Linen Concierge",

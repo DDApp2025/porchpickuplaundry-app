@@ -455,3 +455,13 @@ Robert: do 14, 15 and 13 in one run, publish the language button to both live si
 I corrected the privacy policy's first Linen Concierge bullet, which said they see the customer's name, phone and address before accepting; the app (`available-data.ts`) does not show them. The dispute clause is still a placeholder, so the attorney must write it.
 
 **Checks:** legal test 8 of 8, em-dash check clean.
+
+## 2026-12-17: Mailing address, paper copies, no phone
+
+Robert gave these details, and I filled them in:
+- **Mailing address:** "6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148", in every email footer (English and Spanish) and on the legal pages, where it replaces [MAILING ADDRESS] and the CAN-SPAM placeholder.
+- **Paper copies:** free of charge.
+- **Phone:** the [PHONE] placeholders were removed from the terms and from the liability disclaimer footer, since no public phone is shown.
+- **Contact email:** the [CONTACT EMAIL] placeholders now read info@nraai.com, the public contact email Robert gave for Part A.
+
+**Checks:** unit 116 of 116, tsc, em-dash check, 20 of 20 emails render with the address.

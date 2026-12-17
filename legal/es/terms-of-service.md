@@ -85,7 +85,7 @@ Los enlaces para iniciar sesión son solo para usted. No los comparta ni deje qu
 
 11.2 Para recibirlos, usted necesita un dispositivo con acceso a internet, un navegador web actualizado y una cuenta de correo electrónico que pueda abrir.
 
-11.3 Usted puede pedir una copia en papel de cualquiera de estos documentos, o retirar su consentimiento a la entrega electrónica, en cualquier momento escribiendo a info@nraai.com. Las copias en papel cuestan [FEE FOR PAPER COPIES, por ejemplo nada]. Retirar su consentimiento no afecta los documentos ya entregados. Como manejamos las reservas por correo electrónico, si usted retira su consentimiento es posible que no podamos aceptar sus reservas.
+11.3 Usted puede pedir una copia en papel de cualquiera de estos documentos, o retirar su consentimiento a la entrega electrónica, en cualquier momento escribiendo a info@nraai.com. Las copias en papel son gratuitas. Retirar su consentimiento no afecta los documentos ya entregados. Como manejamos las reservas por correo electrónico, si usted retira su consentimiento es posible que no podamos aceptar sus reservas.
 
 11.4 Mantenga al día su correo electrónico. Si cambia, avísenos a info@nraai.com. **[REVISIÓN DEL ABOGADO: PRIORIDAD]**
 
@@ -93,7 +93,7 @@ Los enlaces para iniciar sesión son solo para usted. No los comparta ni deje qu
 
 12.1 Enviamos correos electrónicos transaccionales sobre sus reservas y pedidos, como confirmaciones de reserva, conteos de bolsas, facturas, recordatorios de pago y enlaces para iniciar sesión. Estos correos son parte del servicio.
 
-12.2 Actualmente no enviamos correos electrónicos de mercadeo. Si algún día lo hacemos, cada uno incluirá un enlace que funcione para cancelar la suscripción y nuestra dirección postal, [mailing address to be added], como lo exige la ley federal CAN-SPAM Act.
+12.2 Actualmente no enviamos correos electrónicos de mercadeo. Si algún día lo hacemos, cada uno incluirá un enlace que funcione para cancelar la suscripción y nuestra dirección postal, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148, como lo exige la ley federal CAN-SPAM Act.
 
 12.3 No enviamos mensajes de texto. **[REVISIÓN DEL ABOGADO]**
 
@@ -117,4 +117,4 @@ Podemos actualizar estos términos. La versión publicada al momento de su reser
 
 Estos términos se rigen por las leyes del Estado de Nevada. [RESOLUCIÓN DE DISPUTAS: a decidir con el abogado.] **[REVISIÓN DEL ABOGADO: PRIORIDAD]**
 
-**Contacto:** [CONTACT EMAIL], [PHONE], [MAILING ADDRESS]
+**Contacto:** info@nraai.com, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148

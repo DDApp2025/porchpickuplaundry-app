@@ -48,7 +48,7 @@ We keep order and invoice records for [RETENTION PERIOD, for example 7 years] fo
 
 ## 6. Your choices
 
-You can ask us to see, correct or delete your personal information by emailing [CONTACT EMAIL]. We may need to keep some records to meet legal obligations. You can stop order emails by not booking; we send only messages related to your orders and account.
+You can ask us to see, correct or delete your personal information by emailing info@nraai.com. We may need to keep some records to meet legal obligations. You can stop order emails by not booking; we send only messages related to your orders and account.
 
 ## 7. Cookies and browser storage
 
@@ -61,7 +61,7 @@ We do not use advertising cookies, analytics tools or advertising trackers. **[A
 
 ## 8. Emails and text messages
 
-We send transactional emails about bookings, orders, invoices, payments and sign-in. We do not currently send marketing emails. If we ever do, each one will include an unsubscribe link and our postal mailing address, [mailing address to be added], as the federal CAN-SPAM Act requires. We do not send text messages. **[ATTORNEY REVIEW]**
+We send transactional emails about bookings, orders, invoices, payments and sign-in. We do not currently send marketing emails. If we ever do, each one will include an unsubscribe link and our postal mailing address, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148, as the federal CAN-SPAM Act requires. We do not send text messages. **[ATTORNEY REVIEW]**
 
 ## 9. Nevada privacy notice and your rights
 
@@ -85,4 +85,4 @@ Our service is meant for adults, and customers must be at least 18 to book. We d
 
 We will post any changes on this page and update the effective date.
 
-**Contact:** [CONTACT EMAIL], [MAILING ADDRESS]
+**Contact:** info@nraai.com, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148

@@ -33,4 +33,4 @@ Linen Concierges are independent contractors. They are vetted by Porch Pickup La
 
 To the fullest extent Nevada law allows, our total liability for any order is limited as stated in our Terms of Service. Nothing here limits liability that cannot be limited by law.
 
-**Contact:** [CONTACT EMAIL], [PHONE]
+**Contact:** info@nraai.com, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148

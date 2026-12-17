@@ -49,7 +49,7 @@ Guardamos los registros de pedidos y facturas durante [RETENTION PERIOD, por eje
 
 ## 6. Sus opciones
 
-Usted puede pedirnos ver, corregir o eliminar su información personal escribiendo a [CONTACT EMAIL]. Es posible que necesitemos conservar algunos registros para cumplir con obligaciones legales. Usted puede dejar de recibir correos sobre pedidos simplemente no haciendo reservas; solo enviamos mensajes relacionados con sus pedidos y su cuenta.
+Usted puede pedirnos ver, corregir o eliminar su información personal escribiendo a info@nraai.com. Es posible que necesitemos conservar algunos registros para cumplir con obligaciones legales. Usted puede dejar de recibir correos sobre pedidos simplemente no haciendo reservas; solo enviamos mensajes relacionados con sus pedidos y su cuenta.
 
 ## 7. Cookies y almacenamiento del navegador
 
@@ -62,7 +62,7 @@ No usamos cookies de publicidad, herramientas de análisis ni rastreadores publi
 
 ## 8. Correos electrónicos y mensajes de texto
 
-Enviamos correos electrónicos transaccionales sobre reservas, pedidos, facturas, pagos e inicio de sesión. Actualmente no enviamos correos electrónicos de mercadeo. Si algún día lo hacemos, cada uno incluirá un enlace para cancelar la suscripción y nuestra dirección postal, [mailing address to be added], como lo exige la ley federal CAN-SPAM Act. No enviamos mensajes de texto. **[REVISIÓN DEL ABOGADO]**
+Enviamos correos electrónicos transaccionales sobre reservas, pedidos, facturas, pagos e inicio de sesión. Actualmente no enviamos correos electrónicos de mercadeo. Si algún día lo hacemos, cada uno incluirá un enlace para cancelar la suscripción y nuestra dirección postal, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148, como lo exige la ley federal CAN-SPAM Act. No enviamos mensajes de texto. **[REVISIÓN DEL ABOGADO]**
 
 ## 9. Aviso de privacidad de Nevada y sus derechos
 
@@ -86,4 +86,4 @@ Nuestro servicio es para adultos, y los clientes deben tener al menos 18 años p
 
 Publicaremos cualquier cambio en esta página y actualizaremos la fecha de entrada en vigor.
 
-**Contacto:** [CONTACT EMAIL], [MAILING ADDRESS]
+**Contacto:** info@nraai.com, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148

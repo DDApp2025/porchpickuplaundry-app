@@ -144,7 +144,7 @@ Guardamos en privado los datos de su solicitud y sus documentos, y los usamos pa
 
 14.3 **Lo que usted necesita.** Un dispositivo con acceso a internet, un navegador web actualizado, una cuenta de correo electrónico que usted pueda abrir, y una forma de ver y guardar o imprimir documentos, como archivos PDF.
 
-14.4 **Copias en papel y retiro del consentimiento.** Usted puede pedir una copia en papel de cualquier documento, o retirar su consentimiento a la entrega electrónica, en cualquier momento escribiendo a info@nraai.com. Las copias en papel cuestan [FEE FOR PAPER COPIES, por ejemplo nada]. Retirar su consentimiento no afecta los documentos ya entregados. Como el portal de Linen Concierges funciona solo de forma electrónica, si usted retira su consentimiento es posible que ya no pueda aceptar pedidos.
+14.4 **Copias en papel y retiro del consentimiento.** Usted puede pedir una copia en papel de cualquier documento, o retirar su consentimiento a la entrega electrónica, en cualquier momento escribiendo a info@nraai.com. Las copias en papel son gratuitas. Retirar su consentimiento no afecta los documentos ya entregados. Como el portal de Linen Concierges funciona solo de forma electrónica, si usted retira su consentimiento es posible que ya no pueda aceptar pedidos.
 
 14.5 **Mantenga al día su correo electrónico.** Si su correo electrónico cambia, avísenos a info@nraai.com. Los avisos enviados al último correo electrónico que usted nos dio se consideran entregados. **[REVISIÓN DEL ABOGADO: PRIORIDAD]**
 
@@ -168,4 +168,4 @@ Guardamos en privado los datos de su solicitud y sus documentos, y los usamos pa
 
 16.5 Este contrato, junto con los Términos de Servicio y la Política de Privacidad, constituye el acuerdo completo entre usted y Porch Pickup Laundry sobre los servicios de Linen Concierge.
 
-**Contacto:** [CONTACT EMAIL], [MAILING ADDRESS]
+**Contacto:** info@nraai.com, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148

@@ -61,7 +61,7 @@ Not started. See `LAUNCH_PLAN.md`.
   - Terms of Service 9: Refunds and payment disputes (PRIORITY)
   - Terms of Service 10: Fraud and misuse (including chargeback abuse)
   - Terms of Service 11: Electronic signatures and notices (PRIORITY)
-  - Terms of Service 12: Emails, not text messages (CAN-SPAM; mailing address still to be added)
+  - Terms of Service 12: Emails, not text messages (CAN-SPAM; mailing address 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148)
   - Terms of Service 13: Accessibility (WCAG 2.1 AA)
   - Terms of Service 14: Age (18 or older to book)
   - Terms of Service 17: dispute resolution, still a placeholder (PRIORITY)
@@ -69,7 +69,8 @@ Not started. See `LAUNCH_PLAN.md`.
   - Privacy Policy 1: cookie sentence now points to Section 7
   - Privacy Policy 3: two new paragraphs (what the assigned Linen Concierge sees and may do with it; what we give Stripe for payouts)
   - Privacy Policy 3: first bullet corrected to match the app. Before accepting, Linen Concierges see only ZIP and area, date and window, estimated bags and Rush; name, phone and street only after they accept
-  - Questions for the attorney the drafts leave open: partial refunds and what happens with no later payouts (6.9); fee for paper copies and whether withdrawing electronic consent may end the ability to accept orders (14.4); whether the application checkbox is enough E-SIGN consent or a separate checkbox is needed; separate IRS consent for electronic 1099s (Stripe collects it); Nevada 603A small-business exemption and opt-out deadline; a real mailing address for CAN-SPAM; whether the account-security and fraud clauses affect contractor status
+  - Questions for the attorney the drafts leave open: partial refunds and what happens with no later payouts (6.9); whether withdrawing electronic consent may end the ability to accept orders (14.4); whether the application checkbox is enough E-SIGN consent or a separate checkbox is needed; separate IRS consent for electronic 1099s (Stripe collects it); Nevada 603A small-business exemption and opt-out deadline; whether the account-security and fraud clauses affect contractor status
+  - Filled in 2026-12-17 from Robert: mailing address 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148 (legal pages and every email footer), contact email info@nraai.com, paper copies free of charge, no phone shown (the [PHONE] placeholders in the terms and liability disclaimer were removed)
   - Privacy Policy 7: Cookies and browser storage
   - Privacy Policy 8: Emails and text messages
   - Privacy Policy 9: Nevada privacy notice and your rights (NRS Chapter 603A; opt out of sale)

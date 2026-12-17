@@ -84,7 +84,7 @@ Sign-in links are for you alone. Do not share them or let anyone else use your a
 
 11.2 To receive them you need a device with internet access, a current web browser and an email account you can open.
 
-11.3 You may ask for a paper copy of any of these documents, or withdraw your consent to electronic delivery, at any time by emailing info@nraai.com. Paper copies cost [FEE FOR PAPER COPIES, for example none]. Withdrawing consent does not affect documents already delivered. Because we handle bookings by email, if you withdraw consent we may not be able to take bookings from you.
+11.3 You may ask for a paper copy of any of these documents, or withdraw your consent to electronic delivery, at any time by emailing info@nraai.com. Paper copies are free of charge. Withdrawing consent does not affect documents already delivered. Because we handle bookings by email, if you withdraw consent we may not be able to take bookings from you.
 
 11.4 Keep your email address current. If it changes, tell us at info@nraai.com. **[ATTORNEY REVIEW: PRIORITY]**
 
@@ -92,7 +92,7 @@ Sign-in links are for you alone. Do not share them or let anyone else use your a
 
 12.1 We send transactional emails about your bookings and orders, such as booking confirmations, bag counts, invoices, payment reminders and sign-in links. These emails are part of the service.
 
-12.2 We do not currently send marketing emails. If we ever do, each one will include a working unsubscribe link and our postal mailing address, [mailing address to be added], as the federal CAN-SPAM Act requires.
+12.2 We do not currently send marketing emails. If we ever do, each one will include a working unsubscribe link and our postal mailing address, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148, as the federal CAN-SPAM Act requires.
 
 12.3 We do not send text messages. **[ATTORNEY REVIEW]**
 
@@ -116,4 +116,4 @@ We may update these terms. The version posted when you book applies to that book
 
 These terms are governed by the laws of the State of Nevada. [DISPUTE RESOLUTION: to be decided with counsel.] **[ATTORNEY REVIEW: PRIORITY]**
 
-**Contact:** [CONTACT EMAIL], [PHONE], [MAILING ADDRESS]
+**Contact:** info@nraai.com, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148
