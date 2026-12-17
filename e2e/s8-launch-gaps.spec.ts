@@ -9,6 +9,13 @@ function tomorrow() {
   return new Date(Date.now() + 36 * 3600_000).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 }
 
+/** A Las Vegas date `days` from today (Rush must be booked by 8 PM the evening before, so tests book 3 days out). */
+function vegasDays(days: number) {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
 async function adminEmails(): Promise<string[]> {
   const { data } = await service().from("settings").select("value").eq("key", "admin_emails").single();
   return (data?.value as string[]) ?? [];
@@ -73,7 +80,7 @@ test("Launch: a Rush booking is priced 25 percent higher and emails every admin"
       city: "Las Vegas",
       state: "NV",
       zip: "89101",
-      pickup_date: tomorrow(),
+      pickup_date: vegasDays(3),
       window: "AM (8am to 12pm)",
       bags: "2 bags",
       rush: "yes",
@@ -141,10 +148,12 @@ test("Launch: Runner sees Rush before accepting and adds specialty items at pick
   await signInAsRunner(page, runnerEmail);
   const card = page.getByTestId(`available-order-${orderId}`);
   await expect(card.getByTestId("rush-badge")).toHaveText("RUSH");
+  await expect(card.getByTestId("rush-deadline")).toContainText("RUSH: return by 8 PM on");
   await expect(card).toContainText("$75.25");
   await card.getByRole("button", { name: "Accept" }).click();
   await expect(page).toHaveURL(new RegExp(`/runner/order/${orderId}`));
   await expect(page.getByTestId("rush-badge")).toBeVisible();
+  await expect(page.getByTestId("rush-deadline")).toContainText("RUSH: return by 8 PM on");
 
   // 3 bags ($105) + 1 comforter ($30) + 2 dog beds ($40) = $175, rush 25 percent = $43.75, total $218.75.
   // Runner 86 percent: 21875 - round(21875 x 0.14 = 3062.5) = 18812 cents.
@@ -231,4 +240,52 @@ test("Launch: scheduled jobs need the cron secret; unaccepted orders alert admin
   await request.get("/api/cron/unaccepted-orders", { headers: { Authorization: `Bearer ${CRON_SECRET}` } });
   const { count } = await db.from("email_log").select("id", { count: "exact", head: true }).eq("related_order_id", order!.id).eq("template", "admin-order-unaccepted");
   expect(count).toBe(alerts.length);
+});
+
+test("Rush: the API refuses Rush with the afternoon window or after the cutoff", async ({ request }) => {
+  const book = (fields: Record<string, string>) =>
+    request.post("/api/bookings", {
+      multipart: {
+        name: "Rae Refused", phone: "(702) 555-0143", email: uniqueEmail("s8-rush-refused"), street: "1 Main St", city: "Las Vegas",
+        state: "NV", zip: "89101", bags: "2 bags", rush: "yes", _gotcha: "", ...fields,
+      },
+      headers: { Accept: "application/json" },
+    });
+  const pm = await book({ pickup_date: vegasDays(3), window: "PM (12pm to 8pm)" });
+  expect(pm.status()).toBe(422);
+  expect((await pm.json()).errors).toContainEqual({ field: "rush", message: "Rush is available for morning pickups." });
+  const today = await book({ pickup_date: vegasDays(0), window: "AM (8am to 12pm)" });
+  expect(today.status()).toBe(422);
+  expect((await today.json()).errors).toContainEqual({ field: "rush", message: "Rush must be booked by 8 PM the evening before pickup." });
+  // Without Rush the same afternoon booking is fine.
+  const plain = await book({ pickup_date: vegasDays(3), window: "PM (12pm to 8pm)", rush: "" });
+  expect(plain.status()).toBe(201);
+});
+
+test("Rush: a Rush order not delivered by 8 PM shows late and alerts admins once", async ({ page, request }) => {
+  const db = service();
+  const customerEmail = uniqueEmail("s8-rush-late");
+  const { data: order } = await db
+    .from("orders")
+    .insert({
+      name: "Lee Late", phone: "7025550144", email: customerEmail, street: "2 Late Ln", city: "Las Vegas", state: "NV", zip: "89101",
+      pickup_date: vegasDays(-1), window: "am", estimated_bags: 2, status: "washing", per_bag_cents: 3500,
+      rush: true, rush_fee_cents: 1750, total_cents: 8750, platform_fee_cents: 1225, runner_payout_cents: 7525, source: "e2e",
+    })
+    .select("id")
+    .single();
+  const orderId = order!.id;
+
+  const run = await request.get("/api/cron/unaccepted-orders", { headers: { Authorization: `Bearer ${CRON_SECRET}` } });
+  expect(run.status()).toBe(200);
+  const alerts = await emailsFor({ template: "admin-rush-late", relatedOrderId: orderId });
+  expect(alerts.map((m) => m.to_email).sort()).toEqual((await adminEmails()).sort());
+  expect(alerts[0].subject).toContain("not delivered by 8 PM");
+  await request.get("/api/cron/unaccepted-orders", { headers: { Authorization: `Bearer ${CRON_SECRET}` } });
+  const { count } = await db.from("email_log").select("id", { count: "exact", head: true }).eq("related_order_id", orderId).eq("template", "admin-rush-late");
+  expect(count).toBe(alerts.length);
+
+  await signInAsAdmin(page);
+  await page.goto(`/admin/orders?q=${encodeURIComponent(customerEmail)}`);
+  await expect(page.getByTestId("rush-late")).toHaveText("Late: not delivered by 8 PM");
 });

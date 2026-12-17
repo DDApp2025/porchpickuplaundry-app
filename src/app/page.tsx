@@ -4,6 +4,7 @@ import { BenefitCards, NeedsList, RunnerHero, RunnerSignInLink, StepsList } from
 import { env } from "@/lib/env";
 import { runnerPitchNumbers } from "@/lib/runner-pitch";
 import { getSettings } from "@/lib/settings";
+import { getT } from "@/i18n/server";
 
 // Home page: an advertisement for prospective Runners (copy from LAUNCH_PLAN.md Part A item 1).
 // Customers book on the marketing site; admins sign in at /admin/login (not linked here).
@@ -15,17 +16,19 @@ export default async function Home() {
   const settings = await getSettings();
   const n = runnerPitchNumbers(settings);
   const marketingHost = env.marketingUrl.replace(/^https?:\/\//, "");
+  const t = await getT("home");
+  const tp = await getT("pitch");
 
   return (
     <BrandShell hero={<RunnerHero n={n} applyHref="/apply" />}>
       <div className="mx-auto max-w-5xl space-y-10 py-4">
         <p className="text-center text-sm">
-          Already a Runner? <RunnerSignInLink />
+          {t("alreadyRunner")} <RunnerSignInLink />
         </p>
 
         <section aria-labelledby="why">
           <h2 id="why" className="text-3xl text-navy mb-5 text-center">
-            Why Runners like it
+            {t("whyTitle")}
           </h2>
           <BenefitCards n={n} />
         </section>
@@ -33,44 +36,39 @@ export default async function Home() {
         <div className="grid gap-5 md:grid-cols-3">
           <section className="card" aria-labelledby="how-it-works">
             <h2 id="how-it-works" className="text-2xl text-navy mb-4">
-              How it works
+              {t("howTitle")}
             </h2>
             <StepsList />
             <p className="mt-4 text-sm text-muted">
-              Then for each order: accept it, pick up the bags from the customer&apos;s porch, wash and fold them at home, bring them back, and get paid.
+              {t("howDetail")}
             </p>
           </section>
 
           <section className="card" aria-labelledby="what-you-need">
             <h2 id="what-you-need" className="text-2xl text-navy mb-4">
-              What you need
+              {t("needTitle")}
             </h2>
             <NeedsList />
           </section>
 
           <section className="card" aria-labelledby="how-pay-works">
             <h2 id="how-pay-works" className="text-2xl text-navy mb-4">
-              How pay works
+              {t("payTitle")}
             </h2>
-            <p className="text-sm mb-2">
-              You keep <strong>{n.runnerPct}% of each order</strong>, including rush fees and specialty items like comforters and dog beds.
-            </p>
-            <p className="text-sm text-muted">
-              You are paid through Stripe. When an order is delivered and the customer has paid, your share is sent to your Stripe account, and Stripe
-              pays it out to your bank.
-            </p>
+            <p className="text-sm mb-2 font-medium">{t("payKeep", { pct: n.runnerPct })}</p>
+            <p className="text-sm text-muted">{t("payHow")}</p>
           </section>
         </div>
 
         <div className="text-center">
           <Link href="/apply" className="btn btn-gold btn-lg">
-            Apply now
+            {tp("applyNow")}
           </Link>
-          <p className="mt-3 text-sm text-muted">Takes about 10 minutes. No cost to join.</p>
+          <p className="mt-3 text-sm text-muted">{tp("smallLine")}</p>
         </div>
 
         <p className="text-center text-sm text-muted">
-          Looking to book a pickup? Go to{" "}
+          {t("customerLine")}{" "}
           <a href={env.marketingUrl} className="text-navy underline">
             {marketingHost}
           </a>

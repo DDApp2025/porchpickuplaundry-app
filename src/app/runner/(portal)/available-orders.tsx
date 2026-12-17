@@ -6,6 +6,7 @@ import useSWR from "swr";
 import type { AvailableOrder } from "@/app/runner/available-data";
 import { formatDate, windowLabel } from "@/lib/format";
 import { formatCents } from "@/lib/pricing";
+import { rushRunnerLine } from "@/lib/rush";
 import { acceptOrder } from "./actions";
 
 const fetcher = async (url: string): Promise<{ orders: AvailableOrder[] }> => {
@@ -100,6 +101,12 @@ export function AvailableOrders({ initial, canAccept = true, runnerPct }: { init
                   {o.rush ? <p className="text-xs text-muted">includes the 25 percent rush fee</p> : null}
                 </div>
               </div>
+              {o.rush ? (
+                <p className="mt-3 rounded-lg border border-gold bg-gold-light px-3 py-2 text-sm font-semibold text-navy" data-testid="rush-deadline">
+                  {rushRunnerLine(o.pickup_date, new Date())}
+                  <span className="block font-normal text-muted">Only accept if you can pick up this morning window and bring it back by 8 PM.</span>
+                </p>
+              ) : null}
               {canAccept ? (
                 <button
                   type="button"
@@ -120,8 +127,8 @@ export function AvailableOrders({ initial, canAccept = true, runnerPct }: { init
       )}
       <p className="mt-4 text-xs text-muted">
         The customer&apos;s name, phone and address show after you accept. Final pay is set at pickup by the bag count and any specialty items
-        (comforters, dog beds, large blankets) you add. Rush orders are marked RUSH: the customer paid 25 percent extra for priority, and your {runnerPct}{" "}
-        percent includes it.
+        (comforters, dog beds, large blankets) you add. Rush orders are marked RUSH: they are picked up in the morning window and must be back the same day by 8 PM. The customer paid 25
+        percent extra, and your {runnerPct} percent includes it.
       </p>
     </div>
   );

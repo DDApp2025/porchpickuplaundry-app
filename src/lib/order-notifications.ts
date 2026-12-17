@@ -12,6 +12,7 @@ import CustomerOrderAccepted from "@/emails/customer-order-accepted";
 import CustomerOrderDeliveredInvoice from "@/emails/customer-order-delivered-invoice";
 import CustomerOrderOutForDelivery from "@/emails/customer-order-out-for-delivery";
 import CustomerOrderPickedUp from "@/emails/customer-order-picked-up";
+import { rushReturnLabel } from "@/lib/rush";
 
 type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
 type OrderStatus = Database["public"]["Enums"]["order_status"];
@@ -76,6 +77,7 @@ export async function notifyOrderStatus(order: OrderRow, to: OrderStatus) {
         bags: order.actual_bags ?? order.estimated_bags,
         lines: invoiceLines(order),
         totalFormatted: formatCents(order.total_cents),
+        rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date()) : null,
       }),
     });
   } else if (to === "out_for_delivery") {

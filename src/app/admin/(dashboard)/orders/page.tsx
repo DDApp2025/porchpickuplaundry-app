@@ -4,6 +4,7 @@ import { OPEN_ORDER_STATUSES } from "@/lib/admin-stats";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatDate, formatPhone, statusLabel, windowLabel } from "@/lib/format";
 import { formatCents } from "@/lib/pricing";
+import { isRushLate } from "@/lib/rush";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -37,7 +38,7 @@ export default async function OrdersPage({
   const supabase = createServiceClient();
   let query = supabase
     .from("orders")
-    .select("id, name, email, phone, city, zip, pickup_date, window, status, estimated_bags, actual_bags, total_cents, runner_id, created_at")
+    .select("id, name, email, phone, city, zip, pickup_date, window, status, estimated_bags, actual_bags, total_cents, runner_id, rush, created_at")
     .order("pickup_date", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(200);
@@ -59,6 +60,7 @@ export default async function OrdersPage({
     supabase.from("runners").select("id, name, status").in("status", ["approved", "suspended"]).order("name"),
   ]);
   const runnerName = new Map((runners ?? []).map((r) => [r.id, r.name]));
+  const now = new Date();
 
   return (
     <div className="space-y-5">
@@ -143,6 +145,12 @@ export default async function OrdersPage({
                   <td className="px-3 py-2">{o.runner_id ? runnerName.get(o.runner_id) ?? "Runner" : <span className="text-muted">None</span>}</td>
                   <td className="px-3 py-2">
                     <StatusBadge status={o.status} />
+                    {o.rush ? <span className="ml-1 rounded-full bg-gold px-2 py-0.5 text-[0.6rem] font-semibold tracking-[0.1em] text-white">RUSH</span> : null}
+                    {isRushLate(o, now) ? (
+                      <span className="mt-1 block text-xs font-semibold text-red-800" data-testid="rush-late">
+                        Late: not delivered by 8 PM
+                      </span>
+                    ) : null}
                   </td>
                 </tr>
               ))}

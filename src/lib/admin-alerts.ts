@@ -11,6 +11,8 @@ import type { Database } from "@/lib/supabase/database.types";
 import AdminNewApplication from "@/emails/admin-new-application";
 import AdminNewBooking from "@/emails/admin-new-booking";
 import AdminOrderUnaccepted from "@/emails/admin-order-unaccepted";
+import AdminRushLate from "@/emails/admin-rush-late";
+import { isRushLate, vegasDate } from "@/lib/rush";
 import { isUnacceptedAlertDue, UNACCEPTED_ALERT_HOURS } from "@/lib/unaccepted";
 
 type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
@@ -132,6 +134,64 @@ export async function alertAdminsUnacceptedOrders(now = new Date()): Promise<{ c
         rush: o.rush,
         openSince: formatDateTime(o.pending_since),
         hours: UNACCEPTED_ALERT_HOURS,
+        adminOrderUrl: `${env.appUrl}/admin/orders/${o.id}`,
+      }),
+    });
+    alerted.push(o.id);
+  }
+  return { checked: data?.length ?? 0, alerted };
+}
+
+/**
+ * Emails admins once about each Rush order not marked delivered by 8 PM Las Vegas time on its pickup date
+ * (src/lib/rush.ts). Each order is claimed first (rush_late_alert_at set where it is still empty), so overlapping
+ * runs cannot email twice. Called by the scheduled job /api/cron/unaccepted-orders.
+ */
+export async function alertAdminsLateRushOrders(now = new Date()): Promise<{ checked: number; alerted: string[] }> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase
+    .from("orders")
+    .select("*")
+    .eq("rush", true)
+    .is("rush_late_alert_at", null)
+    .not("status", "in", "(delivered,completed,canceled,no_show)")
+    .lte("pickup_date", vegasDate(now))
+    .order("pickup_date", { ascending: true })
+    .limit(200);
+  if (error) throw new Error(`Could not load Rush orders: ${error.message}`);
+
+  const late = (data ?? []).filter((o) => isRushLate(o, now));
+  if (!late.length) return { checked: data?.length ?? 0, alerted: [] };
+
+  const adminEmails = (await getSettings()).admin_emails;
+  const runnerIds = [...new Set(late.map((o) => o.runner_id).filter((id): id is string => Boolean(id)))];
+  const { data: runners } = runnerIds.length ? await supabase.from("runners").select("id, name").in("id", runnerIds) : { data: [] };
+  const runnerName = new Map((runners ?? []).map((r) => [r.id, r.name]));
+
+  const alerted: string[] = [];
+  for (const o of late) {
+    const { data: claimed } = await supabase
+      .from("orders")
+      .update({ rush_late_alert_at: now.toISOString() })
+      .eq("id", o.id)
+      .is("rush_late_alert_at", null)
+      .select("id")
+      .maybeSingle();
+    if (!claimed) continue;
+    await emailAdmins({
+      adminEmails,
+      subject: `Rush order ${shortOrderNumber(o.id)} is late: not delivered by 8 PM`,
+      template: "admin-rush-late",
+      relatedOrderId: o.id,
+      react: createElement(AdminRushLate, {
+        orderNumber: shortOrderNumber(o.id),
+        customerName: o.name,
+        customerContact: o.email || formatPhone(o.phone),
+        area: areaForZip(o.zip),
+        zip: o.zip,
+        pickupDate: formatDate(o.pickup_date),
+        statusLabel: statusLabel(o.status),
+        runnerName: o.runner_id ? runnerName.get(o.runner_id) ?? "Runner" : "No Runner yet",
         adminOrderUrl: `${env.appUrl}/admin/orders/${o.id}`,
       }),
     });

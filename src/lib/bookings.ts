@@ -11,6 +11,7 @@ import { formatCents, parseBags, parseRush } from "@/lib/pricing";
 import { alertAdminsNewBooking } from "@/lib/admin-alerts";
 import { runnerSharePct } from "@/lib/runner-pitch";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { rushBookingProblem, rushReturnLabel } from "@/lib/rush";
 import { areaForZip, normalizeZip } from "@/lib/service-areas";
 import { countReadyRunners } from "@/lib/runners";
 import { getSettings } from "@/lib/settings";
@@ -109,6 +110,11 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
   if (parsed.success && parsed.data.pickup_date < todayInVegas()) {
     errors.push({ field: "pickup_date", message: "Please choose today or a future date." });
   }
+  // Rush means same day: morning window only, booked by 8 PM the evening before (src/lib/rush.ts).
+  if (parsed.success && parsed.data.rush) {
+    const problem = rushBookingProblem({ window: parseWindow(parsed.data.window)!, pickupDate: parsed.data.pickup_date }, new Date());
+    if (problem) errors.push({ field: "rush", message: problem });
+  }
   if (!parsed.success || errors.length) return { ok: false, errors };
 
   const input = parsed.data;
@@ -205,6 +211,7 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[]) {
         windowLabel: win,
         bags: order.estimated_bags === 1 ? "Under 2 bags" : `${order.estimated_bags} bags`,
         rush: order.rush,
+        rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date()) : null,
         estimatedTotal: formatCents(order.total_cents),
         statusUrl: link.url,
         ttlMinutes: LINK_TTL_MINUTES.customer,
@@ -268,6 +275,7 @@ export async function notifyRunnersOfNewOrder(order: OrderRow) {
         windowLabel: windowLabel(order.window),
         bags: order.estimated_bags,
         rush: order.rush,
+        rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date()) : null,
         runnerPct: runnerSharePct(settings),
         payoutFormatted: formatCents(order.runner_payout_cents),
         portalUrl: `${env.appUrl}/runner`,

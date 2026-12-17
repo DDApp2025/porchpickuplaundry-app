@@ -7,7 +7,7 @@ export const metadata = { title: "Admin sign in" };
 
 export default function AdminLoginPage() {
   return (
-    <BrandShell badge="ADMIN">
+    <BrandShell badge="ADMIN" languageSwitch={false}>
       <div className="mx-auto max-w-md card mt-8">
         <h1 className="text-2xl text-navy mb-2">Admin sign in</h1>
         <p className="text-sm text-muted mb-5">We will email you a one-time sign-in link.</p>

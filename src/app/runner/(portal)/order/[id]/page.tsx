@@ -8,6 +8,7 @@ import { RUNNER_NEXT_STEP } from "@/lib/orders";
 import { formatCents, invoiceLineItems, MAX_SPECIALTY_COUNT, SPECIALTY_KINDS } from "@/lib/pricing";
 import { getSettings } from "@/lib/settings";
 import { runnerSharePct } from "@/lib/runner-pitch";
+import { rushRunnerLine } from "@/lib/rush";
 import { createServiceClient } from "@/lib/supabase/service";
 import { PostForm } from "@/components/action-form";
 
@@ -68,7 +69,8 @@ export default async function RunnerOrderPage({
       </div>
       {o.rush && !["delivered", "completed", "canceled", "no_show"].includes(o.status) ? (
         <p className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm">
-          Rush order: the customer paid 25 percent extra for priority. Please do it first.
+          <strong className="block text-navy" data-testid="rush-deadline">{rushRunnerLine(o.pickup_date, new Date())}</strong>
+          Rush order: the customer paid 25 percent extra for same-day service. Please do it first.
         </p>
       ) : null}
       {notice ? (

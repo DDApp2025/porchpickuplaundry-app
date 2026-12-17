@@ -1,7 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { getT } from "@/i18n/server";
+import type { Translator } from "@/i18n/translate";
 
-// Runner recruiting copy (LAUNCH_PLAN.md Part A item 1), used on / (full) and /apply (short).
+// Runner recruiting copy (LAUNCH_PLAN.md Part A item 1), used on / (full) and /apply (short). The text is in
+// src/i18n/messages (namespace pitch), in English and Spanish.
 // Every number is computed from settings by runnerPitchNumbers() so the page always matches real pricing.
 // Runners are independent contractors: this copy avoids "job", "employee", "hire" and "shift schedule".
 
@@ -67,40 +70,40 @@ const ICONS = {
   ),
 };
 
-export function benefits(n: RunnerPitchNumbers) {
+export function benefits(n: RunnerPitchNumbers, t: Translator<"pitch">) {
   return [
-    { icon: ICONS.clock, title: "Work when you want.", body: "No shifts and no minimum hours. Accept only the orders that fit your day." },
-    { icon: ICONS.home, title: "Earn from home.", body: "The washing and folding happen at your place, around your life." },
-    { icon: ICONS.pin, title: "Stay close to home.", body: "You choose the neighborhoods you serve, so the drives are short." },
-    { icon: ICONS.tag, title: "Know your pay up front.", body: "You see what an order pays before you accept it." },
-    { icon: ICONS.bank, title: "Paid straight to your bank.", body: "Stripe sends your earnings after the order is delivered and paid." },
-    { icon: ICONS.up, title: "Earn more on bigger orders.", body: `Rush orders pay ${n.rushPct}% more. Comforters and blankets pay extra.` },
+    { icon: ICONS.clock, title: t("benefit1Title"), body: t("benefit1Body") },
+    { icon: ICONS.home, title: t("benefit2Title"), body: t("benefit2Body") },
+    { icon: ICONS.pin, title: t("benefit3Title"), body: t("benefit3Body") },
+    { icon: ICONS.tag, title: t("benefit4Title"), body: t("benefit4Body") },
+    { icon: ICONS.bank, title: t("benefit5Title"), body: t("benefit5Body") },
+    { icon: ICONS.up, title: t("benefit6Title"), body: t("benefit6Body", { rushPct: n.rushPct }) },
   ];
 }
 
-export const STEPS = ["Apply in about 10 minutes.", "We review your application within 2 business days.", "Start accepting orders near you."];
-
-export const NEEDS = ["A car and car insurance", "A driver's license", "A washer and dryer at home", "A smartphone"];
+const STEP_KEYS = ["step1", "step2", "step3"] as const;
+const NEED_KEYS = ["need1", "need2", "need3", "need4"] as const;
 
 /** Full-width navy advertisement: label, headline, line, Apply now, small line, and the three stats. */
-export function RunnerHero({ n, applyHref, compact = false }: { n: RunnerPitchNumbers; applyHref: string; compact?: boolean }) {
+export async function RunnerHero({ n, applyHref, compact = false }: { n: RunnerPitchNumbers; applyHref: string; compact?: boolean }) {
+  const t = await getT("pitch");
   const stats = [
-    { number: n.standardPay, label: `Your pay on a standard ${n.standardBags}-bag order` },
-    { number: `${n.runnerPct}%`, label: "Of every order goes to you" },
-    { number: "$0", label: "To join. No fees and no quotas." },
+    { number: n.standardPay, label: t("statPay", { bags: n.standardBags }) },
+    { number: `${n.runnerPct}%`, label: t("statPct") },
+    { number: "$0", label: t("statJoin") },
   ];
   return (
     <section className="bg-navy text-cream border-b-4 border-gold" data-testid="runner-hero">
       <div className={`mx-auto max-w-5xl px-4 text-center ${compact ? "py-8 sm:py-10" : "py-12 sm:py-16"}`}>
-        <p className="text-gold uppercase tracking-[0.25em] text-xs font-semibold mb-3">BECOME A RUNNER</p>
-        <h1 className={`font-display text-cream mb-4 ${compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-6xl"}`}>Get paid to do laundry from home.</h1>
+        <p className="text-gold uppercase tracking-[0.25em] text-xs font-semibold mb-3">{t("label")}</p>
+        <h1 className={`font-display text-cream mb-4 ${compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-6xl"}`}>{t("headline")}</h1>
         <p className="mx-auto max-w-2xl text-cream/90 text-base sm:text-lg mb-7">
-          Pick up laundry from your neighbors, wash and fold it with your own washer and dryer, and bring it back. You keep {n.runnerPct}% of every order.
+          {t("line", { pct: n.runnerPct })}
         </p>
         <a href={applyHref} className="btn btn-gold btn-lg">
-          Apply now
+          {t("applyNow")}
         </a>
-        <p className="mt-3 text-sm text-cream/80">Takes about 10 minutes. No cost to join.</p>
+        <p className="mt-3 text-sm text-cream/80">{t("smallLine")}</p>
         <dl className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-3">
           {stats.map((s) => (
             <div key={s.label} className="rounded-xl bg-navy-mid/60 px-4 py-5">
@@ -117,10 +120,11 @@ export function RunnerHero({ n, applyHref, compact = false }: { n: RunnerPitchNu
   );
 }
 
-export function BenefitCards({ n }: { n: RunnerPitchNumbers }) {
+export async function BenefitCards({ n }: { n: RunnerPitchNumbers }) {
+  const t = await getT("pitch");
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {benefits(n).map((b) => (
+      {benefits(n, t).map((b) => (
         <li key={b.title} className="card flex gap-3">
           <Icon>{b.icon}</Icon>
           <div>
@@ -133,41 +137,44 @@ export function BenefitCards({ n }: { n: RunnerPitchNumbers }) {
   );
 }
 
-export function StepsList() {
+export async function StepsList() {
+  const t = await getT("pitch");
   return (
     <ol className="space-y-3">
-      {STEPS.map((s, i) => (
-        <li key={s} className="flex items-center gap-3">
+      {STEP_KEYS.map((k, i) => (
+        <li key={k} className="flex items-center gap-3">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy text-cream text-sm font-semibold">{i + 1}</span>
-          <span>{s}</span>
+          <span>{t(k)}</span>
         </li>
       ))}
     </ol>
   );
 }
 
-export function NeedsList() {
+export async function NeedsList() {
+  const t = await getT("pitch");
   return (
     <>
       <ul className="space-y-2">
-        {NEEDS.map((x) => (
-          <li key={x} className="flex gap-2">
+        {NEED_KEYS.map((k) => (
+          <li key={k} className="flex gap-2">
             <span className="text-gold font-semibold" aria-hidden="true">
               &#10003;
             </span>
-            {x}
+            {t(k)}
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-sm text-muted">You use your own fragrance-free detergent and supplies.</p>
+      <p className="mt-3 text-sm text-muted">{t("detergent")}</p>
     </>
   );
 }
 
-export function RunnerSignInLink() {
+export async function RunnerSignInLink() {
+  const t = await getT("pitch");
   return (
     <Link href="/runner/login" className="text-navy underline">
-      Runner sign in
+      {t("runnerSignIn")}
     </Link>
   );
 }

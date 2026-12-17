@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { LanguageSwitch } from "@/components/language-switch";
+import { ShellFooterLinks } from "@/components/shell-footer";
 
 /**
  * Page frame shared by every area of the app: navy header with the wordmark, cream page, small footer.
  * badge shows a small gold label next to the wordmark (for example RUNNER or ADMIN).
  * hero renders full width between the header and the page content.
+ * languageSwitch shows English | Español in the header (every public page; the admin dashboard turns it off).
  */
 export function BrandShell({
   children,
@@ -11,17 +14,19 @@ export function BrandShell({
   nav,
   hero,
   homeHref = "/",
+  languageSwitch = true,
 }: {
   children: React.ReactNode;
   badge?: string;
   nav?: React.ReactNode;
   hero?: React.ReactNode;
   homeHref?: string;
+  languageSwitch?: boolean;
 }) {
   return (
     <div className="min-h-screen flex flex-col">
       <header className="bg-navy text-cream">
-        <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between gap-3">
+        <div className="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <Link href={homeHref} className="flex items-center gap-2 shrink-0">
             <span className="font-display text-lg sm:text-xl tracking-wide">Porch Pickup Laundry</span>
             {badge ? (
@@ -33,26 +38,15 @@ export function BrandShell({
               </span>
             ) : null}
           </Link>
-          {nav ? <nav className="flex items-center gap-1 sm:gap-3 text-sm overflow-x-auto">{nav}</nav> : null}
+          {languageSwitch ? <LanguageSwitch /> : null}
+          {nav ? <nav className="flex items-center gap-1 sm:gap-3 text-sm overflow-x-auto w-full sm:w-auto">{nav}</nav> : null}
         </div>
       </header>
       {hero}
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-6">{children}</main>
       <footer className="border-t border-stone bg-cream-2">
         <div className="mx-auto max-w-6xl px-4 py-4 text-xs text-muted flex flex-wrap gap-x-4 gap-y-1">
-          <span>Porch Pickup Laundry, Las Vegas NV</span>
-          <Link href="/terms" className="hover:underline">
-            Terms
-          </Link>
-          <Link href="/privacy" className="hover:underline">
-            Privacy
-          </Link>
-          <Link href="/runner-agreement" className="hover:underline">
-            Runner Agreement
-          </Link>
-          <Link href="/liability" className="hover:underline">
-            Liability
-          </Link>
+          <ShellFooterLinks />
         </div>
       </footer>
     </div>

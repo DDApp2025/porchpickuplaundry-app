@@ -25,6 +25,12 @@ function marketingHtml(): string | null {
   }
 }
 
+function inDays(days: number) {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
 function tomorrow() {
   const d = new Date(Date.now() + 36 * 3600_000);
   return d.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
@@ -229,8 +235,9 @@ test.describe("Session 5: marketing site form", () => {
     await f.locator('[name="street"]').fill("300 Main St");
     await f.locator('[name="city"]').fill("Las Vegas");
     await f.locator('[name="zip"]').fill("89101");
-    await f.locator('[name="pickup_date"]').fill(tomorrow());
-    await f.locator('[name="window"]').selectOption({ label: "PM (12pm to 8pm)" });
+    // Rush is morning only and must be booked by 8 PM the evening before, so a Rush booking is 3 days out.
+    await f.locator('[name="pickup_date"]').fill(opts.rush ? inDays(3) : tomorrow());
+    await f.locator('[name="window"]').selectOption({ index: opts.rush ? 1 : 2 });
     await f.locator('[name="bags"]').selectOption({ label: "2 bags" });
     if (opts.rush) await f.locator('[name="rush"]').check();
     await f.getByRole("button", { name: "Schedule Pickup" }).click();

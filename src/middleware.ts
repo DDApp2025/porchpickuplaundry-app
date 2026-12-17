@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_OVERRIDE_HEADER } from "@/i18n/config";
 
 /**
  * Refreshes the Supabase session on every request and guards the admin and Runner areas.
@@ -7,11 +8,31 @@ import { NextResponse, type NextRequest } from "next/server";
  * Non-admins who reach /admin are sent to /.
  */
 export async function middleware(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  const path = request.nextUrl.pathname;
+  // Match whole path segments, so /runner-agreement is not treated as part of /runner.
+  const inArea = (area: string) => path === area || path.startsWith(`${area}/`);
+
+  // Language (LAUNCH_PLAN.md item 13). A link with ?lang=es (for example from porchpickuplaundry.com) sets the
+  // visitor's language. The admin dashboard always renders in English.
+  const langParam = request.nextUrl.searchParams.get("lang");
+  const chosen = isLocale(langParam) ? langParam : null;
+  if (chosen) request.cookies.set(LOCALE_COOKIE, chosen);
+  const forward = () => {
+    const h = new Headers(request.headers);
+    if (inArea("/admin")) h.set(LOCALE_OVERRIDE_HEADER, "en");
+    else h.delete(LOCALE_OVERRIDE_HEADER);
+    return NextResponse.next({ request: { headers: h } });
+  };
+  const remember = (res: NextResponse) => {
+    if (chosen) res.cookies.set(LOCALE_COOKIE, chosen, { path: "/", maxAge: LOCALE_COOKIE_MAX_AGE, sameSite: "lax" });
+    return res;
+  };
+
+  let response = forward();
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return response;
+  if (!url || !key) return remember(response);
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -20,7 +41,7 @@ export async function middleware(request: NextRequest) {
       },
       setAll(cookiesToSet) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = forward();
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
       },
     },
@@ -30,10 +51,6 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const path = request.nextUrl.pathname;
-  // Match whole path segments, so /runner-agreement is not treated as part of /runner.
-  const inArea = (area: string) => path === area || path.startsWith(`${area}/`);
-
   const redirect = (to: string) => {
     const target = request.nextUrl.clone();
     target.pathname = to;
@@ -41,7 +58,7 @@ export async function middleware(request: NextRequest) {
     // 303 for form posts (for example /admin/act), so the browser does not post again to the new page.
     const res = NextResponse.redirect(target, request.method === "GET" || request.method === "HEAD" ? 307 : 303);
     response.cookies.getAll().forEach((c) => res.cookies.set(c));
-    return res;
+    return remember(res);
   };
 
   if (inArea("/admin") && path !== "/admin/login") {
@@ -54,7 +71,7 @@ export async function middleware(request: NextRequest) {
     if (!user) return redirect("/runner/login");
   }
 
-  return response;
+  return remember(response);
 }
 
 // /api/bookings (public, cross-origin), /api/stripe/webhook (signed by Stripe, needs the raw request) and /api/cron/*

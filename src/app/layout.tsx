@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Jost, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import { I18nProvider } from "@/i18n/client";
+import { getLocale } from "@/i18n/server";
+import { MESSAGES } from "@/i18n/messages";
 
 // Same Google Fonts families and weights as porchpickuplaundry.com, self-hosted by next/font.
 const playfair = Playfair_Display({
@@ -16,14 +19,16 @@ const jost = Jost({
   weight: ["300", "400", "500", "600"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "Porch Pickup Laundry",
-    template: "%s | Porch Pickup Laundry",
-  },
-  description:
-    "Wash and fold with free pickup and delivery in Las Vegas, Henderson, Summerlin, and North Las Vegas.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return {
+    title: {
+      default: "Porch Pickup Laundry",
+      template: "%s | Porch Pickup Laundry",
+    },
+    description: MESSAGES[locale].meta.description,
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -31,15 +36,16 @@ export const viewport: Viewport = {
   themeColor: "#1a2744",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale();
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body className={`${playfair.variable} ${jost.variable} antialiased min-h-screen`}>
-        {children}
+        <I18nProvider locale={locale}>{children}</I18nProvider>
       </body>
     </html>
   );

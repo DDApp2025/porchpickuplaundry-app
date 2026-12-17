@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatDate, formatDateTime, formatPhone, statusLabel, windowLabel } from "@/lib/format";
 import { invoiceNumber } from "@/lib/order-notifications";
+import { isRushLate } from "@/lib/rush";
 import { formatCents, invoiceLineItems } from "@/lib/pricing";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
@@ -78,7 +79,7 @@ export default async function AdminOrderDetail({
           <Row label="Email" value={o.email ?? ""} />
           <Row label="Address" value={`${o.street}, ${o.city}, ${o.state} ${o.zip}`} />
           <Row label="Pickup" value={`${formatDate(o.pickup_date)}, ${windowLabel(o.window)}`} />
-          <Row label="Rush service" value={o.rush ? "Yes (+25 percent)" : "No"} />
+          <Row label="Rush service" value={o.rush ? `Yes (+25 percent), due back by 8 PM on ${formatDate(o.pickup_date)}${isRushLate(o, new Date()) ? ". LATE: not delivered by 8 PM" : ""}` : "No"} />
           <Row label="Details" value={o.order_details ?? ""} />
           <Row label="Booked" value={formatDateTime(o.created_at)} />
           <Row label="Source" value={o.source} />

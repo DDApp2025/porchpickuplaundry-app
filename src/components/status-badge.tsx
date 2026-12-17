@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/i18n/client";
 import { statusLabel } from "@/lib/format";
 
 const tone: Record<string, string> = {
@@ -24,10 +27,12 @@ const tone: Record<string, string> = {
   failed: "bg-red-50 text-red-900 border-red-300",
 };
 
+/** The status in the page's language (always English on the admin dashboard). */
 export function StatusBadge({ status }: { status: string }) {
+  const locale = useLocale();
   return (
     <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${tone[status] ?? "bg-cream-2 text-navy border-stone"}`}>
-      {statusLabel(status)}
+      {statusLabel(status, locale)}
     </span>
   );
 }

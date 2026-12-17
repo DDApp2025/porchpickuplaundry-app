@@ -12,6 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <BrandShell
       badge="ADMIN"
+      languageSwitch={false}
       homeHref="/admin"
       nav={
         <>
