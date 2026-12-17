@@ -39,18 +39,19 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
 
   // 3. Runner signs in from the approval email, which explains the Stripe payout setup.
   const approval = await latestEmail(runnerEmail, { template: "application-approved" });
-  expect(approval.body_text).toContain("Stripe");
+  expect(approval.body_text).toContain("add your bank account");
+  expect(approval.body_text).not.toContain("Stripe");
   await openSignInLink(runner, extractLink(approval.body_text));
   await expect(runner).toHaveURL(/\/runner$/);
 
   // 3b. Runner sets up payouts with Stripe (mock onboarding) before they can accept orders.
   await expect(runner.getByTestId("stripe-setup-needed")).toBeVisible();
-  await runner.getByRole("link", { name: "Set up payouts with Stripe" }).click();
+  await runner.getByRole("link", { name: "Add your bank account" }).click();
   await expect(runner).toHaveURL(/\/dev\/stripe-onboarding\/acct_mock_/);
   await runner.getByRole("button", { name: "Finish onboarding (test)" }).click();
   await expect(runner).toHaveURL(/\/runner\/profile\?notice=/);
-  await expect(runner.getByRole("status")).toContainText("Payouts are set up with Stripe");
-  await expect(runner.getByTestId("stripe-card")).toContainText("Ready");
+  await expect(runner.getByRole("status")).toContainText("Your bank account is added");
+  await expect(runner.getByTestId("stripe-card")).toContainText("Bank account added");
   const { data: runnerRow } = await db.from("runners").select("id, stripe_ready, stripe_account_id").eq("email", runnerEmail).single();
   expect(runnerRow?.stripe_ready).toBe(true);
   await admin.goto("/admin");

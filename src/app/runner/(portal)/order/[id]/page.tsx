@@ -50,7 +50,7 @@ export default async function RunnerOrderPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
-  const { runner } = await requireRunner();
+  const { userId, runner } = await requireRunner();
   const { id } = await params;
   const { notice, error } = await searchParams;
   const locale = await getLocale();
@@ -245,7 +245,8 @@ export default async function RunnerOrderPage({
               <li key={e.id}>
                 <span className="text-muted">{formatDateTime(e.created_at, locale)}</span>{" "}
                 {e.to_status ? statusLabel(e.to_status, locale) : e.event_type.replace(/_/g, " ")}
-                {e.note ? <span className="block text-muted">{e.note}</span> : null}
+                {/* Only the Runner's own notes: system and admin notes are internal (payment ids, Stripe wording). */}
+                {e.note && e.actor_id === userId ? <span className="block text-muted">{e.note}</span> : null}
               </li>
             ))}
           </ul>

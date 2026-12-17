@@ -25,6 +25,7 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 - [x] New home page live at https://app.porchpickuplaundry.com (shows $60.20 and 86%)
 - [x] Become a Runner menu link, footer link and section published early to the live site https://porchpickuplaundry.com (Robert's request)
 - [x] Item 13: English and Spanish with an English | Español switch in the top bar, live on both sites; emails in each person's language; Stripe Checkout in Spanish; legal pages translated (English governs)
+- [x] Item 16: Runners read "your bank account", never "Stripe account", in English and Spanish: Runner ad on / and /apply, application form, Runner portal, profile, earnings, approval email, and the website Runner section. The setup step is "Add your bank account"; status reads "Bank account added" or "Bank account needed". Stripe is named once, in small print on the profile page. Admin pages keep Stripe. The contractor agreement still names Stripe (see attorney review).
 
 ## Part B: Email key
 
@@ -39,5 +40,5 @@ Not started. See `LAUNCH_PLAN.md`.
 
 - [ ] A native Spanish speaker should read the Spanish pages and emails before launch
 - [ ] If you change specialty prices in admin settings, tell Claude Code to update the website to match.
-- [ ] Attorney review of the legal drafts (including the Spanish translations, which say the English version governs, and the Spanish wording for "not an employee")
+- [ ] Attorney review of the legal drafts (including the Spanish translations, which say the English version governs, and the Spanish wording for "not an employee"; the contractor agreement sections 2.4 and 6.3 to 6.7 still name Stripe and "your Stripe account", which is accurate for a contract, so the attorney decides whether to keep that or say "your bank account")
 - See `LAUNCH_PLAN.md` Part F for the rest.

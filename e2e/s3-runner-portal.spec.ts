@@ -128,10 +128,10 @@ test("Session 3 (Stripe): a Runner who has not finished Stripe setup cannot acce
   const card = page.getByTestId(`available-order-${order!.id}`);
   await expect(card).toBeVisible();
   await expect(card.getByRole("button", { name: "Accept", exact: true })).toHaveCount(0);
-  await expect(card.getByRole("button", { name: /set up Stripe payouts first/ })).toBeDisabled();
+  await expect(card.getByRole("button", { name: /add your bank account first/ })).toBeDisabled();
 
   await page.goto("/runner/profile");
-  await expect(page.getByTestId("stripe-card")).toContainText("Not started");
+  await expect(page.getByTestId("stripe-card")).toContainText("Bank account needed");
 
   // The database refuses too, even if the page is bypassed.
   const client = await runnerSession(runnerEmail, { insert: false });

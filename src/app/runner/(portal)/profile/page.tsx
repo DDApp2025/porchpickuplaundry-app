@@ -53,7 +53,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <div className="card space-y-3" data-testid="stripe-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl text-navy">{t("payoutsTitle")}</h2>
-          <StripeStatus runner={runner} />
+          <StripeStatus runner={runner} forRunner />
         </div>
         {badge === "ready" ? (
           <p className="text-sm text-muted">{t("payoutsReady")}</p>

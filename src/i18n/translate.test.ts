@@ -16,6 +16,31 @@ function flatten(d: Dict, prefix = ""): Record<string, string> {
 }
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
+/**
+ * LAUNCH_PLAN item 16: Runners are told their pay goes to their bank account, never to a "Stripe account".
+ * Stripe is named once, in small print on the profile page (runner.stripeLanguage). The admin-only status
+ * badge texts (runner.stripeBadge and the badge* keys) may keep the word, since admin pages show them.
+ */
+const RUNNER_NAMESPACES = ["pitch", "home", "apply", "runner"];
+const RUNNER_EMAIL_KEYS = ["email.aprStripe"];
+const STRIPE_ALLOWED = new Set(["runner.stripeLanguage", "runner.stripeBadge"]);
+
+describe("Runner pay wording (item 16)", () => {
+  for (const locale of LOCALES) {
+    it(`${locale}: Runner texts say bank account, not Stripe`, () => {
+      const dict = flatten(MESSAGES[locale] as unknown as Dict);
+      for (const [key, text] of Object.entries(dict)) {
+        const runnerFacing = RUNNER_NAMESPACES.includes(key.split(".")[0]) || RUNNER_EMAIL_KEYS.includes(key);
+        if (!runnerFacing) continue;
+        expect(text, key).not.toMatch(/stripe account|cuenta de stripe|zelle|venmo/i);
+        if (!STRIPE_ALLOWED.has(key)) expect(text, key).not.toMatch(/stripe/i);
+      }
+      expect(dict["pitch.benefit5Title"]).toMatch(locale === "en" ? /bank account/ : /cuenta bancaria/);
+      expect(dict["runner.setUpStripe"]).toMatch(locale === "en" ? /^Add your bank account$/ : /cuenta bancaria/);
+    });
+  }
+});
+
 describe("translation files", () => {
   const en = flatten(MESSAGES.en as unknown as Dict);
   for (const locale of LOCALES) {

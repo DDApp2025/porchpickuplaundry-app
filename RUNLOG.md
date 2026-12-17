@@ -366,3 +366,20 @@ Robert: do 14, 15 and 13 in one run, publish the language button to both live si
 - Unit: 107 of 107, new for Rush rules and for translation completeness.
 - `npx supabase db reset`, then end-to-end: 39 of 39. New: Rush refusal, Rush deadline on the Runner card, Rush late alert and admin flag; the language switch and remembered choice; Spanish browser first visit; `?lang=es`; no missing translation on any public page in either language or in the Spanish Runner portal and customer order page; Spanish booking errors and email; admin stays English.
 - Lint, typecheck, em-dash check: pass. All 19 email templates render.
+
+## 2026-12-17T16:40:00Z | Launch Part A | Item 16: Runner pay goes to "your bank account"
+
+**What changed (English and Spanish):**
+- Runner ad benefit card 5, the new pay line: "Paid straight to your bank account." / "Your earnings go to your bank after each order is delivered and paid." Spanish: "Pago directo a su cuenta bancaria." The home page "How pay works" line says the same.
+- The payout setup step is "Add your bank account" (Spanish "Agregar su cuenta bancaria"), described as "Add the bank account where you want to be paid. It takes about 5 minutes on a secure form." This is on the Runner home notice, the Accept button gate, the profile card (now titled "Your bank account"), the earnings page, the application form's pay section and the approval email.
+- Runner status badge: "Bank account added" or "Bank account needed". The admin pages use the same component with the old "Stripe: Not started / In progress / Ready" labels, as allowed.
+- The Stripe Express dashboard link reads "See your payouts and tax forms". Return and error messages after the secure form no longer name Stripe.
+- **Stripe is named once,** in small print on the profile page: "The secure form is run by Stripe, our payment company. Its pages show in the language your browser is set to."
+- **Order history:** the Runner's order page now shows only the Runner's own notes. System and admin notes (payment ids, "paid through Stripe", refund instructions) were internal and showed there before.
+- **Debit card:** not mentioned. I did not confirm that this Stripe setup offers a debit card, so the wording says bank account only. Zelle and Venmo are never offered.
+- **Website** (`main`, live, and merged into `app-backend-form`): the Runner section now ends "paid straight to your bank account" (Spanish "pagado directo a su cuenta bancaria").
+- **Not changed:** customer payment wording ("Payments are processed by Stripe") stays, since item 16 is about Runners. The contractor agreement still names Stripe, which is accurate for a contract, so it is added to the attorney review list in LAUNCH.md. The test-only mock Stripe pages under /dev are not shown in production.
+
+**Tests:** a new unit test fails if any Runner-facing text (pitch, home, apply, runner, approval email) in any language says "Stripe account", Zelle or Venmo, or names Stripe outside the one allowed line. The end-to-end tests now expect the new labels. Unit 109 of 109, end-to-end 39 of 39, lint, typecheck and the em-dash check pass, 19 of 19 emails render.
+
+**Database:** no change. The database update still lists 1 item.
