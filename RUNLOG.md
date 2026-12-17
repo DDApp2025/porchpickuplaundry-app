@@ -465,3 +465,10 @@ Robert gave these details, and I filled them in:
 - **Contact email:** the [CONTACT EMAIL] placeholders now read info@nraai.com, the public contact email Robert gave for Part A.
 
 **Checks:** unit 116 of 116, tsc, em-dash check, 20 of 20 emails render with the address.
+
+## 2026-12-17: Stripe test keys live
+
+- **Vercel:** Robert put STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and STRIPE_CONNECT_WEBHOOK_SECRET into Vercel Production and Preview with the script (all 6 entries listed, values hidden). STRIPE_MOCK is not set. Production was redeployed (aliased to app.porchpickuplaundry.com).
+- **Unsigned post:** returns 400 "Invalid signature", not 500 "not configured", so the secrets are loaded.
+- **Signed event:** `stripe trigger checkout.session.completed` in the sandbox Workbench shell was delivered to `app-payments` with 200 OK. The signature checked against STRIPE_WEBHOOK_SECRET, and the app ignored the event because it carries no invoice id.
+- **Not yet exercised:** the Connect secret and live API calls with the secret key. Part D's test Linen Concierge signup and test order will cover them.
