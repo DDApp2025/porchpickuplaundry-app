@@ -491,3 +491,13 @@ Robert saw it on the live portal after adding the test bank account.
 - **New test (e2e s3):** presses "Refresh now", expects 200 from `/api/concierge/available`, and checks that no refresh error appears. The existing tests missed the bug because none waited for a refresh.
 
 **Checks:** e2e s3, s7 and s8 (12 tests) pass, tsc, lint and the em-dash check pass.
+
+## 2026-12-17: "Accepted by Runner" in order history
+
+Found during Part D, in the live test order's history.
+- **Cause:** the `claim_order` database function writes the note "Accepted by Runner". Its error messages still said "Runners" and "Stripe", but those never reach the screen.
+- **Database update 3 (`20261217000004_concierge_accept_note.sql`):** recreates `claim_order` with "Accepted by Linen Concierge" and plain messages, and renames the existing notes.
+- **Linen Concierge order page:** hides the accept note, since it only repeats "Accepted" (this works before the database update too). Other history lines get labels in English and Spanish ("Bag count or items changed", "Problem reported", "Note") instead of raw names like "bag count adjusted".
+- **Tests:** e2e s3 now checks that the order page never shows "Runner" or "bag count adjusted", and expects the new message.
+
+**Checks:** e2e s3, s7, s9 and s11 pass, tsc, lint and the em-dash check pass.

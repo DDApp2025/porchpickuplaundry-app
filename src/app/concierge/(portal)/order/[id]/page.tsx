@@ -27,6 +27,16 @@ const SPECIALTY_TEXT: Record<SpecialtyKind, { label: "specialtyComforter" | "spe
 };
 
 /** Translation key for each next-step button (labels in RUNNER_NEXT_STEP are English). */
+/** History labels for events that are not status changes. */
+const EVENT_LABEL: Record<string, "eventNote" | "eventIssue" | "eventBagCount"> = {
+  note: "eventNote",
+  issue_reported: "eventIssue",
+  bag_count_adjusted: "eventBagCount",
+};
+
+/** The note claim_order writes on accept (the old wording is still on orders accepted before the rename). */
+const ACCEPT_NOTES = new Set(["Accepted by Linen Concierge", "Accepted by Runner"]);
+
 const STEP_TEXT: Record<string, "stepPickedUp" | "stepWashing" | "stepOutForDelivery" | "stepDelivered"> = {
   picked_up: "stepPickedUp",
   washing: "stepWashing",
@@ -244,9 +254,10 @@ export default async function RunnerOrderPage({
             {events.map((e) => (
               <li key={e.id}>
                 <span className="text-muted">{formatDateTime(e.created_at, locale)}</span>{" "}
-                {e.to_status ? statusLabel(e.to_status, locale) : e.event_type.replace(/_/g, " ")}
-                {/* Only the Linen Concierge's own notes: system and admin notes are internal (payment ids, Stripe wording). */}
-                {e.note && e.actor_id === userId ? <span className="block text-muted">{e.note}</span> : null}
+                {e.to_status ? statusLabel(e.to_status, locale) : t(EVENT_LABEL[e.event_type] ?? "eventNote")}
+                {/* Only the Linen Concierge's own notes: system and admin notes are internal (payment ids, Stripe wording).
+                    The note the accept function writes is their own event too, but it only repeats "Accepted". */}
+                {e.note && e.actor_id === userId && !ACCEPT_NOTES.has(e.note) ? <span className="block text-muted">{e.note}</span> : null}
               </li>
             ))}
           </ul>

@@ -67,6 +67,8 @@ test("Session 3: Linen Concierge accepts an order, works it to delivered, and se
   await expect(page).toHaveURL(new RegExp(`/concierge/order/${orderId}`));
   await expect(page.getByTestId("order-status")).toContainText("Accepted");
   await expect(page.getByText("200 Fremont St")).toBeVisible();
+  // The history shows "Accepted" without the old "Accepted by Runner" note (item 18).
+  await expect(page.locator("main")).not.toContainText("Runner");
 
   await page.goto("/concierge");
   await expect(page.getByTestId(`available-order-${orderId}`)).toHaveCount(0);
@@ -78,6 +80,8 @@ test("Session 3: Linen Concierge accepts an order, works it to delivered, and se
   await page.getByRole("button", { name: "Mark picked up" }).click();
   await expect(page.getByTestId("order-status")).toContainText("Picked up");
   await expect(page.getByTestId("order-earns")).toHaveText("$90.30");
+  await expect(page.locator("main")).not.toContainText("Runner");
+  await expect(page.locator("main")).not.toContainText("bag count adjusted");
 
   // Pickup confirms the bag count: the invoice for the final total exists now, with a Stripe Checkout session,
   // and the customer is emailed the Pay link.
@@ -150,7 +154,7 @@ test("Session 3 (Stripe): a Linen Concierge who has not finished Stripe setup ca
   // The database refuses too, even if the page is bypassed.
   const client = await runnerSession(runnerEmail, { insert: false });
   const { data, error } = await client.rpc("claim_order", { p_order_id: order!.id });
-  expect(error?.message).toContain("Stripe");
+  expect(error?.message).toContain("Add your bank account");
   expect(data).toBeNull();
   const { data: still } = await db.from("orders").select("status, runner_id").eq("id", order!.id).single();
   expect(still).toMatchObject({ status: "pending", runner_id: null });
