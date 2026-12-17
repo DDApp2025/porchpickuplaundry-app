@@ -148,7 +148,14 @@ test("Session 5 (Stripe): a late cancel fee is paid by Stripe link and the Linen
   await page.getByRole("button", { name: "Pay (test)" }).click();
   await expect(page).toHaveURL(new RegExp(`/order/${orderId}\\?paid=1$`));
   await expect(page.getByTestId("payment-notice")).toContainText("payment went through");
-  await expect(page.getByTestId("invoice-paid")).toBeVisible();
+  await expect(page.getByTestId("invoice-paid")).toHaveText("Payment received");
+  await expect(page.getByTestId("receipt-amount")).toHaveText("$10.00");
+  await expect(page.getByTestId("receipt-method")).toHaveText("Visa ending in 4242");
+  await expect(page.getByTestId("receipt-date")).toContainText("Paid ");
+  await expect(page.getByTestId("receipt-lines")).toContainText("$10.00");
+  await expect(page.getByTestId("receipt-link")).toHaveAttribute("href", /\/dev\/stripe-receipt\/ch_mock_/);
+  // A canceled order has no laundry coming back, so no return line.
+  await expect(page.getByTestId("receipt-back")).toHaveCount(0);
 
   const { data: invoice } = await db.from("invoices").select("status, method, amount_cents, stripe_charge_id").eq("order_id", orderId).single();
   expect(invoice).toMatchObject({ status: "paid", method: "stripe", amount_cents: 1000 });
@@ -211,6 +218,7 @@ test("Session 5 (Stripe): a bank account (ACH) payment clears, or fails and the 
   await page.getByRole("button", { name: "Bank payment clears (test)" }).click();
   await expect(page).toHaveURL(new RegExp(`/order/${orderId}$`));
   await expect(page.getByTestId("invoice-paid")).toBeVisible();
+  await expect(page.getByTestId("receipt-method")).toHaveText("Bank account ending in 6789");
   const { data: paid } = await db.from("invoices").select("status, method, stripe_charge_id").eq("order_id", orderId).single();
   expect(paid).toMatchObject({ status: "paid", method: "stripe" });
   expect(paid?.stripe_charge_id).toMatch(/^ch_mock_/);
@@ -284,4 +292,44 @@ test.describe("Session 5: marketing site form", () => {
     expect(formspreeHit).toBe(true);
     await expect(page.locator("#checkStatusLink")).toBeHidden();
   });
+});
+
+test("Session 5: after paying, a Rush order in Spanish shows a receipt with the card and when the laundry is back", async ({ page, context, baseURL, request }) => {
+  const form = bookingForm({ bags: "2 bags" });
+  const res = await request.post("/api/bookings", { multipart: form, headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" } });
+  const { orderId } = await res.json();
+  const runner = await seedApprovedRunner("s5-receipt-runner", ["89101"]);
+  const db = service();
+  // Picked up with 2 bags, Rush: $70.00 + 25 percent = $87.50, invoiced at pickup.
+  await db
+    .from("orders")
+    .update({
+      status: "picked_up", runner_id: runner.id, accepted_at: new Date().toISOString(), picked_up_at: new Date().toISOString(),
+      actual_bags: 2, rush: true, rush_fee_cents: 1750, total_cents: 8750, platform_fee_cents: 1225, runner_payout_cents: 7525,
+    })
+    .eq("id", orderId);
+  await db.from("invoices").insert({ order_id: orderId, amount_cents: 8750 });
+
+  const mail = await latestEmail(form.email, { template: "customer-booking-confirmation" });
+  await openSignInLink(page, extractLink(mail.body_text));
+  await context.addCookies([{ name: "lang", value: "es", url: baseURL! }]);
+  await page.goto(`/order/${orderId}`);
+  await page.getByTestId("pay-button").click();
+  await expect(page).toHaveURL(/\/dev\/stripe-checkout\/cs_mock_/);
+  await page.getByRole("button", { name: "Pay (test)" }).click();
+  await expect(page).toHaveURL(new RegExp(`/order/${orderId}\\?paid=1$`));
+
+  const receipt = page.getByTestId("payment-receipt");
+  await expect(page.getByTestId("invoice-paid")).toHaveText("Pago recibido");
+  await expect(receipt.getByTestId("receipt-amount")).toHaveText("$87.50");
+  await expect(receipt.getByTestId("receipt-date")).toContainText("Pagado el ");
+  await expect(receipt.getByTestId("receipt-method")).toHaveText("Visa terminada en 4242");
+  await expect(receipt.getByTestId("receipt-lines")).toContainText("$70.00");
+  await expect(receipt.getByTestId("receipt-lines")).toContainText("$17.50");
+  await expect(receipt.getByTestId("receipt-back")).toContainText("Su ropa estará de vuelta");
+  await expect(receipt.getByTestId("receipt-back")).toContainText("8 PM");
+  await expect(receipt.getByRole("link", { name: "Ver recibo" })).toHaveAttribute("href", /\/dev\/stripe-receipt\/ch_mock_/);
+  // The receipt link opens Stripe's receipt page.
+  const stripeReceipt = await request.get((await receipt.getByTestId("receipt-link").getAttribute("href"))!);
+  expect(stripeReceipt.status()).toBe(200);
 });

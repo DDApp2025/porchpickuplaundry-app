@@ -511,3 +511,21 @@ Robert's test payment showed "We could not open the payment page."
 - **Fix:** `20261217000005_repair_rush_late_and_language.sql` adds them with `if not exists`, so it is safe anywhere, and reloads the API schema. I tested it on a copy where the columns were dropped, inside a transaction I rolled back: all 6 objects were created.
 - **Lesson:** never edit a migration after it has been pushed. Add a new one.
 - **Status:** waiting on Robert for database update 3: 2 items, `20261217000004` and `20261217000005`.
+
+## 2026-12-17: Paid order page is a receipt (English and Spanish)
+
+Robert: after paying, the order page had only a small green banner.
+- **What's new:** a paid invoice now shows a "Payment received" receipt at the top of the order page. It shows:
+  - the amount and the date paid
+  - the card brand and last four, or the bank last four
+  - the price breakdown
+  - one line on when the laundry is back: Rush "by 8 PM", otherwise the date, or "was delivered"
+  - a View receipt link to Stripe's hosted receipt
+
+  The old invoice card below is hidden once the invoice is paid.
+- **Where the card details come from:** `src/lib/receipt.ts` reads them from Stripe's charge, the stored `stripe_charge_id`. If Stripe can't be reached, the receipt shows without those details rather than failing.
+- **Test setup:** the mock Stripe has `charges.retrieve`, plus a `/dev/stripe-receipt` page (STRIPE_MOCK only).
+- **Tests:**
+  - s5 covers the card receipt, the bank receipt, and a Rush order paid in Spanish ("Pago recibido", "Visa terminada en 4242", "Su ropa estará de vuelta ... 8 PM", "Ver recibo").
+  - s7 checks the receipt after delivery.
+  - Full suite 47/47.

@@ -27,6 +27,9 @@ export type StripeLike = {
       retrieve(id: string, params?: Stripe.Checkout.SessionRetrieveParams): Promise<Stripe.Checkout.Session>;
     };
   };
+  charges: {
+    retrieve(id: string): Promise<Stripe.Charge>;
+  };
   transfers: {
     create(params: Stripe.TransferCreateParams, options?: Stripe.RequestOptions): Promise<Stripe.Transfer>;
     list(params: Stripe.TransferListParams): Promise<{ data: Stripe.Transfer[] }>;
@@ -310,6 +313,27 @@ function mockStripe(): StripeLike {
           }
           return mockSessionObject(s, Boolean(params?.expand?.includes("payment_intent")));
         },
+      },
+    },
+    charges: {
+      /** The charge behind a finished mock session (ch_mock_<suffix> pairs with cs_mock_<suffix>). */
+      async retrieve(id) {
+        const suffix = id.replace(/^ch_mock_/, "");
+        const s = st.sessions.get(`cs_mock_${suffix}`);
+        if (!s || !(s.paid || s.bank)) {
+          throw new Stripe.errors.StripeInvalidRequestError({ message: `No such charge: ${id}`, type: "invalid_request_error" });
+        }
+        const details = s.bank
+          ? { type: "us_bank_account", us_bank_account: { last4: "6789", bank_name: "STRIPE TEST BANK" } }
+          : { type: "card", card: { last4: "4242", brand: "visa" } };
+        return {
+          id,
+          object: "charge",
+          amount: s.amount,
+          paid: true,
+          receipt_url: `${env.appUrl}/dev/stripe-receipt/${id}`,
+          payment_method_details: details,
+        } as unknown as Stripe.Charge;
       },
     },
     transfers: {

@@ -11,6 +11,7 @@ import { firstNameOf, invoiceNumber } from "@/lib/order-notifications";
 import { estimatedReturn } from "@/lib/estimated-return";
 import { cancelQuote, orderNumber, type OrderRow } from "@/lib/orders";
 import { formatCents, invoiceLineItems, RUSH_PCT } from "@/lib/pricing";
+import { brandName, paymentDetails } from "@/lib/receipt";
 import { getSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -116,6 +117,26 @@ export default async function OrderPage({
   const ret = estimatedReturn(order, new Date(), locale);
   const message = stateMessage(order, t);
   const bags = order.actual_bags ?? order.estimated_bags;
+  const isPaid = invoice?.status === "paid";
+  const payment = isPaid ? await paymentDetails(invoice.stripe_charge_id) : null;
+  const paidWith = payment?.last4
+    ? payment.method === "bank"
+      ? t("receiptBank", { last4: payment.last4 })
+      : payment.brand
+        ? t("receiptCard", { brand: brandName(payment.brand) ?? "", last4: payment.last4 })
+        : t("receiptCardGeneric", { last4: payment.last4 })
+    : null;
+  // One line on when the laundry is back: delivered already, Rush same day, or about 24 hours after pickup.
+  const backLine =
+    order.status === "delivered" || order.status === "completed"
+      ? order.delivered_at
+        ? t("receiptDelivered", { when: formatDate(order.delivered_at, locale) })
+        : null
+      : ret
+        ? order.rush
+          ? t("receiptBackRush", { when: ret })
+          : t("receiptBackBy", { when: ret })
+        : null;
 
   return (
     <BrandShell>
@@ -138,11 +159,63 @@ export default async function OrderPage({
             {error}
           </div>
         ) : null}
-        {paid && invoice ? (
+        {invoice && isPaid ? (
+          <section className="card border-2 border-green-300" data-testid="payment-receipt" aria-labelledby="receipt-title">
+            <div className="flex items-start gap-3 mb-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-800 text-lg" aria-hidden="true">
+                &#10003;
+              </span>
+              <div>
+                <h2 id="receipt-title" className="text-2xl text-navy" data-testid="invoice-paid">
+                  {t("receiptTitle")}
+                </h2>
+                {paid ? (
+                  <p className="text-sm text-green-900" role="status" data-testid="payment-notice">
+                    {t("paidThanks")}
+                  </p>
+                ) : null}
+              </div>
+              <span className="ml-auto text-2xl font-semibold text-navy" data-testid="receipt-amount">
+                {formatCents(invoice.amount_cents)}
+              </span>
+            </div>
+            <p className="text-sm text-muted">
+              <span data-testid="receipt-date">{t("receiptPaidOn", { when: formatDateTime(invoice.paid_at, locale) })}</span>
+              {paidWith ? (
+                <>
+                  {" · "}
+                  <span data-testid="receipt-method">{paidWith}</span>
+                </>
+              ) : null}
+            </p>
+            <p className="text-xs text-muted mb-3">{t("invoiceTitle", { number: invoiceNumber(order.id) })}</p>
+            <ul className="text-sm space-y-1 mb-3" data-testid="receipt-lines">
+              {invoiceLineItems(order, locale).map((l) => (
+                <li key={l.label} className="flex justify-between gap-4">
+                  <span>{l.label}</span>
+                  <span>{formatCents(l.cents)}</span>
+                </li>
+              ))}
+              <li className="flex justify-between gap-4 border-t border-stone pt-2 font-semibold">
+                <span>{t("total")}</span>
+                <span>{formatCents(invoice.amount_cents)}</span>
+              </li>
+            </ul>
+            {backLine ? (
+              <p className="rounded-lg bg-cream-2 px-4 py-3 text-sm font-medium text-navy mb-3" data-testid="receipt-back">
+                {backLine}
+              </p>
+            ) : null}
+            {payment?.receiptUrl ? (
+              <a className="btn btn-outline" href={payment.receiptUrl} target="_blank" rel="noopener noreferrer" data-testid="receipt-link">
+                {t("receiptView")}
+              </a>
+            ) : null}
+          </section>
+        ) : null}
+        {paid && invoice && !isPaid ? (
           <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status" data-testid="payment-notice">
-            {invoice.status === "paid"
-              ? t("paidThanks")
-              : invoice.bank_payment_pending_since
+            {invoice.bank_payment_pending_since
                 ? t("paidBankPending")
                 : t("paidConfirming")}
           </div>
@@ -211,7 +284,7 @@ export default async function OrderPage({
           </div>
         </div>
 
-        {invoice ? (
+        {invoice && !isPaid ? (
           <div className="card" data-testid="invoice">
             <div className="flex items-center justify-between gap-3 mb-3">
               <h2 className="text-xl text-navy">{t("invoiceTitle", { number: invoiceNumber(order.id) })}</h2>
@@ -246,10 +319,6 @@ export default async function OrderPage({
                   {t("payButton", { amount: formatCents(invoice.amount_cents) })}
                 </a>
               </div>
-            ) : invoice.status === "paid" ? (
-              <p className="text-sm text-green-900" data-testid="invoice-paid">
-                {t("paidAt", { when: formatDateTime(invoice.paid_at, locale) })}
-              </p>
             ) : null}
           </div>
         ) : null}

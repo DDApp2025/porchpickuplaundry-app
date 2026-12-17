@@ -152,10 +152,16 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   const confirmation = await latestEmail(customerEmail, { template: "customer-booking-confirmation" });
   await openSignInLink(customer, extractLink(confirmation.body_text));
   await expect(customer).toHaveURL(new RegExp(`/order/${booking.orderId}$`));
-  const invoice = customer.getByTestId("invoice");
-  await expect(invoice).toBeVisible();
-  await expect(invoice).toContainText("$70.00");
-  await expect(customer.getByTestId("invoice-paid")).toBeVisible();
+  // A paid invoice shows as a receipt at the top: amount, date, card, breakdown, receipt link, delivery line.
+  const receipt = customer.getByTestId("payment-receipt");
+  await expect(receipt).toBeVisible();
+  await expect(customer.getByTestId("invoice-paid")).toHaveText("Payment received");
+  await expect(receipt.getByTestId("receipt-amount")).toHaveText("$70.00");
+  await expect(receipt.getByTestId("receipt-lines")).toContainText("$70.00");
+  await expect(receipt.getByTestId("receipt-method")).toHaveText("Visa ending in 4242");
+  await expect(receipt.getByTestId("receipt-link")).toHaveAttribute("href", /\/dev\/stripe-receipt\/ch_mock_/);
+  await expect(receipt.getByTestId("receipt-back")).toContainText("Your laundry was delivered");
+  await expect(customer.getByTestId("invoice")).toHaveCount(0);
   await expect(customer.getByTestId("pay-button")).toHaveCount(0);
   await expect(customer.getByText("Taylor").first()).toBeVisible();
 

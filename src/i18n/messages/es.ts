@@ -429,7 +429,15 @@ const es: Messages = {
     payNote:
       "Pague de forma segura con tarjeta o cuenta bancaria de EE. UU. Los pagos los procesa Stripe. Por favor, pague a Porch Pickup Laundry aquí, no a su Linen Concierge.",
     payButton: "Pagar {amount}",
-    paidAt: "Pagado el {when}. Gracias.",
+    receiptTitle: "Pago recibido",
+    receiptPaidOn: "Pagado el {when}",
+    receiptCard: "{brand} terminada en {last4}",
+    receiptCardGeneric: "Tarjeta terminada en {last4}",
+    receiptBank: "Cuenta bancaria terminada en {last4}",
+    receiptView: "Ver recibo",
+    receiptBackRush: "Su ropa estará de vuelta {when}.",
+    receiptBackBy: "Su ropa debería estar de vuelta antes del {when}.",
+    receiptDelivered: "Su ropa fue entregada el {when}.",
     cancelTitle: "Cancelar esta recogida",
     cancelLateFee:
       "Un Linen Concierge ya aceptó esta recogida, así que cancelar ahora tiene un cargo por cancelación tardía de {fee}, que se paga con tarjeta o cuenta bancaria a través de Stripe.",
