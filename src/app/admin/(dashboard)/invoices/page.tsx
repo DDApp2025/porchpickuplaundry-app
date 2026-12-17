@@ -61,7 +61,7 @@ export default async function InvoicesPage({
     <div className="space-y-5">
       <h1 className="text-3xl text-navy">Customer invoices</h1>
       <p className="text-sm text-muted">
-        Invoices are created when the Runner confirms the bag count at pickup (or for a late cancel or no show fee). Customers pay by card or US bank
+        Invoices are created when the Linen Concierge confirms the bag count at pickup (or for a late cancel or no show fee). Customers pay by card or US bank
         account (ACH) through Stripe from the link in their email or on their order page, and the invoice is marked paid automatically (a bank payment takes a few business days to clear).
       </p>
 

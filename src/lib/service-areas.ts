@@ -1,4 +1,4 @@
-// Groups service-area ZIPs into the four areas customers and Runners know by name.
+// Groups service-area ZIPs into the four areas customers and Linen Concierges know by name.
 // The authoritative list of served ZIPs is settings.service_area_zips; areas only make selection easier.
 
 export const AREA_NAMES = ["Las Vegas", "Henderson", "Summerlin", "North Las Vegas"] as const;

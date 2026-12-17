@@ -32,24 +32,24 @@ export async function requireAdmin() {
 }
 
 /**
- * Requires a signed-in Runner. Returns the runners row (any status) so pages can show the right
- * message to suspended or not-yet-approved Runners. Use requireApprovedRunner for actions.
+ * Requires a signed-in Linen Concierge. Returns the runners row (any status) so pages can show the right
+ * message to suspended or not-yet-approved Linen Concierges. Use requireApprovedRunner for actions.
  */
 export async function requireRunner(): Promise<{ userId: string; runner: RunnerRow }> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/runner/login");
+  if (!user) redirect("/concierge/login");
 
   const service = createServiceClient();
   const { data: runner } = await service.from("runners").select("*").eq("profile_id", user.id).maybeSingle();
-  if (!runner) redirect("/runner/login?error=not-runner");
+  if (!runner) redirect("/concierge/login?error=not-concierge");
   return { userId: user.id, runner };
 }
 
 export async function requireApprovedRunner() {
   const result = await requireRunner();
-  if (result.runner.status !== "approved") redirect("/runner");
+  if (result.runner.status !== "approved") redirect("/concierge");
   return result;
 }

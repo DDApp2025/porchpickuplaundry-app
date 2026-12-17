@@ -17,7 +17,7 @@ import { translator } from "@/i18n/translate";
 
 /**
  * Escape hatch for a payment received outside Stripe (for example cash or a check): the admin records it with
- * a note, method "other". Stripe payments are recorded automatically by the webhook. The Runner's share is
+ * a note, method "other". Stripe payments are recorded automatically by the webhook. The Linen Concierge's share is
  * then sent through Stripe from the platform balance.
  */
 export async function markInvoicePaidAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {

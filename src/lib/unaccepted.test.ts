@@ -6,7 +6,7 @@ const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000).toISOStr
 const open = { status: "pending", runner_id: null, pending_since: hoursAgo(2), unaccepted_alert_at: null };
 
 describe("isUnacceptedAlertDue", () => {
-  it("is due after 2 hours open with no Runner", () => {
+  it("is due after 2 hours open with no Linen Concierge", () => {
     expect(isUnacceptedAlertDue(open, now)).toBe(true);
   });
 

@@ -10,7 +10,7 @@ export async function generateMetadata() {
 export default async function ThanksPage() {
   const t = await getT("apply");
   return (
-    <BrandShell badge="RUNNER">
+    <BrandShell badge="CONCIERGE">
       <div className="mx-auto max-w-xl card text-center mt-6">
         <h1 className="text-3xl text-navy mb-3">{t("thanksTitle")}</h1>
         <p className="text-muted mb-2">{t("thanksSent")}</p>

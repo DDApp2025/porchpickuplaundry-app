@@ -7,9 +7,9 @@
 
 Esta es una plantilla en borrador. No ha sido revisada por un abogado y no está en vigor.
 
-## 1. Lavado en casa por Runners independientes
+## 1. Lavado en casa por Linen Concierges independientes
 
-Su ropa se lava, se seca y se dobla en máquinas domésticas estándar en la casa de un Runner independiente, con detergente sin fragancia. Los resultados pueden ser diferentes a los de una lavandería comercial o una tintorería. Por favor, envíe solo artículos que se puedan lavar en lavadora y secar en secadora de forma segura.
+Su ropa se lava, se seca y se dobla en máquinas domésticas estándar en la casa de un Linen Concierge independiente (la persona que recoge, lava, dobla y devuelve la ropa del cliente), con detergente sin fragancia. Los resultados pueden ser diferentes a los de una lavandería comercial o una tintorería. Por favor, envíe solo artículos que se puedan lavar en lavadora y secar en secadora de forma segura.
 
 ## 2. Artículos de los que no somos responsables
 
@@ -24,11 +24,11 @@ No somos responsables de:
 
 ## 3. Artículos perdidos o dañados
 
-Si un artículo se pierde o se daña mientras está bajo nuestro cuidado, repórtelo dentro de las 48 horas siguientes a la entrega respondiendo a su correo electrónico de entrega, con fotos cuando sea posible. Revisaremos el reporte con el Runner. Si determinamos que la pérdida o el daño ocurrió mientras estaba bajo nuestro cuidado y no está excluido arriba, le reembolsaremos el valor razonable del artículo, tomando en cuenta su antigüedad y su estado, hasta [MAXIMUM REIMBURSEMENT]. El reembolso es su único recurso por artículos perdidos o dañados, en la medida que lo permita la ley.
+Si un artículo se pierde o se daña mientras está bajo nuestro cuidado, repórtelo dentro de las 48 horas siguientes a la entrega respondiendo a su correo electrónico de entrega, con fotos cuando sea posible. Revisaremos el reporte con el Linen Concierge. Si determinamos que la pérdida o el daño ocurrió mientras estaba bajo nuestro cuidado y no está excluido arriba, le reembolsaremos el valor razonable del artículo, tomando en cuenta su antigüedad y su estado, hasta [MAXIMUM REIMBURSEMENT]. El reembolso es su único recurso por artículos perdidos o dañados, en la medida que lo permita la ley.
 
-## 4. Runners
+## 4. Linen Concierges
 
-Los Runners son contratistas independientes. Porch Pickup Laundry los verifica (licencia de conducir, registro del vehículo, seguro de auto, equipo y una referencia). Las verificaciones de antecedentes [AÚN NO SE REALIZAN / LAS REALIZA UN TERCERO, por confirmar]. Porch Pickup Laundry no es responsable de los actos de un Runner fuera de los servicios descritos en nuestros Términos de Servicio.
+Los Linen Concierges son contratistas independientes. Porch Pickup Laundry los verifica (licencia de conducir, registro del vehículo, seguro de auto, equipo y una referencia). Las verificaciones de antecedentes [AÚN NO SE REALIZAN / LAS REALIZA UN TERCERO, por confirmar]. Porch Pickup Laundry no es responsable de los actos de un Linen Concierge fuera de los servicios descritos en nuestros Términos de Servicio.
 
 ## 5. Limitación
 

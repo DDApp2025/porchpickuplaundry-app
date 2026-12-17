@@ -7,7 +7,7 @@ export type CustomerLateFeeProps = {
   orderUrl: string;
   payUrl: string;
   invoiceNumber: string;
-  /** "late_cancel": the customer canceled after a Runner accepted. "no_show": the Runner found no laundry out. */
+  /** "late_cancel": the customer canceled after a Linen Concierge accepted. "no_show": the Linen Concierge found no laundry out. */
   kind: "late_cancel" | "no_show";
   feeFormatted: string;
   /** The order's language. */

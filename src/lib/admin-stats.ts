@@ -17,7 +17,7 @@ export type AdminStats = {
   openOrders: number;
   pendingApplications: number;
   activeRunners: number;
-  /** Approved Runners who finished Stripe payout setup (they can accept orders; launch gating counts these). */
+  /** Approved Linen Concierges who finished Stripe payout setup (they can accept orders; launch gating counts these). */
   readyRunners: number;
   launchThreshold: number;
   launchReady: boolean;
@@ -33,7 +33,7 @@ export type AdminStats = {
 /**
  * Admin home numbers. "This week" is Sunday 00:00 to Saturday 23:59 Las Vegas time.
  * Earned work in the week: delivered or completed orders delivered this week, plus late-cancel and
- * no-show fees charged this week. Revenue is the platform share; payouts owed is the Runner share.
+ * no-show fees charged this week. Revenue is the platform share; payouts owed is the Linen Concierge share.
  */
 export async function getAdminStats(now: Date = new Date()): Promise<AdminStats> {
   const supabase = createServiceClient();

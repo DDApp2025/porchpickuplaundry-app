@@ -11,7 +11,7 @@ function cell(v: string | number | null | undefined) {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
-/** The week's Runner transfers as CSV (one row per order). */
+/** The week's Linen Concierge transfers as CSV (one row per order). */
 export async function GET(request: NextRequest) {
   await requireAdmin();
   const start = normalizePeriodStart(request.nextUrl.searchParams.get("period"));

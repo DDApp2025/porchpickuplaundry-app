@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { loadAvailableOrders } from "@/app/runner/available-data";
+import { loadAvailableOrders } from "@/app/concierge/available-data";
 import { getT } from "@/i18n/server";
 
 export const dynamic = "force-dynamic";
 
-/** Available orders for the signed-in approved Runner. Polled every 30 seconds by the dashboard. */
+/** Available orders for the signed-in approved Linen Concierge. Polled every 30 seconds by the dashboard. */
 export async function GET() {
   try {
     const result = await loadAvailableOrders();

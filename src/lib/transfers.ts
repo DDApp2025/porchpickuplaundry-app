@@ -20,15 +20,15 @@ async function note(orderId: string, text: string, actorId: string | null) {
 }
 
 /**
- * Sends an order's Runner share to the Runner's Stripe account when the order is earned and paid
+ * Sends an order's Linen Concierge share to the Linen Concierge's Stripe account when the order is earned and paid
  * (see decideTransfer). Safe to call any number of times from anywhere:
  *   - transfers.order_id is unique, and a row is claimed ("processing") before Stripe is called;
  *   - the Stripe request carries an idempotency key (transfer-<order id>), so a repeat never pays twice;
- *   - a Runner whose Stripe account cannot receive money yet gets a "pending" row that is retried
+ *   - a Linen Concierge whose Stripe account cannot receive money yet gets a "pending" row that is retried
  *     automatically when their account becomes ready, or by an admin on /admin/payouts.
  * Uses separate charges and transfers: transfer_group is the order id and source_transaction is the
  * customer's charge, so the transfer can be made before the charge's funds settle. Stripe's fees stay with
- * the platform; the Runner receives the full orders.runner_payout_cents.
+ * the platform; the Linen Concierge receives the full orders.runner_payout_cents.
  */
 export async function transferForOrder(orderId: string, opts: { adminOverride?: boolean; actorId?: string | null } = {}): Promise<TransferOutcome> {
   const supabase = createServiceClient();
@@ -69,7 +69,7 @@ export async function transferForOrder(orderId: string, opts: { adminOverride?: 
     return { status: "pending", message: reason };
   }
 
-  // Claim the order's transfer row so two callers (for example the webhook and the Runner) cannot both send it.
+  // Claim the order's transfer row so two callers (for example the webhook and the Linen Concierge) cannot both send it.
   let claimed: { id: string; attempts: number } | null = null;
   const claimRow = {
     runner_id: order.runner_id!,
@@ -129,7 +129,7 @@ export async function transferForOrder(orderId: string, opts: { adminOverride?: 
       })
       .eq("id", claimed.id);
     console.error(`[transfers] order ${orderId}: ${message}`);
-    await note(orderId, `Stripe transfer to the Runner failed: ${message}`.slice(0, 2000), opts.actorId ?? null);
+    await note(orderId, `Stripe transfer to the Linen Concierge failed: ${message}`.slice(0, 2000), opts.actorId ?? null);
     return { status: "failed", message };
   }
 }
@@ -140,11 +140,11 @@ async function recordTransferred(rowId: string, orderId: string, transferId: str
     .from("transfers")
     .update({ status: "transferred", stripe_transfer_id: transferId, transferred_at: new Date().toISOString(), failure_reason: null })
     .eq("id", rowId);
-  await note(orderId, `Runner share of ${formatCents(amountCents)} sent through Stripe (${transferId})`, actorId);
-  return { status: "transferred", message: `Sent ${formatCents(amountCents)} to the Runner through Stripe.`, transferId };
+  await note(orderId, `Linen Concierge share of ${formatCents(amountCents)} sent through Stripe (${transferId})`, actorId);
+  return { status: "transferred", message: `Sent ${formatCents(amountCents)} to the Linen Concierge through Stripe.`, transferId };
 }
 
-/** Tries again every waiting or failed transfer of one Runner (for example when their Stripe account becomes ready). */
+/** Tries again every waiting or failed transfer of one Linen Concierge (for example when their Stripe account becomes ready). */
 export async function retryTransfersForRunner(runnerId: string) {
   const supabase = createServiceClient();
   const { data } = await supabase.from("transfers").select("order_id").eq("runner_id", runnerId).in("status", ["pending", "failed"]);

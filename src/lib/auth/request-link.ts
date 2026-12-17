@@ -15,7 +15,7 @@ export type RequestLinkState = { sent?: boolean; error?: string; email?: string 
 const emailSchema = z.string().trim().toLowerCase().email();
 
 // The reply is the same whether or not the email is registered, so the form cannot be used to find out
-// who is an admin or a Runner.
+// who is an admin or a Linen Concierge.
 const SENT: RequestLinkState = { sent: true };
 
 // Admin emails and the admin sign-in page stay in English.
@@ -46,15 +46,15 @@ export async function requestRunnerLink(_prev: RequestLinkState, formData: FormD
 
   const supabase = createServiceClient();
   const { data: runner } = await supabase.from("runners").select("id, status").ilike("email", email).maybeSingle();
-  // Approved and suspended Runners can sign in (suspended Runners see their status but cannot take orders).
+  // Approved and suspended Linen Concierges can sign in (suspended Linen Concierges see their status but cannot take orders).
   if (runner && (runner.status === "approved" || runner.status === "suspended")) {
-    const link = await createLoginLink({ email, purpose: "runner", redirectTo: "/runner" });
+    const link = await createLoginLink({ email, purpose: "runner", redirectTo: "/concierge" });
     await sendEmail({
       to: email,
       subject: t("runnerLinkSubject"),
       template: "sign-in-link",
       relatedRunnerId: runner.id,
-      react: createElement(SignInLink, { url: link.url, ttlMinutes: LINK_TTL_MINUTES.runner, area: "Runner", locale }),
+      react: createElement(SignInLink, { url: link.url, ttlMinutes: LINK_TTL_MINUTES.runner, area: "Concierge", locale }),
     });
   }
   return SENT;

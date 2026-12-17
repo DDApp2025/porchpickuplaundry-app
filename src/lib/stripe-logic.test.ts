@@ -145,7 +145,7 @@ describe("transfer decision", () => {
     expect(decideTransfer({ ...base, invoice: null })).toMatchObject({ action: "skip" });
   });
 
-  it("pays the Runner's share of a paid late cancel or no show fee", () => {
+  it("pays the Linen Concierge's share of a paid late cancel or no show fee", () => {
     const fee = { ...base.order, status: "no_show", runner_payout_cents: 700, late_cancel_fee_cents: 1000 };
     expect(decideTransfer({ ...base, order: fee })).toMatchObject({ action: "transfer", amountCents: 700 });
     expect(decideTransfer({ ...base, order: { ...fee, status: "canceled", late_cancel_fee_cents: 0 } })).toMatchObject({ action: "skip" });
@@ -165,7 +165,7 @@ describe("transfer decision", () => {
     expect(decideTransfer({ ...base, existing: { status: "pending", updated_at: "2026-12-16T11:59:00Z" } }).action).toBe("transfer");
   });
 
-  it("waits while the Runner's Stripe account cannot receive transfers", () => {
+  it("waits while the Linen Concierge's Stripe account cannot receive transfers", () => {
     expect(decideTransfer({ ...base, runner: { ...ready, stripe_account_id: null } }).action).toBe("wait");
     expect(decideTransfer({ ...base, runner: { ...ready, stripe_transfers_active: false } }).action).toBe("wait");
   });
@@ -180,7 +180,7 @@ describe("transfer decision", () => {
     expect(decideTransfer({ ...base, invoice: { status: "paid", method: "other", stripe_charge_id: null } })).toMatchObject({ sourceTransaction: null });
   });
 
-  it("skips orders that owe the Runner nothing", () => {
+  it("skips orders that owe the Linen Concierge nothing", () => {
     expect(decideTransfer({ ...base, order: { ...base.order, runner_payout_cents: 0 } }).action).toBe("skip");
     expect(decideTransfer({ ...base, order: { ...base.order, runner_id: null } }).action).toBe("skip");
   });

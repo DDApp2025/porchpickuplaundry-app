@@ -1,4 +1,4 @@
-// Runner portal helpers: payout weeks (Sunday through Saturday, Las Vegas time) and earnings math.
+// Linen Concierge portal helpers: payout weeks (Sunday through Saturday, Las Vegas time) and earnings math.
 // The functions in this file are pure and covered by runner-portal.test.ts.
 
 export const PAYOUT_TZ = "America/Los_Angeles";
@@ -73,9 +73,9 @@ export type EarningOrder = {
 };
 
 /**
- * When an order counts as earned, or null if it does not pay the Runner:
+ * When an order counts as earned, or null if it does not pay the Linen Concierge:
  * delivered and completed orders by delivered_at; canceled and no-show orders only when a late fee
- * was charged (the Runner's share of it), by canceled_at.
+ * was charged (the Linen Concierge's share of it), by canceled_at.
  */
 export function earnedAt(o: EarningOrder): Date | null {
   if (o.runner_payout_cents <= 0) return null;
@@ -86,7 +86,7 @@ export function earnedAt(o: EarningOrder): Date | null {
   return null;
 }
 
-/** Sums the Runner's share of orders earned in [start, end). Omit the range for lifetime. */
+/** Sums the Linen Concierge's share of orders earned in [start, end). Omit the range for lifetime. */
 export function sumEarnings(orders: EarningOrder[], range?: { start: Date; end: Date }): number {
   let total = 0;
   for (const o of orders) {

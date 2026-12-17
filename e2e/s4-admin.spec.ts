@@ -28,7 +28,7 @@ test("Session 4: admin home, payout report, invoices and settings", async ({ pag
   await expect(line.getByTestId("transfer-state")).toHaveText("Waiting for customer payment");
   await expect(line.getByTestId("transfer-amount")).toHaveText("$60.20");
 
-  // Invoice: mark paid outside Stripe (escape hatch). The order completes and the Runner's 86 percent is
+  // Invoice: mark paid outside Stripe (escape hatch). The order completes and the Linen Concierge's 86 percent is
   // transferred through Stripe (the test fake).
   await page.goto("/admin/invoices");
   const inv = page.getByTestId(`invoice-${order.id}`);
@@ -54,7 +54,7 @@ test("Session 4: admin home, payout report, invoices and settings", async ({ pag
   await expect(page.getByRole("status")).toContainText("Settings saved");
 });
 
-test("Session 4 (Stripe): a transfer waits for the Runner's Stripe setup, then Refresh from Stripe sends it", async ({ page }) => {
+test("Session 4 (Stripe): a transfer waits for the Linen Concierge's Stripe setup, then Refresh from Stripe sends it", async ({ page }) => {
   const runner = await seedApprovedRunner("s4-notready", ["89101"], false);
   const { order, period } = await seedDeliveredOrderLastWeek(runner.id, "paid");
   const db = service();
@@ -65,11 +65,11 @@ test("Session 4 (Stripe): a transfer waits for the Runner's Stripe setup, then R
   await expect(line.getByTestId("transfer-state")).toHaveText("Not sent yet");
   await line.getByRole("button", { name: "Send transfer" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "cannot receive transfers yet" })).toBeVisible();
-  await expect(page.getByTestId(`transfer-${order.id}`).getByTestId("transfer-state")).toHaveText("Waiting for the Runner's Stripe setup");
+  await expect(page.getByTestId(`transfer-${order.id}`).getByTestId("transfer-state")).toHaveText("Waiting for the Linen Concierge's Stripe setup");
   await expect(page.getByTestId(`attention-${order.id}`)).toBeVisible();
 
-  // The Runner finished onboarding at Stripe; the admin refreshes their status, and the waiting transfer goes out.
-  await page.goto(`/admin/runners?q=${encodeURIComponent(runner.email)}`);
+  // The Linen Concierge finished onboarding at Stripe; the admin refreshes their status, and the waiting transfer goes out.
+  await page.goto(`/admin/concierges?q=${encodeURIComponent(runner.email)}`);
   const row = page.getByTestId(`runner-${runner.email}`);
   await expect(row.getByTestId("stripe-status")).toContainText("In progress");
   await row.getByRole("button", { name: "Refresh from Stripe" }).click();

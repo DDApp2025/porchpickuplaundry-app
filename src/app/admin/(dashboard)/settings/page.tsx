@@ -49,11 +49,11 @@ export default async function SettingsPage() {
           <p className="text-sm text-muted">Changes apply to new bookings. Orders already booked keep their price per bag.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Price per bag" name="per_bag" prefix="$" defaultValue={dollars(s.per_bag_cents)} />
-            <Field label="Platform fee percent" name="platform_fee_pct" defaultValue={String(s.platform_fee_pct)} hint="The Runner keeps the rest of each order." />
+            <Field label="Platform fee percent" name="platform_fee_pct" defaultValue={String(s.platform_fee_pct)} hint="The Linen Concierge keeps the rest of each order." />
             <Field label="Minimum bags" name="min_bags" defaultValue={String(s.min_bags)} />
             <Field label="Under minimum delivery fee" name="under_minimum_fee" prefix="$" defaultValue={dollars(s.under_minimum_fee_cents)} />
             <Field label="Late cancel fee" name="late_cancel_fee" prefix="$" defaultValue={dollars(s.late_cancel_fee_cents)} />
-            <Field label="Runner share of the late cancel fee" name="late_cancel_runner" prefix="$" defaultValue={dollars(s.late_cancel_runner_cents)} />
+            <Field label="Linen Concierge share of the late cancel fee" name="late_cancel_runner" prefix="$" defaultValue={dollars(s.late_cancel_runner_cents)} />
           </div>
         </fieldset>
 
@@ -61,7 +61,7 @@ export default async function SettingsPage() {
           <legend className="sr-only">Specialty items</legend>
           <h2 className="text-xl text-navy">Specialty item prices</h2>
           <p className="text-sm text-muted">
-            Runners add these at pickup with a count for each. Each item is added to the order total and split like the rest of the order. Changes
+            Linen Concierges add these at pickup with a count for each. Each item is added to the order total and split like the rest of the order. Changes
             apply to pickups from now on; orders already picked up keep their prices.
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -75,17 +75,17 @@ export default async function SettingsPage() {
           <legend className="sr-only">Launch</legend>
           <h2 className="text-xl text-navy">Launch</h2>
           <Field
-            label="Runners needed to launch"
+            label="Linen Concierges needed to launch"
             name="launch_runner_threshold"
             defaultValue={String(s.launch_runner_threshold)}
-            hint={`Launch status right now: ${s.launch_ready ? "launched" : "not launched"}. Until then, new bookings wait as Waiting for Runners.`}
+            hint={`Launch status right now: ${s.launch_ready ? "launched" : "not launched"}. Until then, new bookings wait as Waiting for Linen Concierges.`}
           />
         </fieldset>
 
         <div className="card space-y-2">
           <h2 className="text-xl text-navy">Payments</h2>
           <p className="text-sm text-muted">
-            Customers pay by card or US bank account (ACH) through Stripe Checkout, and Runners are paid through Stripe Connect. Stripe keys are set as environment
+            Customers pay by card or US bank account (ACH) through Stripe Checkout, and Linen Concierges are paid through Stripe Connect. Stripe keys are set as environment
             variables on the server (see DEPLOYMENT.md), not here. Stripe mode on this server:{" "}
             <strong data-testid="stripe-mode">{stripeMode}</strong>.
           </p>

@@ -6,7 +6,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 
 export type LinkPurpose = "runner" | "admin" | "customer";
 
-/** Sign-in link lifetimes (playbook Section 4): 15 minutes for Runners, 30 minutes for Customers. */
+/** Sign-in link lifetimes (playbook Section 4): 15 minutes for Linen Concierges, 30 minutes for Customers. */
 export const LINK_TTL_MINUTES: Record<LinkPurpose, number> = {
   runner: 15,
   admin: 15,

@@ -174,12 +174,12 @@ export default async function ApplicationDetail({
         </div>
       ) : (
         <div className="card text-sm text-muted">
-          Approved {formatDateTime(r.approved_at)}. Manage this Runner on the{" "}
-          <Link href="/admin/runners" className="text-navy underline">
-            Runners
+          Approved {formatDateTime(r.approved_at)}. Manage this Linen Concierge on the{" "}
+          <Link href="/admin/concierges" className="text-navy underline">
+            Linen Concierges
           </Link>{" "}
           page.
-          {r.stripe_ready ? null : " They can accept orders after they finish Stripe payout setup from their Runner profile."}
+          {r.stripe_ready ? null : " They can accept orders after they finish Stripe payout setup from their Linen Concierge profile."}
           {r.stripe_account_id ? (
             <ActionForm action="runner-stripe-refresh" className="mt-3">
               <input type="hidden" name="runner_id" value={r.id} />

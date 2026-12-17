@@ -6,7 +6,7 @@ import { translator, type Translator } from "@/i18n/translate";
 /** Rush service adds this percent to the order subtotal. */
 export const RUSH_PCT = 25;
 
-/** Specialty items a Runner can add at pickup. The price of each comes from settings (key `<kind>_cents`). */
+/** Specialty items a Linen Concierge can add at pickup. The price of each comes from settings (key `<kind>_cents`). */
 export const SPECIALTY_KINDS = [
   { kind: "comforter", label: "Comforter", plural: "Comforters", settingKey: "comforter_cents" },
   { kind: "dog_bed", label: "Dog bed", plural: "Dog beds", settingKey: "dog_bed_cents" },
@@ -18,7 +18,7 @@ export type SpecialtyKind = (typeof SPECIALTY_KINDS)[number]["kind"];
 /** One specialty item line stored on the order, with the unit price frozen at pickup. */
 export type SpecialtyItem = { kind: SpecialtyKind; label: string; count: number; unit_cents: number };
 
-/** Most of one specialty item a Runner can enter. */
+/** Most of one specialty item a Linen Concierge can enter. */
 export const MAX_SPECIALTY_COUNT = 20;
 
 export type PricingInput = {
@@ -56,8 +56,8 @@ export function rushFee(subtotalCents: number): number {
 /**
  * Subtotal = bags x per-bag price, plus the under-minimum delivery fee when fewer than the minimum bags,
  * plus specialty items. Rush adds RUSH_PCT percent of that subtotal. Total = subtotal + rush fee.
- * Platform keeps platform_fee_pct of the total (rounded to the nearest cent); the Runner gets the rest,
- * so the Runner's share includes the rush fee and the specialty items.
+ * Platform keeps platform_fee_pct of the total (rounded to the nearest cent); the Linen Concierge gets the rest,
+ * so the Linen Concierge's share includes the rush fee and the specialty items.
  */
 export function priceOrder(input: PricingInput): OrderPricing {
   const bags = Math.max(1, Math.floor(input.bags));
@@ -80,7 +80,7 @@ export function priceOrder(input: PricingInput): OrderPricing {
 }
 
 /**
- * Builds the specialty item lines from the counts a Runner entered and the current prices.
+ * Builds the specialty item lines from the counts a Linen Concierge entered and the current prices.
  * Items with a count of 0 are left out. Returns null if a count is not a whole number from 0 to MAX_SPECIALTY_COUNT.
  */
 export function buildSpecialtyItems(
@@ -166,7 +166,7 @@ export function parseRush(value: unknown): boolean {
   return v === "yes" || v === "on" || v === "true" || v === "1" || v.startsWith("rush");
 }
 
-/** Late cancel: flat fee, split between the Runner and the platform. */
+/** Late cancel: flat fee, split between the Linen Concierge and the platform. */
 export function priceLateCancel(feeCents: number, runnerCents: number) {
   return {
     totalCents: feeCents,

@@ -10,7 +10,7 @@ import {
   unassignRunnerAction,
 } from "@/app/admin/(dashboard)/orders/[id]/actions";
 import { retryTransferAction } from "@/app/admin/(dashboard)/payouts/actions";
-import { refreshRunnerStripeAction, updateRunnerStatusAction, updateRunnerZipsAction } from "@/app/admin/(dashboard)/runners/actions";
+import { refreshRunnerStripeAction, updateRunnerStatusAction, updateRunnerZipsAction } from "@/app/admin/(dashboard)/concierges/actions";
 import { saveSettingsAction } from "@/app/admin/(dashboard)/settings/actions";
 
 type AdminAction = (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;

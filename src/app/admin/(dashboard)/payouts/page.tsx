@@ -66,7 +66,7 @@ function TransferItem({ line, period, testPrefix = "transfer" }: { line: Transfe
           <input type="hidden" name="order_id" value={line.orderId} />
           <input type="hidden" name="period" value={period} />
           <SubmitButton className="btn btn-outline" pendingLabel="Sending...">
-            {line.state === "waived" ? "Pay Runner anyway" : line.state === "not_started" ? "Send transfer" : "Retry transfer"}
+            {line.state === "waived" ? "Pay Linen Concierge anyway" : line.state === "not_started" ? "Send transfer" : "Retry transfer"}
           </SubmitButton>
         </ActionForm>
       ) : null}
@@ -91,9 +91,9 @@ export default async function PayoutsPage({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-3xl text-navy">Runner payouts</h1>
+      <h1 className="text-3xl text-navy">Linen Concierge payouts</h1>
       <p className="text-sm text-muted">
-        Runners are paid through Stripe. When an order is delivered and the customer has paid, the Runner&apos;s {runnerSharePct(settings)} percent (or{" "}
+        Linen Concierges are paid through Stripe. When an order is delivered and the customer has paid, the Linen Concierge&apos;s {runnerSharePct(settings)} percent (or{" "}
         {formatCents(settings.late_cancel_runner_cents)} of a late cancel fee) is transferred to their Stripe account automatically; Stripe then pays it
         out to their bank. The platform keeps {settings.platform_fee_pct} percent and pays Stripe&apos;s fees.
       </p>

@@ -7,7 +7,7 @@ export type ApplicationNeedsInfoProps = { firstName: string; note: string; local
 export default function ApplicationNeedsInfo({ firstName, note, locale = "en" }: ApplicationNeedsInfoProps) {
   const t = translator(locale, "email");
   return (
-    <EmailLayout preview={t("niHeading")} heading={t("niHeading")} badge="RUNNER" locale={locale}>
+    <EmailLayout preview={t("niHeading")} heading={t("niHeading")} badge="CONCIERGE" locale={locale}>
       <P>{t("hi", { name: firstName })}</P>
       <P>{t("niBody")}</P>
       <Callout>

@@ -13,6 +13,6 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   return mockPage(
     "Mock Stripe Express dashboard",
     `<h1>Stripe Express dashboard</h1><p>Account ${esc(account)}. The real dashboard shows payouts, the bank account and tax forms.</p>
-<p><a href="${esc(env.appUrl)}/runner/profile">Back to Porch Pickup Laundry</a></p>`,
+<p><a href="${esc(env.appUrl)}/concierge/profile">Back to Porch Pickup Laundry</a></p>`,
   );
 }

@@ -11,7 +11,7 @@ export type RunnerStripeFields = {
 };
 
 /**
- * A Runner may accept orders only when Stripe can pay them: their Express account can receive transfers
+ * A Linen Concierge may accept orders only when Stripe can pay them: their Express account can receive transfers
  * (capabilities.transfers is active) and Stripe can pay out to their bank (payouts_enabled).
  * The database keeps the same rule in the generated column runners.stripe_ready, which claim_order checks.
  */
@@ -114,7 +114,7 @@ const str = (v: unknown) => (typeof v === "string" && v ? v : null);
  *   checkout.session.completed with payment_status "unpaid" is a US bank account (ACH) payment that is still
  *     clearing: the invoice is marked as waiting for the bank;
  *   checkout.session.async_payment_failed: the bank payment failed, so the customer is asked to pay again;
- *   account.updated refreshes the Runner whose Express account it is;
+ *   account.updated refreshes the Linen Concierge whose Express account it is;
  *   everything else is acknowledged and ignored.
  */
 export function eventAction(event: StripeEventLike): EventAction {
@@ -176,7 +176,7 @@ export function storedSessionUsable(
 }
 
 // ---------------------------------------------------------------------------
-// Transfers to Runners
+// Transfers to Linen Concierges
 // ---------------------------------------------------------------------------
 
 export type TransferInputs = {
@@ -198,20 +198,20 @@ export type TransferInputs = {
 export type TransferDecision =
   /** Nothing to do now and nothing to record (not earned yet, or already done). */
   | { action: "skip"; reason: string }
-  /** Earned and paid, but the Runner's Stripe account cannot receive it yet: record as pending with the reason. */
+  /** Earned and paid, but the Linen Concierge's Stripe account cannot receive it yet: record as pending with the reason. */
   | { action: "wait"; reason: string }
-  /** Send amountCents to the Runner. sourceTransaction is the customer's charge, when there is one. */
+  /** Send amountCents to the Linen Concierge. sourceTransaction is the customer's charge, when there is one. */
   | { action: "transfer"; amountCents: number; destination: string; sourceTransaction: string | null };
 
 /** A transfer stuck in "processing" this long (for example the server stopped mid-request) may be retried. */
 export const STALE_PROCESSING_MS = 5 * 60_000;
 
 /**
- * Decides whether an order's Runner share should be transferred now.
+ * Decides whether an order's Linen Concierge share should be transferred now.
  * Earned: delivered or completed orders, and canceled or no-show orders that charged a late fee.
  * Paid: the invoice is paid (through Stripe, or marked paid by an admin outside Stripe). A waived invoice
- * pays the Runner only when an admin asks for it. The amount is orders.runner_payout_cents
- * (the Runner's percent of the order, or the Runner's share of a late fee); Stripe's fees are paid by the platform.
+ * pays the Linen Concierge only when an admin asks for it. The amount is orders.runner_payout_cents
+ * (the Linen Concierge's percent of the order, or the Linen Concierge's share of a late fee); Stripe's fees are paid by the platform.
  */
 export function decideTransfer(i: TransferInputs): TransferDecision {
   const { order, invoice, runner, existing } = i;
@@ -225,8 +225,8 @@ export function decideTransfer(i: TransferInputs): TransferDecision {
   const delivered = order.status === "delivered" || order.status === "completed";
   const lateFee = (order.status === "canceled" || order.status === "no_show") && order.late_cancel_fee_cents > 0;
   if (!delivered && !lateFee) return { action: "skip", reason: "the order is not delivered yet" };
-  if (!order.runner_id) return { action: "skip", reason: "the order has no Runner" };
-  if (order.runner_payout_cents <= 0) return { action: "skip", reason: "nothing is owed to the Runner" };
+  if (!order.runner_id) return { action: "skip", reason: "the order has no Linen Concierge" };
+  if (order.runner_payout_cents <= 0) return { action: "skip", reason: "nothing is owed to the Linen Concierge" };
 
   if (!invoice) return { action: "skip", reason: "no invoice yet" };
   const waivedOverride = invoice.status === "waived" && i.adminOverride;
@@ -234,8 +234,8 @@ export function decideTransfer(i: TransferInputs): TransferDecision {
     return { action: "skip", reason: invoice.status === "waived" ? "the invoice was waived" : "waiting for the customer to pay" };
   }
 
-  if (!runner?.stripe_account_id) return { action: "wait", reason: "The Runner has not started Stripe payout setup." };
-  if (!isStripeReady(runner)) return { action: "wait", reason: "The Runner's Stripe account cannot receive transfers yet." };
+  if (!runner?.stripe_account_id) return { action: "wait", reason: "The Linen Concierge has not started Stripe payout setup." };
+  if (!isStripeReady(runner)) return { action: "wait", reason: "The Linen Concierge's Stripe account cannot receive transfers yet." };
 
   return {
     action: "transfer",

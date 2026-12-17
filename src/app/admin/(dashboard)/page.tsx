@@ -40,17 +40,17 @@ export default async function AdminHome() {
         <div className="rounded-xl border-2 border-gold bg-gold-light px-5 py-4" data-testid="launch-ready" role="status">
           <p className="font-display text-2xl text-navy">LAUNCH READY</p>
           <p className="text-sm text-muted">
-            {stats.readyRunners} Runners are approved and set up with Stripe (the goal was {stats.launchThreshold}). New bookings go straight to Runners.
+            {stats.readyRunners} Linen Concierges are approved and set up with Stripe (the goal was {stats.launchThreshold}). New bookings go straight to Linen Concierges.
           </p>
         </div>
       ) : (
         <div className="rounded-xl border border-stone bg-cream-2 px-5 py-4" data-testid="launch-not-ready" role="status">
           <p className="font-medium text-navy">
-            Not launched yet: {stats.readyRunners} of {stats.launchThreshold} Runners approved and set up with Stripe.
+            Not launched yet: {stats.readyRunners} of {stats.launchThreshold} Linen Concierges approved and set up with Stripe.
           </p>
           <p className="text-sm text-muted">
-            New bookings wait as Waiting for Runners until enough Runners are approved and have finished Stripe payout setup
-            {stats.activeRunners > stats.readyRunners ? ` (${stats.activeRunners - stats.readyRunners} approved Runner${stats.activeRunners - stats.readyRunners === 1 ? " has" : "s have"} not finished it yet)` : ""}.
+            New bookings wait as Waiting for Linen Concierges until enough Linen Concierges are approved and have finished Stripe payout setup
+            {stats.activeRunners > stats.readyRunners ? ` (${stats.activeRunners - stats.readyRunners} approved Linen Concierge${stats.activeRunners - stats.readyRunners === 1 ? " has" : "s have"} not finished it yet)` : ""}.
           </p>
         </div>
       )}
@@ -59,10 +59,10 @@ export default async function AdminHome() {
         <Stat label="Open orders" value={String(stats.openOrders)} href="/admin/orders?status=open" testId="stat-open-orders" />
         <Stat label="Applications to review" value={String(stats.pendingApplications)} href="/admin/applications" testId="stat-applications" />
         <Stat
-          label="Active Runners"
+          label="Active Linen Concierges"
           value={String(stats.activeRunners)}
           sub={`${stats.readyRunners} set up with Stripe`}
-          href="/admin/runners?status=approved"
+          href="/admin/concierges?status=approved"
           testId="stat-runners"
         />
         <Stat
@@ -71,7 +71,7 @@ export default async function AdminHome() {
           sub={`Platform share of ${formatCents(stats.weekGrossCents)} in orders (${stats.weekEarnedOrders})`}
           testId="stat-revenue"
         />
-        <Stat label="Runner payouts this week" value={formatCents(stats.weekPayoutsCents)} sub="Sent by Stripe once each order is paid" href="/admin/payouts" testId="stat-payouts" />
+        <Stat label="Linen Concierge payouts this week" value={formatCents(stats.weekPayoutsCents)} sub="Sent by Stripe once each order is paid" href="/admin/payouts" testId="stat-payouts" />
         <Stat
           label="Unpaid invoices"
           value={String(stats.unpaidInvoices)}
@@ -85,7 +85,7 @@ export default async function AdminHome() {
       <div className="card">
         <h2 className="text-xl text-navy mb-3">Needs attention</h2>
         {!attention?.length ? (
-          <p className="text-sm text-muted">Nothing waiting. Orders outside the service area or waiting for Runners show up here.</p>
+          <p className="text-sm text-muted">Nothing waiting. Orders outside the service area or waiting for Linen Concierges show up here.</p>
         ) : (
           <ul className="divide-y divide-cream-2">
             {attention.map((o) => (

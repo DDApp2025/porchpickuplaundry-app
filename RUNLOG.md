@@ -407,3 +407,26 @@ Robert: do 14, 15 and 13 in one run, publish the language button to both live si
 - Unit: 113 of 113. New `bank-step.test.ts` covers the 24 and 72 hour rules and the 48 hour spacing.
 - End-to-end, after `npx supabase db reset`: 42 of 42. New `s10-bank-step.spec.ts` covers reminders (Spanish subject, no repeats, never a third), the admin badge and filter, and the /apply line in both languages. `s7-happy-path` now walks the whole path: approval email, first sign-in checklist, banner, quitting partway, "Finish adding", the Stripe fake, the return notice, the banner gone, then Accept.
 - Lint, typecheck and em-dash check pass; 20 of 20 emails render.
+
+## 2026-12-17T20:30:00Z | Launch Part A | Items 18 and 19: "Linen Concierge", and the top bar on the website
+
+**Item 18, the name (app):**
+- **Translation files:** a whole-word swap in `en.ts` and `es.ts` (Runner, Runners, RUNNER) leaves key names such as `yourRunner` and the `{runner}` placeholder untouched. Small badges use `CONCIERGE`, as the plan allows. The ad label is "BECOME A LINEN CONCIERGE" / "HÁGASE LINEN CONCIERGE".
+- **Code text:** the same swap ran on the text in pages, admin labels, admin emails, order notes, the email badges and the Stripe Express product description, which is now "Independent Linen Concierge for Porch Pickup Laundry: laundry pickup, wash and fold, and delivery". Code names are unchanged (`runners`, `runner_id`, `requireRunner` and so on). The sign-in email's internal area value is now "Concierge".
+- **Spanish explanation at first mention:** "Linen Concierge (la persona de su zona que recoge, lava, dobla y le devuelve su ropa)" for customers (order page states, cancel note, booking, accepted, late fee, picked-up, delivered and on-the-way emails). "(la persona que recoge la ropa de los clientes, la lava y la dobla en su casa, y la devuelve)" for applicants and Linen Concierges (application emails, reminders, new-order email). The ad's first line now reads "Un Linen Concierge recoge la ropa de sus vecinos, la lava y la dobla..."
+- **Out-for-delivery email heading:** "Your Linen Concierge is on the way" / "Su Linen Concierge ya va en camino".
+- **Paths:** `src/app/runner` moved to `src/app/concierge`, `(legal)/runner-agreement` to `(legal)/concierge-agreement`, and `admin/(dashboard)/runners` to `admin/(dashboard)/concierges`. The plan named only /runner and /runner-agreement; /admin/runners was renamed too, because the address bar shows it.
+- **Redirects:** permanent 308 redirects in `next.config.ts` from /runner, /runner/*, /runner-agreement and /admin/runners. 308 keeps a POST a POST. Old emails, bookmarks, stored sign-in targets (/runner) and Stripe return links made before the move all keep working.
+- **Sign-in error parameter:** `not-runner` is now `not-concierge`. The Stripe return and refresh paths are now under /concierge/profile/stripe/.
+- **Legal and docs** (done by a parallel agent): all four legal drafts in both languages, with the defined term "Linen Concierge" in the contractor agreement, now titled "Linen Concierge Independent Contractor Agreement", plus README, DEPLOYMENT and RESUME_HERE.
+- **Not renamed:** older entries in this RUNLOG record what was done at the time. Database, storage bucket and template file names are internal.
+- **Tests:** `translate.test.ts` fails if "Runner" or "Corredor" appears in any translation, and checks the Spanish explanation. New `s11-linen-concierge.spec.ts` checks the redirects, that no public page in either language says Runner, and the customer bar.
+
+**Item 19, the website** (done by a parallel agent, `main` live):
+- `a19fcf0`: the bar plus the menu item. `e5953f2`: the rest of the website rename. Both are merged into `app-backend-form` (`23f90f2`, then `62991f8` for branch-only text).
+- **Bar layout:** "Earn from home. Become a Linen Concierge ->" sits inside the fixed header, so it stays visible and the menu below it still shrinks on scroll. Page offsets were raised by the bar height.
+- **Checked:** screenshots at 390 and 1280 pixels, top and after scrolling, in both languages, and widths from 320 to 1440 pixels. Nothing overlaps the logo or Schedule Pickup. The section button wraps at 320 pixels.
+- **Spanish explanation:** on the website it is in the section above the footer, because the bar and menu are too short to hold it.
+- **App:** public pages have a slim bar above the header, "Need laundry picked up? Book a pickup at porchpickuplaundry.com" (`customer-site-bar.tsx`). It is off in the Linen Concierge portal, on its sign-in page and in admin.
+
+**Checks:** unit 116 of 116, end-to-end 45 of 45 after `npx supabase db reset`, lint, typecheck and em-dash check pass, 20 of 20 emails render. No database change.

@@ -46,7 +46,7 @@ export default async function AdminOrderDetail({
     supabase.from("order_events").select("*").eq("order_id", id).order("created_at", { ascending: true }),
     supabase.from("invoices").select("*").eq("order_id", id).maybeSingle(),
     o.runner_id ? supabase.from("runners").select("id, name, email, phone").eq("id", o.runner_id).maybeSingle() : Promise.resolve({ data: null }),
-    // Only Runners who finished Stripe payout setup can take orders.
+    // Only Linen Concierges who finished Stripe payout setup can take orders.
     supabase.from("runners").select("id, name, service_zips").eq("status", "approved").eq("stripe_ready", true).order("name"),
     supabase.from("transfers").select("status, stripe_transfer_id, failure_reason, transferred_at").eq("order_id", id).maybeSingle(),
   ]);
@@ -92,7 +92,7 @@ export default async function AdminOrderDetail({
             : null}
           <Row label="Total" value={formatCents(o.total_cents)} />
           <Row label="Platform share" value={formatCents(o.platform_fee_cents)} />
-          <Row label="Runner share" value={formatCents(o.runner_payout_cents)} />
+          <Row label="Linen Concierge share" value={formatCents(o.runner_payout_cents)} />
           <Row
             label="Invoice"
             value={
@@ -108,7 +108,7 @@ export default async function AdminOrderDetail({
             }
           />
           <Row
-            label="Runner payout"
+            label="Linen Concierge payout"
             value={
               transfer ? (
                 <span data-testid="order-transfer">
@@ -123,7 +123,7 @@ export default async function AdminOrderDetail({
           />
         </div>
         <div className="card">
-          <h2 className="text-lg text-navy mb-2">Runner</h2>
+          <h2 className="text-lg text-navy mb-2">Linen Concierge</h2>
           {runner ? (
             <>
               <Row label="Name" value={runner.name} />
@@ -134,7 +134,7 @@ export default async function AdminOrderDetail({
               <Row label="Delivered" value={formatDateTime(o.delivered_at)} />
             </>
           ) : (
-            <p className="text-sm text-muted">No Runner yet.</p>
+            <p className="text-sm text-muted">No Linen Concierge yet.</p>
           )}
           {o.canceled_at ? <p className="text-sm text-muted mt-2">Canceled {formatDateTime(o.canceled_at)}: {o.canceled_reason}</p> : null}
         </div>
@@ -182,9 +182,9 @@ export default async function AdminOrderDetail({
             <ActionForm action="order-assign" className="space-y-2">
               <input type="hidden" name="order_id" value={o.id} />
               <label className="block">
-                <span className="field-label">Assign to a Runner (only Runners set up with Stripe are listed)</span>
+                <span className="field-label">Assign to a Linen Concierge (only Linen Concierges set up with Stripe are listed)</span>
                 <select name="runner_id" className="field" defaultValue="">
-                  <option value="">Choose a Runner</option>
+                  <option value="">Choose a Linen Concierge</option>
                   {sortedRunners.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
@@ -194,16 +194,16 @@ export default async function AdminOrderDetail({
                 </select>
               </label>
               <SubmitButton className="btn btn-outline" pendingLabel="Assigning...">
-                Assign Runner
+                Assign Linen Concierge
               </SubmitButton>
             </ActionForm>
             {o.status === "accepted" ? (
               <ActionForm action="order-unassign" className="space-y-2">
                 <input type="hidden" name="order_id" value={o.id} />
-                <p className="field-label">Remove the Runner</p>
-                <p className="text-sm text-muted">The order goes back to the pending pool for any Runner to accept.</p>
+                <p className="field-label">Remove the Linen Concierge</p>
+                <p className="text-sm text-muted">The order goes back to the pending pool for any Linen Concierge to accept.</p>
                 <SubmitButton className="btn btn-outline" pendingLabel="Removing...">
-                  Remove Runner
+                  Remove Linen Concierge
                 </SubmitButton>
               </ActionForm>
             ) : null}

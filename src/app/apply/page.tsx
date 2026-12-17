@@ -22,7 +22,7 @@ export default async function ApplyPage() {
   const th = await getT("home");
 
   return (
-    <BrandShell badge="RUNNER" hero={<RunnerHero n={n} applyHref="#application" compact />}>
+    <BrandShell badge="CONCIERGE" hero={<RunnerHero n={n} applyHref="#application" compact />}>
       <div className="mx-auto max-w-3xl">
         <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2 mb-8 text-sm" aria-label={t("benefitsLabel")}>
           {benefits(n, tp).map((b) => (

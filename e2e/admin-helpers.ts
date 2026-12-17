@@ -3,7 +3,7 @@ import { addDays, laMidnightUtc, lastCompletedPeriod } from "../src/lib/payouts"
 import { extractLink, latestEmail, openSignInLink, service, stripeReadyColumns, uniqueEmail } from "./helpers";
 
 /**
- * Inserts an approved Runner directly (no application flow) and returns its row. By default the Runner is set
+ * Inserts an approved Linen Concierge directly (no application flow) and returns its row. By default the Linen Concierge is set
  * up with Stripe (can accept orders); with stripeReady false they have a Stripe account that cannot receive
  * transfers yet.
  */
@@ -12,10 +12,10 @@ export async function seedApprovedRunner(prefix = "s4-runner", zips = ["89101"],
   const { data, error } = await service()
     .from("runners")
     .insert({
-      name: "Riley Runner",
+      name: "Riley Linen Concierge",
       email,
       phone: "7025550111",
-      home_address: { street: "1 Runner Way", city: "Las Vegas", state: "NV", zip: "89101" },
+      home_address: { street: "1 Linen Concierge Way", city: "Las Vegas", state: "NV", zip: "89101" },
       service_zips: zips,
       status: "approved",
       approved_at: new Date().toISOString(),
@@ -30,7 +30,7 @@ export async function seedApprovedRunner(prefix = "s4-runner", zips = ["89101"],
 
 /**
  * Inserts a 2 bag order delivered on the Wednesday of the last completed payout week ($70 total,
- * $9.80 platform, $60.20 Runner) and its invoice (unpaid unless invoiceStatus says otherwise).
+ * $9.80 platform, $60.20 Linen Concierge) and its invoice (unpaid unless invoiceStatus says otherwise).
  */
 export async function seedDeliveredOrderLastWeek(runnerId: string, invoiceStatus: "unpaid" | "paid" = "unpaid") {
   const period = lastCompletedPeriod();
@@ -78,10 +78,10 @@ export async function seedDeliveredOrderLastWeek(runnerId: string, invoiceStatus
   return { order, invoice, period };
 }
 
-/** Signs in as an approved Runner through the real Runner email-link flow. */
+/** Signs in as an approved Linen Concierge through the real Linen Concierge email-link flow. */
 export async function signInAsRunnerViaLink(page: Page, email: string) {
   const since = new Date(Date.now() - 1000);
-  await page.goto("/runner/login");
+  await page.goto("/concierge/login");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await expect(page.getByTestId("link-sent")).toBeVisible();

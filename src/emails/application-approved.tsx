@@ -7,7 +7,7 @@ export type ApplicationApprovedProps = { firstName: string; signInUrl: string; t
 export default function ApplicationApproved({ firstName, signInUrl, ttlMinutes, runnerLoginUrl, locale = "en" }: ApplicationApprovedProps) {
   const t = translator(locale, "email");
   return (
-    <EmailLayout preview={t("aprPreview")} heading={t("aprHeading")} badge="RUNNER" locale={locale}>
+    <EmailLayout preview={t("aprPreview")} heading={t("aprHeading")} badge="CONCIERGE" locale={locale}>
       <P>{t("hi", { name: firstName })}</P>
       <P>{t("aprBody")}</P>
       <CTA href={signInUrl}>{t("aprCta")}</CTA>
@@ -24,5 +24,5 @@ ApplicationApproved.PreviewProps = {
   firstName: "Jordan",
   signInUrl: "https://app.porchpickuplaundry.com/auth/verify?token=example",
   ttlMinutes: 15,
-  runnerLoginUrl: "https://app.porchpickuplaundry.com/runner/login",
+  runnerLoginUrl: "https://app.porchpickuplaundry.com/concierge/login",
 } satisfies ApplicationApprovedProps;

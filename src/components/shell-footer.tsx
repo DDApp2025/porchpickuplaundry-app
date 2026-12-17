@@ -14,7 +14,7 @@ export function ShellFooterLinks() {
       <Link href="/privacy" className="hover:underline">
         {t("privacy")}
       </Link>
-      <Link href="/runner-agreement" className="hover:underline">
+      <Link href="/concierge-agreement" className="hover:underline">
         {t("runnerAgreement")}
       </Link>
       <Link href="/liability" className="hover:underline">

@@ -6,9 +6,9 @@
 
 This is a draft template. It has not been reviewed by an attorney and is not in force.
 
-## 1. Home washing by independent Runners
+## 1. Home washing by independent Linen Concierges
 
-Your laundry is washed, dried and folded in standard home machines at the home of an independent Runner, using fragrance-free detergent. Results can differ from a commercial laundromat or dry cleaner. Please send only items that are safe to machine wash and tumble dry.
+Your laundry is washed, dried and folded in standard home machines at the home of an independent Linen Concierge, using fragrance-free detergent. Results can differ from a commercial laundromat or dry cleaner. Please send only items that are safe to machine wash and tumble dry.
 
 ## 2. Items we are not responsible for
 
@@ -23,11 +23,11 @@ We are not responsible for:
 
 ## 3. Lost or damaged items
 
-If an item is lost or damaged while in our care, report it within 48 hours of delivery by replying to your delivery email, with photos where possible. We will review the report with the Runner. If we find the loss or damage happened while in our care and is not excluded above, we will reimburse the reasonable value of the item, taking its age and condition into account, up to [MAXIMUM REIMBURSEMENT]. Reimbursement is your only remedy for lost or damaged items, to the extent the law allows.
+If an item is lost or damaged while in our care, report it within 48 hours of delivery by replying to your delivery email, with photos where possible. We will review the report with the Linen Concierge. If we find the loss or damage happened while in our care and is not excluded above, we will reimburse the reasonable value of the item, taking its age and condition into account, up to [MAXIMUM REIMBURSEMENT]. Reimbursement is your only remedy for lost or damaged items, to the extent the law allows.
 
-## 4. Runners
+## 4. Linen Concierges
 
-Runners are independent contractors. They are vetted by Porch Pickup Laundry (driver's license, vehicle registration, auto insurance, equipment and a reference). Background checks are [NOT YET PERFORMED / PERFORMED BY A THIRD PARTY, to be confirmed]. Porch Pickup Laundry is not responsible for a Runner's acts outside the services described in our Terms of Service.
+Linen Concierges are independent contractors. They are vetted by Porch Pickup Laundry (driver's license, vehicle registration, auto insurance, equipment and a reference). Background checks are [NOT YET PERFORMED / PERFORMED BY A THIRD PARTY, to be confirmed]. Porch Pickup Laundry is not responsible for a Linen Concierge's acts outside the services described in our Terms of Service.
 
 ## 5. Limitation
 

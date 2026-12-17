@@ -1,4 +1,4 @@
-// Numbers for the Runner recruiting pages, computed from settings so the copy always matches real pricing.
+// Numbers for the Linen Concierge recruiting pages, computed from settings so the copy always matches real pricing.
 import { formatCents, priceOrder, RUSH_PCT } from "@/lib/pricing";
 
 export type PitchSettings = {
@@ -8,13 +8,13 @@ export type PitchSettings = {
   under_minimum_fee_cents: number;
 };
 
-/** The Runner's share of each order, in percent. */
+/** The Linen Concierge's share of each order, in percent. */
 export function runnerSharePct(settings: Pick<PitchSettings, "platform_fee_pct">): number {
   return 100 - settings.platform_fee_pct;
 }
 
 /**
- * Runner's share percent, the Runner's pay on a standard order (the minimum number of bags, no rush, no
+ * Linen Concierge's share percent, the Linen Concierge's pay on a standard order (the minimum number of bags, no rush, no
  * specialty items) and the rush percent.
  */
 export function runnerPitchNumbers(settings: PitchSettings) {

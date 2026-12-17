@@ -3,15 +3,15 @@ import type { ReactNode } from "react";
 import { getT } from "@/i18n/server";
 import type { Translator } from "@/i18n/translate";
 
-// Runner recruiting copy (LAUNCH_PLAN.md Part A item 1), used on / (full) and /apply (short). The text is in
+// Linen Concierge recruiting copy (LAUNCH_PLAN.md Part A item 1), used on / (full) and /apply (short). The text is in
 // src/i18n/messages (namespace pitch), in English and Spanish.
 // Every number is computed from settings by runnerPitchNumbers() so the page always matches real pricing.
-// Runners are independent contractors: this copy avoids "job", "employee", "hire" and "shift schedule".
+// Linen Concierges are independent contractors: this copy avoids "job", "employee", "hire" and "shift schedule".
 
 export type RunnerPitchNumbers = {
-  /** Runner's share of each order, in percent (100 minus the platform fee percent). */
+  /** Linen Concierge's share of each order, in percent (100 minus the platform fee percent). */
   runnerPct: number;
-  /** Runner's pay on a standard order of the minimum number of bags, formatted like $60.20. */
+  /** Linen Concierge's pay on a standard order of the minimum number of bags, formatted like $60.20. */
   standardPay: string;
   /** Bags in a standard order (the minimum). */
   standardBags: number;
@@ -173,7 +173,7 @@ export async function NeedsList() {
 export async function RunnerSignInLink() {
   const t = await getT("pitch");
   return (
-    <Link href="/runner/login" className="text-navy underline">
+    <Link href="/concierge/login" className="text-navy underline">
       {t("runnerSignIn")}
     </Link>
   );

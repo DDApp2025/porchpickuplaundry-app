@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/config";
 
 /**
- * Shown at the top of /terms, /privacy, /runner-agreement and /liability until an attorney has reviewed
+ * Shown at the top of /terms, /privacy, /concierge-agreement and /liability until an attorney has reviewed
  * the documents in /legal. To remove the banner everywhere, set SHOW_DRAFT_BANNER to false.
  */
 export const SHOW_DRAFT_BANNER = true;

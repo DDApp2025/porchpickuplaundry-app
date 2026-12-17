@@ -1,6 +1,6 @@
 /**
- * Item 17: the "Add your bank account" step. Pure rules, shared by the Runner portal, the reminder job and tests.
- * No bank details live in this app: the Runner enters them only on Stripe's secure form.
+ * Item 17: the "Add your bank account" step. Pure rules, shared by the Linen Concierge portal, the reminder job and tests.
+ * No bank details live in this app: the Linen Concierge enters them only on Stripe's secure form.
  */
 
 export const BANK_REMINDER_HOURS = [24, 72] as const;
@@ -14,14 +14,14 @@ export type BankStepRunner = {
   bank_reminder_at?: string | null;
 };
 
-/** An approved Runner who cannot accept orders yet because the bank account is missing. */
+/** An approved Linen Concierge who cannot accept orders yet because the bank account is missing. */
 export function needsBankAccount(r: Pick<BankStepRunner, "status" | "stripe_ready">): boolean {
   return r.status === "approved" && !r.stripe_ready;
 }
 
 /**
  * Which reminder (1 or 2) is due now, or null. Reminder 1 goes 24 hours after approval, reminder 2 at 72 hours,
- * then no more. Reminder 2 also waits 48 hours after reminder 1, so a Runner approved long before this feature
+ * then no more. Reminder 2 also waits 48 hours after reminder 1, so a Linen Concierge approved long before this feature
  * existed does not get both emails 15 minutes apart.
  */
 export function bankReminderDue(r: BankStepRunner, now: Date): 1 | 2 | null {

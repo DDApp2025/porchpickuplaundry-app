@@ -17,7 +17,7 @@ function flatten(d: Dict, prefix = ""): Record<string, string> {
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 /**
- * LAUNCH_PLAN item 16: Runners are told their pay goes to their bank account, never to a "Stripe account".
+ * LAUNCH_PLAN item 16: Linen Concierges are told their pay goes to their bank account, never to a "Stripe account".
  * Stripe is named once, in small print on the profile page (runner.stripeLanguage). The admin-only status
  * badge texts (runner.stripeBadge and the badge* keys) may keep the word, since admin pages show them.
  */
@@ -25,9 +25,9 @@ const RUNNER_NAMESPACES = ["pitch", "home", "apply", "runner"];
 const RUNNER_EMAIL_KEYS = ["email.aprStripe"];
 const STRIPE_ALLOWED = new Set(["runner.stripeLanguage", "runner.stripeBadge"]);
 
-describe("Runner pay wording (item 16)", () => {
+describe("Linen Concierge pay wording (item 16)", () => {
   for (const locale of LOCALES) {
-    it(`${locale}: Runner texts say bank account, not Stripe`, () => {
+    it(`${locale}: Linen Concierge texts say bank account, not Stripe`, () => {
       const dict = flatten(MESSAGES[locale] as unknown as Dict);
       for (const [key, text] of Object.entries(dict)) {
         const runnerFacing = RUNNER_NAMESPACES.includes(key.split(".")[0]) || RUNNER_EMAIL_KEYS.includes(key);
@@ -55,9 +55,22 @@ describe("translation files", () => {
       }
     });
   }
-  it("keeps the brand and the word Runner in English in Spanish", () => {
+  it("keeps the brand and the word Linen Concierge in English in Spanish", () => {
     const es = flatten(MESSAGES.es as unknown as Dict);
     expect(Object.values(es).join(" ")).not.toMatch(/Recogida en el Porche|corredor/i);
+  });
+  // Item 18: the role is "Linen Concierge". "Runner" must never appear in any text people read, in any language.
+  for (const locale of LOCALES) {
+    it(`${locale}: no text says Runner (the role is Linen Concierge)`, () => {
+      for (const [key, text] of Object.entries(flatten(MESSAGES[locale] as unknown as Dict))) {
+        expect(text.replace(/\{runner\}/g, ""), key).not.toMatch(/runner|corredor/i);
+        expect(text, key).not.toMatch(/linen concierge(?<!Linen Concierge)/i);
+      }
+    });
+  }
+  it("es: the first line of the Linen Concierge ad explains the role in Spanish", () => {
+    expect(translator("es", "pitch")("line", { pct: 86 })).toMatch(/^Un Linen Concierge recoge la ropa/);
+    expect(translator("es", "order")("statePending")).toContain("(la persona de su zona que recoge, lava, dobla y le devuelve su ropa)");
   });
 });
 

@@ -12,7 +12,7 @@ const LABEL = { not_started: "badgeNotStarted", in_progress: "badgeInProgress", 
 
 /**
  * Payout setup badge. Admin pages (the default) show "Stripe: Not started / In progress / Ready" plus how
- * many details Stripe still needs. Runners never see the word Stripe here (LAUNCH_PLAN item 16): they see
+ * many details Stripe still needs. Linen Concierges never see the word Stripe here (LAUNCH_PLAN item 16): they see
  * "Bank account added" or "Bank account needed".
  */
 export async function StripeStatus({

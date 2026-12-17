@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { service, signInAsAdmin, stripeReadyColumns, uniqueEmail } from "./helpers";
 
-// LAUNCH_PLAN item 17: the "Add your bank account" step cannot be missed. The full Runner path (approval email,
+// LAUNCH_PLAN item 17: the "Add your bank account" step cannot be missed. The full Linen Concierge path (approval email,
 // first sign-in checklist, banner, quitting partway, the Stripe fake, return, Accept) is in s7-happy-path.
 
 const CRON_SECRET = "e2e-cron-secret";
@@ -12,7 +12,7 @@ async function approvedRunner(prefix: string, opts: { hoursAgo: number; ready?: 
   const { data, error } = await service()
     .from("runners")
     .insert({
-      name: `${prefix} Runner`,
+      name: `${prefix} Linen Concierge`,
       email,
       phone: "7025550177",
       status: "approved",
@@ -51,9 +51,9 @@ test("Bank step: reminders go out at 24 and 72 hours while the bank account is m
   expect(await reminders(ready.id)).toHaveLength(0);
   const first = await reminders(day.id);
   expect(first).toHaveLength(1);
-  // Sent in the Runner's language.
+  // Sent in the Linen Concierge's language.
   expect(first[0].subject).toBe("Le falta un paso: agregue su cuenta bancaria");
-  expect(first[0].body_text).toContain("/runner/login?lang=es");
+  expect(first[0].body_text).toContain("/concierge/login?lang=es");
 
   // A second run right away sends nothing more.
   await cron();
@@ -75,20 +75,20 @@ test("Bank step: reminders go out at 24 and 72 hours while the bank account is m
   expect(row?.bank_reminders_sent).toBe(2);
 });
 
-test("Bank step: /admin/runners shows and filters Bank account needed or added", async ({ page }) => {
+test("Bank step: /admin/concierges shows and filters Bank account needed or added", async ({ page }) => {
   const needed = await approvedRunner("bank-needed", { hoursAgo: 1 });
   const added = await approvedRunner("bank-added", { hoursAgo: 1, ready: true });
   await signInAsAdmin(page);
 
-  await page.goto("/admin/runners");
+  await page.goto("/admin/concierges");
   await expect(page.getByTestId(`runner-${needed.email}`).getByTestId("bank-status")).toHaveText("Bank account needed");
   await expect(page.getByTestId(`runner-${added.email}`).getByTestId("bank-status")).toHaveText("Bank account added");
 
-  await page.goto("/admin/runners?bank=needed");
+  await page.goto("/admin/concierges?bank=needed");
   await expect(page.getByTestId(`runner-${needed.email}`)).toBeVisible();
   await expect(page.getByTestId(`runner-${added.email}`)).toHaveCount(0);
 
-  await page.goto("/admin/runners?bank=added");
+  await page.goto("/admin/concierges?bank=added");
   await expect(page.getByTestId(`runner-${added.email}`)).toBeVisible();
   await expect(page.getByTestId(`runner-${needed.email}`)).toHaveCount(0);
 });

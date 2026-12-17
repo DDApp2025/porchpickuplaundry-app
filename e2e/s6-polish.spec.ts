@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 for (const [path, heading] of [
   ["/terms", /terms/i],
   ["/privacy", /privacy/i],
-  ["/runner-agreement", /contractor/i],
+  ["/concierge-agreement", /contractor/i],
   ["/liability", /liability/i],
 ] as const) {
   test(`Session 6: ${path} renders with the pending legal review banner`, async ({ page }) => {

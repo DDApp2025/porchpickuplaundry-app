@@ -59,7 +59,7 @@ test("Languages: a link with ?lang=es (from porchpickuplaundry.com) opens in Spa
 });
 
 test("Languages: no public page shows a missing translation, in either language", async ({ page, context, baseURL }) => {
-  const pages = ["/", "/apply", "/apply/thanks", "/runner/login", "/terms", "/privacy", "/runner-agreement", "/liability", "/no-such-page"];
+  const pages = ["/", "/apply", "/apply/thanks", "/concierge/login", "/terms", "/privacy", "/concierge-agreement", "/liability", "/no-such-page"];
   for (const lang of ["en", "es"]) {
     await context.addCookies([{ name: "lang", value: lang, url: baseURL! }]);
     for (const path of pages) {
@@ -72,12 +72,12 @@ test("Languages: no public page shows a missing translation, in either language"
   await expect(page.getByTestId("legal-governing-note")).toBeVisible();
 });
 
-test("Languages: the Runner portal in Spanish, and the choice is saved on the Runner", async ({ page }) => {
+test("Languages: the Linen Concierge portal in Spanish, and the choice is saved on the Linen Concierge", async ({ page }) => {
   const runner = await seedApprovedRunner("s9-runner");
   await signInAsRunner(page, runner.email);
   await page.getByTestId("language-switch").getByRole("button", { name: "Español" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
-  for (const path of ["/runner", "/runner/my-orders", "/runner/earnings", "/runner/profile"]) {
+  for (const path of ["/concierge", "/concierge/my-orders", "/concierge/earnings", "/concierge/profile"]) {
     await page.goto(path);
     await expectFullyTranslated(page, `es ${path}`);
   }

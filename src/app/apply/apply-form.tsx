@@ -228,7 +228,7 @@ export function ApplyForm({ areas, runnerPct }: { areas: Area[]; runnerPct: numb
         <Check state={state} name="consent_verify">{t("agreeVerify")}</Check>
         <Check state={state} name="agree_ic">
           {t("agreeIcBefore")}{" "}
-          <Link href="/runner-agreement" target="_blank" className="text-navy underline">
+          <Link href="/concierge-agreement" target="_blank" className="text-navy underline">
             {t("agreeIcLink")}
           </Link>
           {t("agreeIcAfter")}

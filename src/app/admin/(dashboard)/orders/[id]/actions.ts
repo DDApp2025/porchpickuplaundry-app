@@ -41,8 +41,8 @@ export async function assignRunnerAction(_prev: ActionResult | null, formData: F
   return runAction(async () => {
     const { profileId } = await requireAdmin();
     const runnerId = String(formData.get("runner_id") ?? "");
-    if (!runnerId) fail("Pick a Runner first.");
-    finish(await adminAssignRunner({ orderId, runnerId, actorId: profileId }), "Runner assigned.");
+    if (!runnerId) fail("Pick a Linen Concierge first.");
+    finish(await adminAssignRunner({ orderId, runnerId, actorId: profileId }), "Linen Concierge assigned.");
   });
 }
 
@@ -50,7 +50,7 @@ export async function unassignRunnerAction(_prev: ActionResult | null, formData:
   const orderId = String(formData.get("order_id"));
   return runAction(async () => {
     const { profileId } = await requireAdmin();
-    finish(await adminUnassignRunner({ orderId, actorId: profileId }), "Runner removed. The order is back in the pending pool.");
+    finish(await adminUnassignRunner({ orderId, actorId: profileId }), "Linen Concierge removed. The order is back in the pending pool.");
   });
 }
 

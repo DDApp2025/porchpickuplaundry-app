@@ -25,7 +25,7 @@ export async function handleStripeEvent(event: StripeEventLike): Promise<string>
   if (action.kind === "ignore") return `ignored: ${action.reason}`;
   if (action.kind === "account_updated") {
     const result = await applyAccountStatus(action.account);
-    return result ? `runner ${result.runnerId} ${result.ready ? "ready" : "not ready"}` : `no Runner has account ${action.account.id}`;
+    return result ? `runner ${result.runnerId} ${result.ready ? "ready" : "not ready"}` : `no Linen Concierge has account ${action.account.id}`;
   }
   if (action.kind === "checkout_processing") return recordBankPaymentPending(action.invoiceId, action.paymentIntentId ?? action.sessionId);
   if (action.kind === "checkout_failed") return recordBankPaymentFailed(action.invoiceId, action.paymentIntentId ?? action.sessionId);
@@ -94,7 +94,7 @@ async function recordBankPaymentFailed(invoiceId: string, reference: string): Pr
   return "bank payment failed";
 }
 
-/** The charge behind a paid Checkout session (needed as source_transaction for the Runner transfer). */
+/** The charge behind a paid Checkout session (needed as source_transaction for the Linen Concierge transfer). */
 async function chargeForSession(sessionId: string): Promise<{ paymentIntentId: string | null; chargeId: string | null; session: Stripe.Checkout.Session }> {
   const session = await getStripe().checkout.sessions.retrieve(sessionId, { expand: ["payment_intent"] });
   const pi = session.payment_intent;
@@ -106,7 +106,7 @@ async function chargeForSession(sessionId: string): Promise<{ paymentIntentId: s
 
 /**
  * Marks the invoice paid by Stripe (the order moves to completed if it is delivered) and stores the payment
- * intent and charge ids. markInvoicePaid then sends the Runner's share when the order is delivered.
+ * intent and charge ids. markInvoicePaid then sends the Linen Concierge's share when the order is delivered.
  */
 async function recordCheckoutPayment(sessionId: string, invoiceId: string, paymentIntentIdFromEvent: string | null, amountTotal: number | null): Promise<string> {
   const supabase = createServiceClient();

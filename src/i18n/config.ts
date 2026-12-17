@@ -1,4 +1,4 @@
-// Languages offered to customers and Runners (LAUNCH_PLAN.md item 13). Client and server safe.
+// Languages offered to customers and Linen Concierges (LAUNCH_PLAN.md item 13). Client and server safe.
 // To add a language: add its translation file in src/i18n/messages/ and list it in src/i18n/messages/index.ts.
 // No page changes are needed. The admin dashboard always stays in English.
 

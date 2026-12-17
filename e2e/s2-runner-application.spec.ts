@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { extractLink, latestEmail, service, signInAsAdmin, submitRunnerApplication, uniqueEmail } from "./helpers";
 
-test("Session 2: Runner applies, admin reviews documents and approves", async ({ page }) => {
+test("Session 2: Linen Concierge applies, admin reviews documents and approves", async ({ page }) => {
   const email = uniqueEmail("s2-runner");
   const name = "Sam Applicant";
 

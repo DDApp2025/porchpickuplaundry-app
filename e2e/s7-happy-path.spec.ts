@@ -17,7 +17,7 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   test.setTimeout(240_000);
   const db = service();
 
-  // Launch gating needs 3 approved Runners set up with Stripe. Top up with seeded Runners outside this test's ZIP if needed.
+  // Launch gating needs 3 approved Linen Concierges set up with Stripe. Top up with seeded Linen Concierges outside this test's ZIP if needed.
   const { count } = await db.from("runners").select("id", { count: "exact", head: true }).eq("status", "approved").eq("stripe_ready", true);
   for (let i = count ?? 0; i < 2; i++) await seedApprovedRunner("s7-filler", ["89002"]);
 
@@ -25,9 +25,9 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   const runner = await (await browser.newContext()).newPage();
   const customer = await (await browser.newContext()).newPage();
 
-  // 1. Runner applies.
+  // 1. Linen Concierge applies.
   const runnerEmail = uniqueEmail("s7-runner");
-  await submitRunnerApplication(runner, { name: "Taylor Runner", email: runnerEmail, areas: ["Las Vegas"] });
+  await submitRunnerApplication(runner, { name: "Taylor Linen Concierge", email: runnerEmail, areas: ["Las Vegas"] });
 
   // 2. Admin approves.
   await signInAsAdmin(admin);
@@ -37,7 +37,7 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await expect(admin.getByRole("status")).toContainText("Approved");
   await expect(admin.getByTestId("stripe-status")).toContainText("Not started");
 
-  // 3. Runner signs in from the approval email. Its first lines and main button are about adding the bank account.
+  // 3. Linen Concierge signs in from the approval email. Its first lines and main button are about adding the bank account.
   const approval = await latestEmail(runnerEmail, { template: "application-approved" });
   expect(approval.body_text).toContain("Your next step is to add the bank account where you want to be paid. You cannot accept orders until it is done.");
   expect(approval.body_text).toContain("Social Security number");
@@ -45,7 +45,7 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await openSignInLink(runner, extractLink(approval.body_text));
 
   // 3a. First sign-in lands on "Get ready to earn": 1. Application approved (checked), 2. Add your bank account.
-  await expect(runner).toHaveURL(/\/runner\/get-ready$/);
+  await expect(runner).toHaveURL(/\/concierge\/get-ready$/);
   await expect(runner.getByRole("heading", { name: "Get ready to earn" })).toBeVisible();
   await expect(runner.getByTestId("get-ready-step-1")).toHaveAttribute("data-done", "true");
   await expect(runner.getByTestId("get-ready-step-2")).toHaveAttribute("data-done", "false");
@@ -53,26 +53,26 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await expect(runner.getByTestId("stripe-setup-needed")).toHaveCount(0); // no competing banner on this screen
 
   // 3b. Going to the portal now shows the open list with the banner (the checklist is shown once).
-  await runner.goto("/runner");
-  await expect(runner).toHaveURL(/\/runner$/);
+  await runner.goto("/concierge");
+  await expect(runner).toHaveURL(/\/concierge$/);
   await expect(runner.getByTestId("stripe-setup-needed")).toContainText("One step left: add your bank account to start accepting orders.");
 
   // 3c. Quitting the secure form partway: the banner says Finish adding, and the button resumes.
   await runner.getByTestId("bank-banner-button").click();
   await expect(runner).toHaveURL(/\/dev\/stripe-onboarding\/acct_mock_/);
-  await runner.goto("/runner");
+  await runner.goto("/concierge");
   await expect(runner.getByTestId("stripe-setup-needed")).toContainText("Finish adding your bank account");
   await expect(runner.getByTestId("bank-banner-button")).toHaveText("Finish adding your bank account");
 
-  // 3d. Back on the checklist, the one button finishes the bank step (Stripe fake), and the Runner returns to the portal.
-  await runner.goto("/runner/get-ready");
+  // 3d. Back on the checklist, the one button finishes the bank step (Stripe fake), and the Linen Concierge returns to the portal.
+  await runner.goto("/concierge/get-ready");
   await runner.getByTestId("get-ready-bank-button").click();
   await expect(runner).toHaveURL(/\/dev\/stripe-onboarding\/acct_mock_/);
   await runner.getByRole("button", { name: "Finish onboarding (test)" }).click();
-  await expect(runner).toHaveURL(/\/runner\?notice=/);
+  await expect(runner).toHaveURL(/\/concierge\?notice=/);
   await expect(runner.getByRole("status")).toContainText("Bank account added. You can now accept orders.");
   await expect(runner.getByTestId("stripe-setup-needed")).toHaveCount(0);
-  await runner.goto("/runner/profile");
+  await runner.goto("/concierge/profile");
   await expect(runner.getByTestId("stripe-card")).toContainText("Bank account added");
   const { data: runnerRow } = await db.from("runners").select("id, stripe_ready, stripe_account_id").eq("email", runnerEmail).single();
   expect(runnerRow?.stripe_ready).toBe(true);
@@ -102,12 +102,12 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   const booking = await res.json();
   expect(booking.status).toBe("pending");
 
-  // 5. Runner accepts and confirms the bag count at pickup.
-  await runner.goto("/runner");
+  // 5. Linen Concierge accepts and confirms the bag count at pickup.
+  await runner.goto("/concierge");
   const card = runner.getByTestId(`available-order-${booking.orderId}`);
   await expect(card).toBeVisible();
   await card.getByRole("button", { name: "Accept" }).click();
-  await expect(runner).toHaveURL(new RegExp(`/runner/order/${booking.orderId}`));
+  await expect(runner).toHaveURL(new RegExp(`/concierge/order/${booking.orderId}`));
   await runner.getByLabel("How many bags did you pick up?").fill("2");
   await runner.getByRole("button", { name: "Mark picked up" }).click();
   await expect(runner.getByTestId("order-status")).toContainText("Picked up");
@@ -124,11 +124,11 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await expect(customer).toHaveURL(new RegExp(`/order/${booking.orderId}\\?paid=1$`));
   const { data: paidInvoice } = await db.from("invoices").select("status, method, amount_cents").eq("order_id", booking.orderId).single();
   expect(paidInvoice).toMatchObject({ status: "paid", method: "stripe", amount_cents: 7000 });
-  // Paid but not delivered yet: nothing is transferred to the Runner yet.
+  // Paid but not delivered yet: nothing is transferred to the Linen Concierge yet.
   const { count: early } = await db.from("transfers").select("id", { count: "exact", head: true }).eq("order_id", booking.orderId);
   expect(early).toBe(0);
 
-  // 7. Runner finishes the order. Delivered and paid: the order completes and the Runner's 86 percent is transferred.
+  // 7. Linen Concierge finishes the order. Delivered and paid: the order completes and the Linen Concierge's 86 percent is transferred.
   await runner.reload();
   await expect(runner.getByTestId("order-customer-paid")).toHaveText("Paid");
   await runner.getByRole("button", { name: "Start washing" }).click();
@@ -148,7 +148,7 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   const delivered = await latestEmail(customerEmail, { template: "customer-order-delivered-invoice" });
   expect(delivered.subject).toContain("is paid");
 
-  // 8. Customer opens the status link and sees the paid invoice and their Runner.
+  // 8. Customer opens the status link and sees the paid invoice and their Linen Concierge.
   const confirmation = await latestEmail(customerEmail, { template: "customer-booking-confirmation" });
   await openSignInLink(customer, extractLink(confirmation.body_text));
   await expect(customer).toHaveURL(new RegExp(`/order/${booking.orderId}$`));
@@ -166,7 +166,7 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await expect(line.getByTestId("transfer-state")).toHaveText("Transferred");
   await expect(line).toContainText(transfer!.stripe_transfer_id!);
 
-  // 10. The Runner sees the transfer on their earnings page.
-  await runner.goto("/runner/earnings");
+  // 10. The Linen Concierge sees the transfer on their earnings page.
+  await runner.goto("/concierge/earnings");
   await expect(runner.getByTestId("runner-transfers")).toContainText("$60.20");
 });

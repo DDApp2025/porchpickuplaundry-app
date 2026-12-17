@@ -31,7 +31,7 @@ export function windowLabel(w: string | null | undefined, locale: Locale = "en")
   return w === "am" ? t("windowAm") : w === "pm" ? t("windowPm") : "";
 }
 
-/** Human label for any order, Runner, invoice or transfer status value. */
+/** Human label for any order, Linen Concierge, invoice or transfer status value. */
 export function statusLabel(status: string, locale: Locale = "en"): string {
   const labels = translator(locale, "status");
   return labels(status as Parameters<typeof labels>[0]).startsWith("[missing:") ? status : labels(status as Parameters<typeof labels>[0]);

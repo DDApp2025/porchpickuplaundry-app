@@ -9,13 +9,13 @@ import { retryTransfersForRunner } from "@/lib/transfers";
 
 type RunnerRow = Database["public"]["Tables"]["runners"]["Row"];
 
-export const STRIPE_RETURN_PATH = "/runner/profile/stripe/return";
-export const STRIPE_START_PATH = "/runner/profile/stripe/start";
+export const STRIPE_RETURN_PATH = "/concierge/profile/stripe/return";
+export const STRIPE_START_PATH = "/concierge/profile/stripe/start";
 
 /**
- * Creates the Runner's Stripe Connect Express account the first time they ask to set up payouts, and returns
+ * Creates the Linen Concierge's Stripe Connect Express account the first time they ask to set up payouts, and returns
  * a Stripe onboarding link (bank and tax details are collected by Stripe, not by this app).
- * The account is created with an idempotency key per Runner, so two quick clicks still make one account.
+ * The account is created with an idempotency key per Linen Concierge, so two quick clicks still make one account.
  */
 export async function onboardingLink(runner: Pick<RunnerRow, "id" | "email" | "stripe_account_id">): Promise<string> {
   const stripe = getStripe();
@@ -29,7 +29,7 @@ export async function onboardingLink(runner: Pick<RunnerRow, "id" | "email" | "s
         business_type: "individual",
         capabilities: { transfers: { requested: true } },
         business_profile: {
-          product_description: "Independent laundry Runner: pickup, wash and fold, and delivery through Porch Pickup Laundry",
+          product_description: "Independent Linen Concierge for Porch Pickup Laundry: laundry pickup, wash and fold, and delivery",
           url: env.marketingUrl,
         },
         metadata: { runner_id: runner.id },
@@ -63,16 +63,16 @@ export async function onboardingLink(runner: Pick<RunnerRow, "id" | "email" | "s
   return link.url;
 }
 
-/** One-time link into the Runner's Stripe Express dashboard (payouts, bank account, tax forms). */
+/** One-time link into the Linen Concierge's Stripe Express dashboard (payouts, bank account, tax forms). */
 export async function expressDashboardLink(accountId: string): Promise<string> {
   const link = await getStripe().accounts.createLoginLink(accountId);
   return link.url;
 }
 
 /**
- * Stores a Stripe Account's status on its Runner. When the Runner becomes ready, launch readiness is checked
- * again (it counts Stripe-ready Runners) and any transfers that were waiting for this Runner are sent.
- * Returns the Runner id, or null if no Runner has this account.
+ * Stores a Stripe Account's status on its Linen Concierge. When the Linen Concierge becomes ready, launch readiness is checked
+ * again (it counts Stripe-ready Linen Concierges) and any transfers that were waiting for this Linen Concierge are sent.
+ * Returns the Linen Concierge id, or null if no Linen Concierge has this account.
  */
 export async function applyAccountStatus(account: StripeAccountLike): Promise<{ runnerId: string; ready: boolean; becameReady: boolean } | null> {
   const supabase = createServiceClient();
@@ -104,12 +104,12 @@ export async function applyAccountStatus(account: StripeAccountLike): Promise<{ 
   return { runnerId: before.id, ready, becameReady: ready && !wasReady };
 }
 
-/** Reads the Runner's account from Stripe and stores its status. */
+/** Reads the Linen Concierge's account from Stripe and stores its status. */
 export async function refreshRunnerStripe(runnerId: string) {
   const supabase = createServiceClient();
   const { data: runner } = await supabase.from("runners").select("id, stripe_account_id").eq("id", runnerId).maybeSingle();
-  if (!runner) return { ok: false as const, message: "Runner not found." };
-  if (!runner.stripe_account_id) return { ok: false as const, message: "This Runner has not started Stripe setup yet." };
+  if (!runner) return { ok: false as const, message: "Linen Concierge not found." };
+  if (!runner.stripe_account_id) return { ok: false as const, message: "This Linen Concierge has not started Stripe setup yet." };
   const account = await getStripe().accounts.retrieve(runner.stripe_account_id);
   const result = await applyAccountStatus(account);
   return { ok: true as const, ready: Boolean(result?.ready), requirements: accountStatusFromStripe(account).stripe_requirements };

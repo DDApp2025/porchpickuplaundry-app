@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { latestEmail, service, signInAsAdmin, signInAsRunner, stripeReadyColumns, submitRunnerApplication, uniqueEmail } from "./helpers";
 
-// Launch plan Part A: Runner home page, reply-to contact, admin alerts, rush, specialty items, scheduled jobs.
+// Launch plan Part A: Linen Concierge home page, reply-to contact, admin alerts, rush, specialty items, scheduled jobs.
 
 const CRON_SECRET = "e2e-cron-secret";
 
@@ -33,20 +33,20 @@ async function emailsFor(filter: { template: string; relatedOrderId?: string; re
   return [];
 }
 
-test("Launch: home page advertises to Runners with numbers from settings", async ({ page }) => {
+test("Launch: home page advertises to Linen Concierges with numbers from settings", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Get paid to do laundry from home.");
-  await expect(page.getByText("BECOME A RUNNER")).toBeVisible();
+  await expect(page.getByText("BECOME A LINEN CONCIERGE")).toBeVisible();
   // Default settings: $35 per bag, 2 bag minimum, 14 percent platform fee.
   await expect(page.getByTestId("runner-stat")).toHaveText(["$60.20", "86%", "$0"]);
   await expect(page.getByText("You keep 86% of every order.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Apply now" })).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Apply now" }).first()).toHaveAttribute("href", "/apply");
-  await expect(page.getByRole("link", { name: "Runner sign in" })).toHaveAttribute("href", "/runner/login");
+  await expect(page.getByRole("link", { name: "Linen Concierge sign in" })).toHaveAttribute("href", "/concierge/login");
   await expect(page.getByText("Earn more on bigger orders.")).toBeVisible();
   await expect(page.getByText("You use your own fragrance-free detergent and supplies.")).toBeVisible();
   await expect(page.getByText("Looking to book a pickup? Go to")).toBeVisible();
-  await expect(page.getByRole("link", { name: "porchpickuplaundry.com" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "porchpickuplaundry.com", exact: true })).toBeVisible();
   await expect(page.getByText(/Schedule a pickup/i)).toHaveCount(0);
   await expect(page.getByText(/Admin sign in/i)).toHaveCount(0);
 
@@ -56,7 +56,7 @@ test("Launch: home page advertises to Runners with numbers from settings", async
   await expect(page.getByRole("heading", { name: "Your application" })).toBeVisible();
 });
 
-test("Launch: a Runner application emails every admin", async ({ page }) => {
+test("Launch: a Linen Concierge application emails every admin", async ({ page }) => {
   const email = uniqueEmail("s8-applicant");
   await submitRunnerApplication(page, { name: "Avery Applicant", email });
   const { data: runner } = await service().from("runners").select("id").eq("email", email).single();
@@ -91,7 +91,7 @@ test("Launch: a Rush booking is priced 25 percent higher and emails every admin"
   expect(res.status()).toBe(201);
   const { orderId } = await res.json();
   const { data: order } = await service().from("orders").select("rush, rush_fee_cents, total_cents, runner_payout_cents").eq("id", orderId).single();
-  // 2 bags x $35 = $70, rush 25 percent = $17.50, total $87.50, Runner 86 percent = $75.25.
+  // 2 bags x $35 = $70, rush 25 percent = $17.50, total $87.50, Linen Concierge 86 percent = $75.25.
   expect(order).toMatchObject({ rush: true, rush_fee_cents: 1750, total_cents: 8750, runner_payout_cents: 7525 });
 
   const alerts = await emailsFor({ template: "admin-new-booking", relatedOrderId: orderId });
@@ -105,11 +105,11 @@ test("Launch: a Rush booking is priced 25 percent higher and emails every admin"
   expect(confirmation.body_text.toLowerCase()).not.toContain("text us");
 });
 
-test("Launch: Runner sees Rush before accepting and adds specialty items at pickup", async ({ page }) => {
+test("Launch: Linen Concierge sees Rush before accepting and adds specialty items at pickup", async ({ page }) => {
   const db = service();
   const runnerEmail = uniqueEmail("s8-runner");
   await db.from("runners").insert({
-    name: "Rene Runner",
+    name: "Rene Linen Concierge",
     email: runnerEmail,
     phone: "7025550111",
     status: "approved",
@@ -151,12 +151,12 @@ test("Launch: Runner sees Rush before accepting and adds specialty items at pick
   await expect(card.getByTestId("rush-deadline")).toContainText("RUSH: return by 8 PM on");
   await expect(card).toContainText("$75.25");
   await card.getByRole("button", { name: "Accept" }).click();
-  await expect(page).toHaveURL(new RegExp(`/runner/order/${orderId}`));
+  await expect(page).toHaveURL(new RegExp(`/concierge/order/${orderId}`));
   await expect(page.getByTestId("rush-badge")).toBeVisible();
   await expect(page.getByTestId("rush-deadline")).toContainText("RUSH: return by 8 PM on");
 
   // 3 bags ($105) + 1 comforter ($30) + 2 dog beds ($40) = $175, rush 25 percent = $43.75, total $218.75.
-  // Runner 86 percent: 21875 - round(21875 x 0.14 = 3062.5) = 18812 cents.
+  // Linen Concierge 86 percent: 21875 - round(21875 x 0.14 = 3062.5) = 18812 cents.
   await page.getByLabel("How many bags did you pick up?").fill("3");
   await page.getByLabel("Number of comforters").fill("1");
   await page.getByLabel("Number of dog beds").fill("2");

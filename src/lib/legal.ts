@@ -24,8 +24,8 @@ export const LEGAL_DOCS = {
   "runner-agreement": {
     file: "independent-contractor-agreement.md",
     title: {
-      en: "Runner Independent Contractor Agreement",
-      es: "Contrato de Contratista Independiente para Runners",
+      en: "Linen Concierge Independent Contractor Agreement",
+      es: "Contrato de Contratista Independiente para Linen Concierges",
     },
   },
   liability: { file: "liability-disclaimer.md", title: { en: "Liability Disclaimer", es: "Descargo de Responsabilidad" } },

@@ -4,7 +4,7 @@ import { runnerPitchNumbers, runnerSharePct } from "./runner-pitch";
 const settings = { platform_fee_pct: 14, per_bag_cents: 3500, min_bags: 2, under_minimum_fee_cents: 1000 };
 
 describe("runnerPitchNumbers", () => {
-  it("computes the Runner page numbers from settings", () => {
+  it("computes the Linen Concierge page numbers from settings", () => {
     expect(runnerPitchNumbers(settings)).toEqual({ runnerPct: 86, standardPay: "$60.20", standardBags: 2, rushPct: 25 });
   });
 

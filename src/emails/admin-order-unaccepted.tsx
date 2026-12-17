@@ -26,8 +26,8 @@ export default function AdminOrderUnaccepted({
   adminOrderUrl,
 }: AdminOrderUnacceptedProps) {
   return (
-    <EmailLayout preview={`No Runner has accepted order ${orderNumber} in ${hours} hours`} heading="No Runner has accepted this order" badge="ADMIN">
-      <P>This order has been open to Runners for {hours} hours and no Runner has accepted it yet.</P>
+    <EmailLayout preview={`No Linen Concierge has accepted order ${orderNumber} in ${hours} hours`} heading="No Linen Concierge has accepted this order" badge="ADMIN">
+      <P>This order has been open to Linen Concierges for {hours} hours and no Linen Concierge has accepted it yet.</P>
       <Details
         rows={[
           ["Order", orderNumber],
@@ -36,12 +36,12 @@ export default function AdminOrderUnaccepted({
           ["Pickup day", pickupDate],
           ["Window", windowLabel],
           ["Rush service", rush ? "Yes" : "No"],
-          ["Open to Runners since", openSince],
+          ["Open to Linen Concierges since", openSince],
         ]}
       />
-      <P>You can assign it to a Runner on the order page, or contact the customer.</P>
+      <P>You can assign it to a Linen Concierge on the order page, or contact the customer.</P>
       <CTA href={adminOrderUrl}>Open the order</CTA>
-      <Muted>Sent once per order (again only if it is released back to Runners later) to every admin email on the Settings page.</Muted>
+      <Muted>Sent once per order (again only if it is released back to Linen Concierges later) to every admin email on the Settings page.</Muted>
     </EmailLayout>
   );
 }

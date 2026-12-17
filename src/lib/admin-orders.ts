@@ -5,14 +5,14 @@ import { createServiceClient } from "@/lib/supabase/service";
 const ASSIGNABLE: OrderStatus[] = ["pending", "pending_out_of_area", "waiting_for_runners", "accepted"];
 
 /**
- * Admin assigns an order to a specific approved Runner who has finished Stripe payout setup (for example to
+ * Admin assigns an order to a specific approved Linen Concierge who has finished Stripe payout setup (for example to
  * dispatch an out-of-area order by hand).
- * The order becomes accepted by that Runner. Only orders not yet picked up can be assigned.
+ * The order becomes accepted by that Linen Concierge. Only orders not yet picked up can be assigned.
  */
 export async function adminAssignRunner(opts: { orderId: string; runnerId: string; actorId: string }) {
   const supabase = createServiceClient();
   const { data: runner } = await supabase.from("runners").select("id, name, status, stripe_ready").eq("id", opts.runnerId).maybeSingle();
-  if (!runner || runner.status !== "approved") return { ok: false as const, message: "Pick an approved Runner." };
+  if (!runner || runner.status !== "approved") return { ok: false as const, message: "Pick an approved Linen Concierge." };
   if (!runner.stripe_ready) {
     return { ok: false as const, message: `${runner.name} has not finished Stripe payout setup, so they cannot take orders yet.` };
   }
@@ -43,7 +43,7 @@ export async function adminAssignRunner(opts: { orderId: string; runnerId: strin
   return { ok: true as const };
 }
 
-/** Admin takes an accepted (not yet picked up) order back from its Runner and returns it to the pending pool. */
+/** Admin takes an accepted (not yet picked up) order back from its Linen Concierge and returns it to the pending pool. */
 export async function adminUnassignRunner(opts: { orderId: string; actorId: string }) {
   const supabase = createServiceClient();
   const { data: updated, error } = await supabase
@@ -60,7 +60,7 @@ export async function adminUnassignRunner(opts: { orderId: string; actorId: stri
     eventType: "status_change",
     from: "accepted",
     to: "pending",
-    note: "Admin removed the Runner",
+    note: "Admin removed the Linen Concierge",
     actorId: opts.actorId,
   });
   return { ok: true as const };

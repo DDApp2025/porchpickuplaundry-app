@@ -4,7 +4,7 @@ import { formatDateTime, formatPhone } from "@/lib/format";
 import { areaForZip } from "@/lib/service-areas";
 import { createServiceClient } from "@/lib/supabase/service";
 
-export const metadata = { title: "Runner applications" };
+export const metadata = { title: "Linen Concierge applications" };
 
 const FILTERS = [
   { key: "open", label: "Needs review", statuses: ["pending", "needs_info"] },
@@ -27,7 +27,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
 
   return (
     <div>
-      <h1 className="text-3xl text-navy mb-4">Runner applications</h1>
+      <h1 className="text-3xl text-navy mb-4">Linen Concierge applications</h1>
       <div className="flex flex-wrap gap-2 mb-5">
         {FILTERS.map((f) => (
           <Link

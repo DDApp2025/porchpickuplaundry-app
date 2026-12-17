@@ -132,7 +132,7 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
     return { message: t("saveFailed"), values };
   }
 
-  // Emails to this Runner go out in the language they applied in. Never throws.
+  // Emails to this Linen Concierge go out in the language they applied in. Never throws.
   await saveRunnerLanguage(runner.id, locale);
 
   const uploaded: string[] = [];

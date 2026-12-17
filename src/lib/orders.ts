@@ -13,14 +13,14 @@ import { translator } from "@/i18n/translate";
 export type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
 export type OrderStatus = Database["public"]["Enums"]["order_status"];
 
-/** Statuses where a Runner owns the order and it is still moving. */
+/** Statuses where a Linen Concierge owns the order and it is still moving. */
 export const ACTIVE_RUNNER_STATUSES: OrderStatus[] = ["accepted", "picked_up", "washing", "out_for_delivery"];
 /** Statuses that count as finished work for payouts and earnings. */
 export const EARNED_STATUSES: OrderStatus[] = ["delivered", "completed"];
-/** Statuses an order can still be in before a Runner has it. */
+/** Statuses an order can still be in before a Linen Concierge has it. */
 export const OPEN_STATUSES: OrderStatus[] = ["pending", "pending_out_of_area", "waiting_for_runners"];
 
-/** The one next step a Runner can take from each status, with its button label. */
+/** The one next step a Linen Concierge can take from each status, with its button label. */
 export const RUNNER_NEXT_STEP: Partial<Record<OrderStatus, { to: OrderStatus; label: string }>> = {
   accepted: { to: "picked_up", label: "Mark picked up" },
   picked_up: { to: "washing", label: "Start washing" },
@@ -114,7 +114,7 @@ async function ensureInvoice(order: OrderRow) {
   return data;
 }
 
-/** After delivery: an order whose invoice is already paid is complete, and its Runner is paid through Stripe. */
+/** After delivery: an order whose invoice is already paid is complete, and its Linen Concierge is paid through Stripe. */
 async function completeIfPaid(order: OrderRow, actorId: string | null): Promise<OrderRow> {
   const supabase = createServiceClient();
   const { data: invoice } = await supabase.from("invoices").select("status").eq("order_id", order.id).maybeSingle();
@@ -139,10 +139,10 @@ async function completeIfPaid(order: OrderRow, actorId: string | null): Promise<
 export type TransitionResult = { ok: true; order: OrderRow } | { ok: false; message: string };
 
 /**
- * Moves an order forward one step as its Runner. Only the step in RUNNER_NEXT_STEP is allowed.
+ * Moves an order forward one step as its Linen Concierge. Only the step in RUNNER_NEXT_STEP is allowed.
  * Picked up requires the real bag count and takes the specialty item counts (comforters, dog beds, large
  * blankets, priced from settings at that moment), reprices the order (keeping the booked per-bag price and
- * the rush choice) and creates the invoice with a Stripe Checkout session (the customer is emailed the Pay link). Delivered completes the order and pays the Runner through
+ * the rush choice) and creates the invoice with a Stripe Checkout session (the customer is emailed the Pay link). Delivered completes the order and pays the Linen Concierge through
  * Stripe when the invoice is already paid.
  * The status update is conditional on the current status, so two taps cannot double-apply.
  */
@@ -154,7 +154,7 @@ export async function runnerAdvanceOrder(opts: {
   actualBags?: number | null;
   /** Specialty item counts entered at pickup, as typed (blank means 0). */
   specialtyCounts?: Partial<Record<SpecialtyKind, unknown>>;
-  /** The Runner's page language, for the messages. */
+  /** The Linen Concierge's page language, for the messages. */
   locale?: Locale;
 }): Promise<TransitionResult> {
   const tr = translator(opts.locale ?? "en", "runner");
@@ -218,8 +218,8 @@ export async function runnerAdvanceOrder(opts: {
 }
 
 /**
- * Runner gives an accepted order back before pickup (for example a car problem). It returns to the
- * pending pool so another Runner can accept it. No fee.
+ * Linen Concierge gives an accepted order back before pickup (for example a car problem). It returns to the
+ * pending pool so another Linen Concierge can accept it. No fee.
  */
 export async function runnerReleaseOrder(opts: { orderId: string; runnerId: string; actorId: string; reason?: string | null; locale?: Locale }): Promise<TransitionResult> {
   const tr = translator(opts.locale ?? "en", "runner");
@@ -239,15 +239,15 @@ export async function runnerReleaseOrder(opts: { orderId: string; runnerId: stri
     eventType: "status_change",
     from: "accepted",
     to: "pending",
-    note: `Released by Runner${opts.reason ? `: ${opts.reason}` : ""}`,
+    note: `Released by Linen Concierge${opts.reason ? `: ${opts.reason}` : ""}`,
     actorId: opts.actorId,
   });
   return { ok: true, order: updated };
 }
 
 /**
- * Runner reports the customer was not there or the laundry was not out (only before pickup).
- * Charged like a late cancel: $10, split $7 Runner and $3 platform.
+ * Linen Concierge reports the customer was not there or the laundry was not out (only before pickup).
+ * Charged like a late cancel: $10, split $7 Linen Concierge and $3 platform.
  */
 export async function runnerReportNoShow(opts: { orderId: string; runnerId: string; actorId: string; note?: string | null; locale?: Locale }): Promise<TransitionResult> {
   const tr = translator(opts.locale ?? "en", "runner");
@@ -255,7 +255,7 @@ export async function runnerReportNoShow(opts: { orderId: string; runnerId: stri
   if (order.runner_id !== opts.runnerId || order.status !== "accepted") {
     return { ok: false, message: tr("errNoShow") };
   }
-  return applyLateFee(order, "no_show", opts.actorId, opts.note ? `No show: ${opts.note}` : "No show reported by Runner");
+  return applyLateFee(order, "no_show", opts.actorId, opts.note ? `No show: ${opts.note}` : "No show reported by Linen Concierge");
 }
 
 /** `locale` only changes the "order changed" message (the customer cancel flow passes the page's language). */
@@ -296,7 +296,7 @@ async function applyLateFee(order: OrderRow, to: "canceled" | "no_show", actorId
 export type CancelQuote = { allowed: boolean; feeCents: number; reason?: string };
 
 /**
- * Cancel rules for customers: free before a Runner accepts; after a Runner accepts and before pickup,
+ * Cancel rules for customers: free before a Linen Concierge accepts; after a Linen Concierge accepts and before pickup,
  * the late-cancel fee applies; after pickup the order cannot be canceled online.
  * `locale` is the customer's language for the reason text (default English).
  */
@@ -385,14 +385,14 @@ export async function adminSetOrderStatus(opts: { orderId: string; actorId: stri
   if (error || !updated) return { ok: false, message: error?.message ?? "Update failed" };
   await logOrderEvent({ orderId: order.id, eventType: "status_change", from: order.status, to: opts.to, note: opts.note ? `Admin: ${opts.note}` : "Admin override", actorId: opts.actorId });
   if (opts.to === "delivered") await ensureInvoice(updated);
-  // Correcting an order to delivered or completed may make its Runner transfer due (only if the invoice is paid).
+  // Correcting an order to delivered or completed may make its Linen Concierge transfer due (only if the invoice is paid).
   if (opts.to === "delivered" || opts.to === "completed") await transferForOrder(order.id, { actorId: opts.actorId });
   return { ok: true, order: updated };
 }
 
 /**
  * Marks an invoice paid: by Stripe (the webhook, method "stripe") or by an admin for a payment received outside
- * Stripe (method "other"). A delivered order moves to completed, and the Runner's share is sent through Stripe
+ * Stripe (method "other"). A delivered order moves to completed, and the Linen Concierge's share is sent through Stripe
  * when the order is delivered (or the paid invoice is a late fee).
  */
 export async function markInvoicePaid(opts: {

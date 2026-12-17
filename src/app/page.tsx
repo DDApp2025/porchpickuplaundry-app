@@ -6,7 +6,7 @@ import { runnerPitchNumbers } from "@/lib/runner-pitch";
 import { getSettings } from "@/lib/settings";
 import { getT } from "@/i18n/server";
 
-// Home page: an advertisement for prospective Runners (copy from LAUNCH_PLAN.md Part A item 1).
+// Home page: an advertisement for prospective Linen Concierges (copy from LAUNCH_PLAN.md Part A item 1).
 // Customers book on the marketing site; admins sign in at /admin/login (not linked here).
 // Numbers come from settings, so they follow any price or fee change.
 

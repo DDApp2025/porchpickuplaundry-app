@@ -1,11 +1,11 @@
-// English text for every page and email customers and Runners see. The admin dashboard is not translated.
+// English text for every page and email customers and Linen Concierges see. The admin dashboard is not translated.
 // Placeholders in braces, like {pct}, are filled in by the page.
 
 const en = {
   apply: {
     // Page
-    metaTitle: "Become a Runner",
-    benefitsLabel: "Why Runners like it",
+    metaTitle: "Become a Linen Concierge",
+    benefitsLabel: "Why Linen Concierges like it",
     heading: "Your application",
     intro:
       "Have your driver's license, vehicle registration, insurance card and a photo of your washer and dryer ready. We review your application within 2 business days.",
@@ -39,7 +39,7 @@ const en = {
     policyNumber: "Policy number",
     insuranceCard: "Insurance card",
     sectionEquipment: "Washer and dryer",
-    equipmentNote: "Runners wash and fold at home, so we need to see your machines.",
+    equipmentNote: "Linen Concierges wash and fold at home, so we need to see your machines.",
     washerBrand: "Washer brand",
     washerType: "Washer type",
     dryerBrand: "Dryer brand",
@@ -77,7 +77,7 @@ const en = {
     thanksTitle: "Application received",
     thanksSent: "Thank you. We sent a confirmation to your email.",
     thanksBody:
-      "We review every application by hand and usually reply within 2 business days. If we approve you, the email will include a link to sign in to the Runner portal.",
+      "We review every application by hand and usually reply within 2 business days. If we approve you, the email will include a link to sign in to the Linen Concierge portal.",
     backHome: "Back to home",
 
     // Messages from submitting the form
@@ -87,7 +87,7 @@ const en = {
     emailExists: "An application with this email already exists.",
     saveFailed: "We could not save your application. Please try again in a few minutes.",
     uploadFailed: "We could not upload your documents. Please try again in a few minutes.",
-    emailSubject: "We received your Runner application",
+    emailSubject: "We received your Linen Concierge application",
 
     // Missing documents
     attachLicense: "Please attach your driver's license photo.",
@@ -203,9 +203,9 @@ const en = {
     acceptedNotice: "Accepted. This order is yours.",
     stripeNotReady: "Add your bank account on your Profile before accepting orders.",
     acceptFailed: "We could not accept this order. Please try again.",
-    acceptTaken: "Another Runner just took this one.",
+    acceptTaken: "Another Linen Concierge just took this one.",
     signIn: "Please sign in.",
-    onlyApproved: "Only approved Runners can see available orders.",
+    onlyApproved: "Only approved Linen Concierges can see available orders.",
     loadFailed: "Could not load orders.",
     forbidden: "Forbidden",
     unknownAction: "Unknown action",
@@ -215,7 +215,7 @@ const en = {
     pendingBody: "We review every application by hand and usually reply within 2 business days. You will get an email when you are approved.",
     needsInfoTitle: "We need a little more information",
     needsInfoBody: "Check your email for our request and reply with what we asked for. We will pick your application back up as soon as we hear from you.",
-    suspendedTitle: "Your Runner account is paused",
+    suspendedTitle: "Your Linen Concierge account is paused",
     suspendedBody: "You cannot accept new orders right now. Reply to any of our emails or email us at {email} if you have questions.",
     rejectedTitle: "Your application was not approved",
     rejectedBody: "You cannot accept orders. If your situation has changed, reply to our last email.",
@@ -362,7 +362,7 @@ const en = {
     releasePlaceholder: "For example: car trouble",
     releasing: "Releasing...",
     releaseOrder: "Release order",
-    releaseHint: "It goes back to the Available list for another Runner. No fee.",
+    releaseHint: "It goes back to the Available list for another Linen Concierge. No fee.",
     noShowLabel: "Customer not there or laundry not out (optional note)",
     noShowPlaceholder: "For example: knocked and called twice",
     reporting: "Reporting...",
@@ -392,11 +392,11 @@ const en = {
     thanksTitle: "Thanks, we got your request.",
     publicTitle: "Your pickup",
     privacyNote: "For your privacy, order details are shown only after you open a sign-in link sent to the email on this order.",
-    stateWaitingRunners: "We are onboarding Runners in your area. We will confirm your pickup by email.",
+    stateWaitingRunners: "We are onboarding Linen Concierges in your area. We will confirm your pickup by email.",
     stateOutOfArea: "Your address may be outside our current service area. We will contact you about this pickup.",
-    statePending: "We are matching your pickup with a local Runner.",
+    statePending: "We are matching your pickup with a local Linen Concierge.",
     stepPending: "Request received",
-    stepAccepted: "Runner assigned",
+    stepAccepted: "Linen Concierge assigned",
     stepPickedUp: "Picked up",
     stepWashing: "Washing and folding",
     stepOutForDelivery: "Out for delivery",
@@ -409,7 +409,7 @@ const en = {
     paidConfirming: "Thank you. We are confirming your payment with Stripe; reload this page in a minute.",
     pickup: "Pickup",
     address: "Address",
-    yourRunner: "Your Runner",
+    yourRunner: "Your Linen Concierge",
     estimatedReturn: "Estimated return",
     bags: "Bags",
     estimatedBags: "Estimated bags",
@@ -421,13 +421,13 @@ const en = {
     bankProcessing:
       "Your bank payment started {when} and is on its way. Bank payments take a few business days to clear. We email you if it does not go through.",
     bankFailed: "Your bank payment did not go through, so nothing was taken from your account. Please pay again.",
-    payNote: "Pay securely by card or US bank account. Payments are processed by Stripe. Please pay Porch Pickup Laundry here, not your Runner.",
+    payNote: "Pay securely by card or US bank account. Payments are processed by Stripe. Please pay Porch Pickup Laundry here, not your Linen Concierge.",
     payButton: "Pay {amount}",
     paidAt: "Paid {when}. Thank you.",
     cancelTitle: "Cancel this pickup",
     cancelLateFee:
-      "A Runner has already accepted this pickup, so canceling now has a {fee} late cancel fee, paid by card or bank account through Stripe.",
-    cancelFree: "You can cancel for free until a Runner accepts your pickup.",
+      "A Linen Concierge has already accepted this pickup, so canceling now has a {fee} late cancel fee, paid by card or bank account through Stripe.",
+    cancelFree: "You can cancel for free until a Linen Concierge accepts your pickup.",
     cancelReason: "Reason (optional)",
     canceling: "Canceling...",
     cancelAndPay: "Cancel and pay {fee} fee",
@@ -475,11 +475,11 @@ const en = {
     largeBlanketMany: "Large blankets",
   },
   auth: {
-    // Runner sign in page
-    runnerSignIn: "Runner sign in",
+    // Linen Concierge sign in page
+    runnerSignIn: "Linen Concierge sign in",
     runnerIntro: "Enter the email you applied with. We will email you a one-time sign-in link.",
-    notRunner: "That account is not set up as a Runner. Sign in with the email you used on your Runner application.",
-    notRunnerYet: "Not a Runner yet?",
+    notRunner: "That account is not set up as a Linen Concierge. Sign in with the email you used on your Linen Concierge application.",
+    notRunnerYet: "Not a Linen Concierge yet?",
     applyHere: "Apply here",
 
     // Email sign-in form
@@ -489,7 +489,7 @@ const en = {
     sending: "Sending...",
     emailMeLink: "Email me a sign-in link",
     invalidEmail: "Please enter a valid email address.",
-    runnerLinkSubject: "Your Porch Pickup Laundry Runner sign-in link",
+    runnerLinkSubject: "Your Porch Pickup Laundry Linen Concierge sign-in link",
 
     // Finishing sign in (/auth/verify)
     signIn: "Sign in",
@@ -530,7 +530,7 @@ const en = {
       "Porch Pickup Laundry, Las Vegas, NV. Fragrance-free wash and fold with pickup and delivery in Las Vegas, Henderson, Summerlin and North Las Vegas.",
     hi: "Hi {name},",
     there: "there",
-    yourRunner: "your Runner",
+    yourRunner: "your Linen Concierge",
     questionsReply: "Questions? Reply to this email.",
     invoiceQuestions: "Questions about this invoice? Reply to this email.",
     orderDetails: "Order details:",
@@ -550,7 +550,7 @@ const en = {
     rowTotal: "Total",
 
     // Subject lines (built where the email is sent)
-    subjAccepted: "A Runner accepted your laundry pickup",
+    subjAccepted: "A Linen Concierge accepted your laundry pickup",
     subjPickedUp: "We picked up your laundry: {total} due, pay online",
     subjOutForDelivery: "Your laundry is on its way back",
     subjDeliveredPaid: "Your laundry is delivered: invoice {invoice} is paid",
@@ -559,15 +559,15 @@ const en = {
     subjNoShow: "We missed your pickup: {fee} fee",
     subjReminder: "Payment reminder: invoice {invoice}",
     subjBankFailed: "Your bank payment did not go through: invoice {invoice}",
-    subjApproved: "You are approved as a Porch Pickup Laundry Runner",
-    subjNeedsInfo: "Your Runner application: we need a little more information",
-    subjRejected: "An update on your Porch Pickup Laundry Runner application",
+    subjApproved: "You are approved as a Porch Pickup Laundry Linen Concierge",
+    subjNeedsInfo: "Your Linen Concierge application: we need a little more information",
+    subjRejected: "An update on your Porch Pickup Laundry Linen Concierge application",
 
     // application-approved
     aprPreview: "Approved. Next step: add your bank account so you can accept orders",
     aprHeading: "Welcome aboard, you are approved",
     aprBody:
-      "Your Runner application is approved. Your next step is to add the bank account where you want to be paid. You cannot accept orders until it is done. It takes about 5 minutes on a secure form.",
+      "Your Linen Concierge application is approved. Your next step is to add the bank account where you want to be paid. You cannot accept orders until it is done. It takes about 5 minutes on a secure form.",
     aprCta: "Add your bank account",
     aprLink:
       "This sign-in link works once and expires in {minutes} minutes. After that, sign in any time at {url} and we will email you a fresh link.",
@@ -576,28 +576,28 @@ const en = {
     subjBankReminder: "One step left: add your bank account",
     brPreview: "Add your bank account so you can start accepting orders",
     brHeading: "One step left: add your bank account",
-    brBody: "Your Runner account is approved, but you cannot accept orders until you add the bank account where you want to be paid. It takes about 5 minutes on a secure form.",
+    brBody: "Your Linen Concierge account is approved, but you cannot accept orders until you add the bank account where you want to be paid. It takes about 5 minutes on a secure form.",
     brCta: "Sign in and add your bank account",
-    brSignIn: "The button opens the Runner sign-in page at {url}. Enter your email and we will send you a sign-in link.",
+    brSignIn: "The button opens the Linen Concierge sign-in page at {url}. Enter your email and we will send you a sign-in link.",
 
     // application-needs-info
     niHeading: "We need a little more information",
-    niBody: "We are reviewing your Runner application and need one more thing before we can finish:",
+    niBody: "We are reviewing your Linen Concierge application and need one more thing before we can finish:",
     niReply: "Reply to this email with the information or files and we will pick your application back up.",
     niThanks: "Thanks for your patience.",
 
     // application-received
-    rcvPreview: "We received your Runner application",
+    rcvPreview: "We received your Linen Concierge application",
     rcvHeading: "We got your application",
     rcvBody:
-      "Thanks for applying to be a Porch Pickup Laundry Runner. We review every application by hand, including your documents, and usually reply within 2 business days.",
+      "Thanks for applying to be a Porch Pickup Laundry Linen Concierge. We review every application by hand, including your documents, and usually reply within 2 business days.",
     rcvMore: "If we need anything else, we will email you at this address.",
 
     // application-rejected
-    rejPreview: "An update on your Runner application",
+    rejPreview: "An update on your Linen Concierge application",
     rejHeading: "An update on your application",
     rejBody:
-      "Thank you for applying to be a Porch Pickup Laundry Runner. After reviewing your application, we are not able to approve it at this time.",
+      "Thank you for applying to be a Porch Pickup Laundry Linen Concierge. After reviewing your application, we are not able to approve it at this time.",
     rejAgain: "If your situation changes, you are welcome to apply again.",
 
     // sign-in-link
@@ -620,7 +620,7 @@ const en = {
     raRushYes: "Yes, same day. Pick up in the morning window and return {when}.",
     raSameDay: "by 8 PM the same day",
     raRushOnly: "Only accept this Rush order if you can return it {when}.",
-    raFirst: "The first Runner to accept gets the order, so open the portal if you want it.",
+    raFirst: "The first Linen Concierge to accept gets the order, so open the portal if you want it.",
     raCta: "See available orders",
     raPayNote:
       "Your pay is {pct} percent of the order total. It is final once the bags are counted at pickup, and goes up if you add specialty items (comforters, dog beds, large blankets) at pickup.",
@@ -632,14 +632,14 @@ const en = {
     bkHeading: "We got your pickup request",
     bkThanks: "Thanks for booking with Porch Pickup Laundry. Here are the details we have:",
     bkRushYes: "Yes (+25 percent)",
-    bkNextPending: "A local Runner will accept your pickup soon. We will email you as soon as they do.",
-    bkNextWaiting: "We are bringing on Runners in your area right now. We will confirm your pickup by email before your pickup day.",
+    bkNextPending: "A local Linen Concierge will accept your pickup soon. We will email you as soon as they do.",
+    bkNextWaiting: "We are bringing on Linen Concierges in your area right now. We will confirm your pickup by email before your pickup day.",
     bkNextOutOfArea:
       "Your address may be outside our current service area. We will contact you shortly to let you know if we can serve you.",
     bkCta: "Check your order status",
     bkLink:
       "This status link works once and expires in {minutes} minutes. After that, open any of our order emails and ask for a fresh link.",
-    bkFinal: "The final total is set when your Runner counts the bags at pickup.",
+    bkFinal: "The final total is set when your Linen Concierge counts the bags at pickup.",
     bkChange: "Need to change something? Reply to this email or write to us at {email}.",
 
     // customer-late-fee
@@ -647,23 +647,23 @@ const en = {
     lfPreviewNoShow: "Missed pickup fee: {fee}",
     lfHeadingLate: "Your pickup is canceled",
     lfHeadingNoShow: "We missed your pickup",
-    lfBodyLate: "Your pickup is canceled. A Runner had already accepted it and set time aside, so a late cancel fee applies.",
+    lfBodyLate: "Your pickup is canceled. A Linen Concierge had already accepted it and set time aside, so a late cancel fee applies.",
     lfBodyNoShow:
-      "Your Runner came for your pickup but could not find your laundry or reach you, so the order is closed with a missed pickup fee.",
+      "Your Linen Concierge came for your pickup but could not find your laundry or reach you, so the order is closed with a missed pickup fee.",
     lfRowLate: "Late cancel fee",
     lfRowNoShow: "Missed pickup fee",
     lfCallout:
-      "Most of this fee goes to your Runner for their time. Press the button below to pay securely by card or bank account. Payments are processed by Stripe.",
+      "Most of this fee goes to your Linen Concierge for their time. Press the button below to pay securely by card or bank account. Payments are processed by Stripe.",
     lfMistake: "Think this is a mistake? Reply to this email and we will look into it.",
 
     // customer-order-accepted
     accPreview: "{runner} will pick up your laundry",
     accHeading: "Your pickup is confirmed",
-    accBody: "Good news: {runner}, a local Porch Pickup Laundry Runner, accepted your pickup.",
-    accRowRunner: "Your Runner",
+    accBody: "Good news: {runner}, a local Porch Pickup Laundry Linen Concierge, accepted your pickup.",
+    accRowRunner: "Your Linen Concierge",
     accCallout:
       "Please leave your bags on the porch or by the front door before your pickup window starts. Tie them closed and keep delicates in a separate bag.",
-    accCancel: "Plans changed? You can cancel from your order page. A $10 fee applies once a Runner has accepted.",
+    accCancel: "Plans changed? You can cancel from your order page. A $10 fee applies once a Linen Concierge has accepted.",
 
     // customer-order-delivered-invoice
     dlPreviewPaid: "Delivered. Invoice {invoice} is paid",
@@ -677,12 +677,12 @@ const en = {
     dlPaidBody: "Thank you, your payment is received. Nothing more to do.",
     dlHowStrong: "How to pay:",
     dlHowBody: "press the button below to pay {total} securely by card or bank account. Payments are processed by Stripe.",
-    dlDontPayRunner: "Pay Porch Pickup Laundry through this link. Please do not pay your Runner, we pay them for you.",
+    dlDontPayRunner: "Pay Porch Pickup Laundry through this link. Please do not pay your Linen Concierge, we pay them for you.",
     dlWrong: "Something not right with your laundry? Reply within 48 hours and we will make it right.",
 
     // customer-order-out-for-delivery
     ofdPreview: "Your clean laundry is on its way",
-    ofdHeading: "Your laundry is on its way back",
+    ofdHeading: "Your Linen Concierge is on the way",
     ofdBody: "{runner} is bringing your clean, folded laundry back now. We will leave it on your porch or by your front door.",
     ofdAgain: "We will email you again once it is delivered.",
 
@@ -696,7 +696,7 @@ const en = {
     puRush: "This is a Rush order, so it comes back {when}.",
     puAgain: "We will email you again when your laundry is on its way back.",
     puNote:
-      "Payments are processed by Stripe. Please pay Porch Pickup Laundry through this link, not your Runner. If the bag count looks wrong, reply to this email before paying and we will sort it out. Order details: {url}",
+      "Payments are processed by Stripe. Please pay Porch Pickup Laundry through this link, not your Linen Concierge. If the bag count looks wrong, reply to this email before paying and we will sort it out. Order details: {url}",
 
     // customer-payment-reminder
     prPreview: "Friendly reminder: invoice {invoice}",
@@ -722,14 +722,16 @@ const en = {
     footerPlace: "Porch Pickup Laundry, Las Vegas NV",
     terms: "Terms",
     privacy: "Privacy",
-    runnerAgreement: "Runner Agreement",
+    runnerAgreement: "Linen Concierge Agreement",
     liability: "Liability",
-    badgeRunner: "RUNNER",
+    badgeRunner: "CONCIERGE",
+    customerBarText: "Need laundry picked up?",
+    customerBarLink: "Book a pickup at porchpickuplaundry.com",
   },
   status: {
     pending: "Pending",
     pending_out_of_area: "Outside service area",
-    waiting_for_runners: "Waiting for Runners",
+    waiting_for_runners: "Waiting for Linen Concierges",
     accepted: "Accepted",
     picked_up: "Picked up",
     washing: "Washing",
@@ -783,7 +785,7 @@ const en = {
     runnerSubject: "New pickup available in {area}",
   },
   pitch: {
-    label: "BECOME A RUNNER",
+    label: "BECOME A LINEN CONCIERGE",
     headline: "Get paid to do laundry from home.",
     line: "Pick up laundry from your neighbors, wash and fold it with your own washer and dryer, and bring it back. You keep {pct}% of every order.",
     applyNow: "Apply now",
@@ -812,11 +814,11 @@ const en = {
     need4: "A smartphone",
     need5: "A bank account or debit card to get paid",
     detergent: "You use your own fragrance-free detergent and supplies.",
-    runnerSignIn: "Runner sign in",
+    runnerSignIn: "Linen Concierge sign in",
   },
   home: {
-    alreadyRunner: "Already a Runner?",
-    whyTitle: "Why Runners like it",
+    alreadyRunner: "Already a Linen Concierge?",
+    whyTitle: "Why Linen Concierges like it",
     howTitle: "How it works",
     howDetail: "Then for each order: accept it, pick up the bags from the customer's porch, wash and fold them at home, bring them back, and get paid.",
     needTitle: "What you need",

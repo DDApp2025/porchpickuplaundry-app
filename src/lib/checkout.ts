@@ -25,7 +25,7 @@ export function payUrl(orderId: string) {
  * Creates a Stripe Checkout session for an unpaid invoice (full amount, paid to the platform account by card or
  * US bank account (ACH); a bank payment is confirmed by Stripe a few business days later)
  * and stores its id, URL and expiry on the invoice. Metadata carries order_id and invoice_id so the webhook
- * can mark the right invoice paid; the PaymentIntent gets transfer_group = order id for the Runner transfer.
+ * can mark the right invoice paid; the PaymentIntent gets transfer_group = order id for the Linen Concierge transfer.
  * The page opens in `locale` (the language of the person pressing Pay), or else the language stored on the order.
  */
 export async function createCheckoutSession(

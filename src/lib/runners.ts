@@ -41,8 +41,8 @@ export async function logRunnerEvent(e: {
 }
 
 /**
- * Runners who can take orders: approved and with a Stripe account that can receive transfers
- * (runners.stripe_ready). Launch gating counts these, because an approved Runner who has not finished
+ * Linen Concierges who can take orders: approved and with a Stripe account that can receive transfers
+ * (runners.stripe_ready). Launch gating counts these, because an approved Linen Concierge who has not finished
  * Stripe setup cannot accept orders.
  */
 export async function countReadyRunners(): Promise<number> {
@@ -56,8 +56,8 @@ export async function countReadyRunners(): Promise<number> {
 }
 
 /**
- * Launch gating (playbook Section 4): once launch_runner_threshold Runners are approved and set up with Stripe,
- * launch_ready turns on and orders queued as waiting_for_runners are released to pending so Runners can accept them.
+ * Launch gating (playbook Section 4): once launch_runner_threshold Linen Concierges are approved and set up with Stripe,
+ * launch_ready turns on and orders queued as waiting_for_runners are released to pending so Linen Concierges can accept them.
  */
 export async function refreshLaunchReady(actorId?: string | null) {
   const supabase = createServiceClient();
@@ -79,11 +79,11 @@ export async function refreshLaunchReady(actorId?: string | null) {
           event_type: "status_change" as const,
           from_status: "waiting_for_runners" as const,
           to_status: "pending" as const,
-          note: "Released to Runners: launch threshold reached",
+          note: "Released to Linen Concierges: launch threshold reached",
           actor_id: actorId ?? null,
         })),
       );
-      // Tell Runners serving each ZIP that these orders are now open (imported here to avoid a module cycle).
+      // Tell Linen Concierges serving each ZIP that these orders are now open (imported here to avoid a module cycle).
       const { notifyRunnersOfNewOrder } = await import("@/lib/bookings");
       for (const order of released) await notifyRunnersOfNewOrder(order);
     }
@@ -94,7 +94,7 @@ export async function refreshLaunchReady(actorId?: string | null) {
 async function loadRunner(runnerId: string) {
   const supabase = createServiceClient();
   const { data, error } = await supabase.from("runners").select("*").eq("id", runnerId).single();
-  if (error || !data) throw new Error("Runner not found");
+  if (error || !data) throw new Error("Linen Concierge not found");
   return data;
 }
 
@@ -109,7 +109,7 @@ export async function approveRunner(runnerId: string, actorId: string) {
     .eq("id", runnerId);
   if (error) return { ok: false as const, message: error.message };
 
-  // If this email already has an account (for example as a past customer), make it a Runner account.
+  // If this email already has an account (for example as a past customer), make it a Linen Concierge account.
   if (runner.profile_id) {
     await supabase.from("profiles").update({ role: "runner" }).eq("id", runner.profile_id).neq("role", "admin");
   } else {
@@ -123,8 +123,8 @@ export async function approveRunner(runnerId: string, actorId: string) {
   await logRunnerEvent({ runnerId, eventType: "approved", from: runner.status, to: "approved", actorId });
 
   // The first sign-in lands on the "Get ready to earn" checklist, whose one button adds the bank account (item 17).
-  const link = await createLoginLink({ email: runner.email, purpose: "runner", redirectTo: "/runner/get-ready" });
-  // Runner emails go out in the language the Runner applied in.
+  const link = await createLoginLink({ email: runner.email, purpose: "runner", redirectTo: "/concierge/get-ready" });
+  // Linen Concierge emails go out in the language the Linen Concierge applied in.
   const locale = toLocale(runner.language);
   await sendEmail({
     to: runner.email,
@@ -135,7 +135,7 @@ export async function approveRunner(runnerId: string, actorId: string) {
       firstName: firstName(runner.name),
       signInUrl: link.url,
       ttlMinutes: LINK_TTL_MINUTES.runner,
-      runnerLoginUrl: `${env.appUrl}/runner/login`,
+      runnerLoginUrl: `${env.appUrl}/concierge/login`,
       locale,
     }),
   });
@@ -199,7 +199,7 @@ export async function setRunnerStatus(runnerId: string, actorId: string, to: Run
   return { ok: true as const };
 }
 
-/** Short-lived signed URL for viewing a private Runner document. */
+/** Short-lived signed URL for viewing a private Linen Concierge document. */
 export async function signedDocumentUrl(storagePath: string, seconds = 600) {
   const supabase = createServiceClient();
   const { data } = await supabase.storage.from("runner-docs").createSignedUrl(storagePath, seconds);
@@ -207,7 +207,7 @@ export async function signedDocumentUrl(storagePath: string, seconds = 600) {
 }
 
 /**
- * Item 17: emails each approved Runner whose bank account is still missing, once 24 hours after approval and
+ * Item 17: emails each approved Linen Concierge whose bank account is still missing, once 24 hours after approval and
  * once at 72 hours, then stops. Run by the same 15 minute scheduled check as the admin alerts. Each reminder is
  * claimed with a conditional update on bank_reminders_sent, so overlapping runs never send it twice.
  */
@@ -221,7 +221,7 @@ export async function remindRunnersBankAccount(now = new Date()): Promise<{ chec
     .not("approved_at", "is", null)
     .lte("approved_at", new Date(now.getTime() - BANK_REMINDER_HOURS[0] * 3600_000).toISOString())
     .limit(500);
-  if (error) throw new Error(`Could not load Runners for bank reminders: ${error.message}`);
+  if (error) throw new Error(`Could not load Linen Concierges for bank reminders: ${error.message}`);
 
   const reminded: string[] = [];
   for (const r of data ?? []) {
@@ -243,7 +243,7 @@ export async function remindRunnersBankAccount(now = new Date()): Promise<{ chec
       relatedRunnerId: r.id,
       react: createElement(RunnerBankReminder, {
         firstName: firstName(r.name),
-        loginUrl: `${env.appUrl}/runner/login?lang=${locale}`,
+        loginUrl: `${env.appUrl}/concierge/login?lang=${locale}`,
         locale,
       }),
     });

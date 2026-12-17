@@ -98,8 +98,8 @@ export function readBookingFields(input: Record<string, unknown>) {
 /**
  * Creates an order from a booking. Status:
  *   pending_out_of_area  if the ZIP is not in settings.service_area_zips (admin is emailed)
- *   waiting_for_runners  if fewer than the launch threshold of Runners are approved and set up with Stripe
- *   pending              otherwise (approved Runners serving that ZIP are emailed)
+ *   waiting_for_runners  if fewer than the launch threshold of Linen Concierges are approved and set up with Stripe
+ *   pending              otherwise (approved Linen Concierges serving that ZIP are emailed)
  */
 export async function createBooking(raw: ReturnType<typeof readBookingFields>): Promise<BookingResult> {
   // Spam bots fill the hidden honeypot field. Pretend success and store nothing.
@@ -259,8 +259,8 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[]) {
 }
 
 /**
- * Emails approved Runners who serve the order's ZIP that a new order is available (first accept wins).
- * Only Runners who finished Stripe payout setup, since only they can accept.
+ * Emails approved Linen Concierges who serve the order's ZIP that a new order is available (first accept wins).
+ * Only Linen Concierges who finished Stripe payout setup, since only they can accept.
  */
 export async function notifyRunnersOfNewOrder(order: OrderRow) {
   const supabase = createServiceClient();
@@ -272,7 +272,7 @@ export async function notifyRunnersOfNewOrder(order: OrderRow) {
     .eq("stripe_ready", true)
     .contains("service_zips", [order.zip]);
   for (const r of runners ?? []) {
-    // Each Runner gets the email in their own language.
+    // Each Linen Concierge gets the email in their own language.
     const locale: Locale = toLocale(r.language);
     await sendEmail({
       to: r.email,
@@ -291,7 +291,7 @@ export async function notifyRunnersOfNewOrder(order: OrderRow) {
         rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date(), locale) : null,
         runnerPct: runnerSharePct(settings),
         payoutFormatted: formatCents(order.runner_payout_cents),
-        portalUrl: `${env.appUrl}/runner?lang=${locale}`,
+        portalUrl: `${env.appUrl}/concierge?lang=${locale}`,
         locale,
       }),
     });

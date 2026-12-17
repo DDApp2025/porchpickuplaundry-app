@@ -51,10 +51,10 @@ async function emailAdmins(input: {
   }
 }
 
-/** A Runner application came in. */
+/** A Linen Concierge application came in. */
 export async function alertAdminsNewApplication(a: { runnerId: string; name: string; email: string; phone: string; areas: string[]; documents: number }) {
   await emailAdmins({
-    subject: `New Runner application: ${a.name}`,
+    subject: `New Linen Concierge application: ${a.name}`,
     template: "admin-new-application",
     relatedRunnerId: a.runnerId,
     react: createElement(AdminNewApplication, {
@@ -92,7 +92,7 @@ export async function alertAdminsNewBooking(order: OrderRow, adminEmails?: strin
 }
 
 /**
- * Emails admins about each order that has been open to Runners (status pending) for UNACCEPTED_ALERT_HOURS
+ * Emails admins about each order that has been open to Linen Concierges (status pending) for UNACCEPTED_ALERT_HOURS
  * without being accepted. Each order is claimed first (unaccepted_alert_at set with a conditional update),
  * so overlapping runs cannot email twice. Called by the scheduled job /api/cron/unaccepted-orders.
  */
@@ -121,7 +121,7 @@ export async function alertAdminsUnacceptedOrders(now = new Date()): Promise<{ c
     if (!claimed) continue;
     await emailAdmins({
       adminEmails,
-      subject: `No Runner has accepted order ${shortOrderNumber(o.id)} in ${UNACCEPTED_ALERT_HOURS} hours`,
+      subject: `No Linen Concierge has accepted order ${shortOrderNumber(o.id)} in ${UNACCEPTED_ALERT_HOURS} hours`,
       template: "admin-order-unaccepted",
       relatedOrderId: o.id,
       react: createElement(AdminOrderUnaccepted, {
@@ -191,7 +191,7 @@ export async function alertAdminsLateRushOrders(now = new Date()): Promise<{ che
         zip: o.zip,
         pickupDate: formatDate(o.pickup_date),
         statusLabel: statusLabel(o.status),
-        runnerName: o.runner_id ? runnerName.get(o.runner_id) ?? "Runner" : "No Runner yet",
+        runnerName: o.runner_id ? runnerName.get(o.runner_id) ?? "Linen Concierge" : "No Linen Concierge yet",
         adminOrderUrl: `${env.appUrl}/admin/orders/${o.id}`,
       }),
     });

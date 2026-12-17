@@ -1,4 +1,4 @@
-// Spanish text (usted). The brand name and the word "Runner" stay in English.
+// Spanish text (usted). The brand name and the word "Linen Concierge" stay in English.
 // A native Spanish speaker should read this before launch (LAUNCH.md Part F).
 
 import type { Messages } from "./en";
@@ -6,8 +6,8 @@ import type { Messages } from "./en";
 const es: Messages = {
   apply: {
     // Page
-    metaTitle: "Hágase Runner",
-    benefitsLabel: "Por qué a los Runners les gusta",
+    metaTitle: "Hágase Linen Concierge",
+    benefitsLabel: "Por qué a los Linen Concierges les gusta",
     heading: "Su solicitud",
     intro:
       "Tenga a la mano su licencia de manejo, el registro del vehículo, la tarjeta del seguro y una foto de su lavadora y secadora. Revisamos su solicitud en un plazo de 2 días hábiles.",
@@ -41,7 +41,7 @@ const es: Messages = {
     policyNumber: "Número de póliza",
     insuranceCard: "Tarjeta del seguro",
     sectionEquipment: "Lavadora y secadora",
-    equipmentNote: "Los Runners lavan y doblan en casa, así que necesitamos ver sus máquinas.",
+    equipmentNote: "Los Linen Concierges lavan y doblan en casa, así que necesitamos ver sus máquinas.",
     washerBrand: "Marca de la lavadora",
     washerType: "Tipo de lavadora",
     dryerBrand: "Marca de la secadora",
@@ -79,7 +79,7 @@ const es: Messages = {
     thanksTitle: "Solicitud recibida",
     thanksSent: "Gracias. Le enviamos una confirmación a su correo.",
     thanksBody:
-      "Revisamos cada solicitud a mano y por lo general respondemos en un plazo de 2 días hábiles. Si lo aprobamos, el correo incluirá un enlace para entrar al portal de Runners.",
+      "Revisamos cada solicitud a mano y por lo general respondemos en un plazo de 2 días hábiles. Si lo aprobamos, el correo incluirá un enlace para entrar al portal de Linen Concierges.",
     backHome: "Volver al inicio",
 
     // Messages from submitting the form
@@ -89,7 +89,7 @@ const es: Messages = {
     emailExists: "Ya existe una solicitud con este correo.",
     saveFailed: "No pudimos guardar su solicitud. Intente de nuevo en unos minutos.",
     uploadFailed: "No pudimos subir sus documentos. Intente de nuevo en unos minutos.",
-    emailSubject: "Recibimos su solicitud para ser Runner",
+    emailSubject: "Recibimos su solicitud para ser Linen Concierge",
 
     // Missing documents
     attachLicense: "Adjunte la foto de su licencia de manejo.",
@@ -205,9 +205,9 @@ const es: Messages = {
     acceptedNotice: "Aceptado. Este pedido es suyo.",
     stripeNotReady: "Agregue su cuenta bancaria en su Perfil antes de aceptar pedidos.",
     acceptFailed: "No pudimos aceptar este pedido. Por favor, intente de nuevo.",
-    acceptTaken: "Otro Runner acaba de tomar este pedido.",
+    acceptTaken: "Otro Linen Concierge acaba de tomar este pedido.",
     signIn: "Por favor, inicie sesión.",
-    onlyApproved: "Solo los Runners aprobados pueden ver los pedidos disponibles.",
+    onlyApproved: "Solo los Linen Concierges aprobados pueden ver los pedidos disponibles.",
     loadFailed: "No se pudieron cargar los pedidos.",
     forbidden: "No permitido",
     unknownAction: "Acción desconocida",
@@ -217,7 +217,7 @@ const es: Messages = {
     pendingBody: "Revisamos cada solicitud a mano y normalmente respondemos en 2 días hábiles. Le enviaremos un correo cuando sea aprobado.",
     needsInfoTitle: "Necesitamos un poco más de información",
     needsInfoBody: "Busque nuestro mensaje en su correo y responda con lo que le pedimos. Seguiremos con su solicitud en cuanto sepamos de usted.",
-    suspendedTitle: "Su cuenta de Runner está en pausa",
+    suspendedTitle: "Su cuenta de Linen Concierge está en pausa",
     suspendedBody: "Por ahora no puede aceptar pedidos nuevos. Si tiene preguntas, responda a cualquiera de nuestros correos o escríbanos a {email}.",
     rejectedTitle: "Su solicitud no fue aprobada",
     rejectedBody: "No puede aceptar pedidos. Si su situación ha cambiado, responda a nuestro último correo.",
@@ -364,7 +364,7 @@ const es: Messages = {
     releasePlaceholder: "Por ejemplo: problemas con el carro",
     releasing: "Devolviendo...",
     releaseOrder: "Devolver pedido",
-    releaseHint: "Vuelve a la lista de Disponibles para otro Runner. Sin cargo.",
+    releaseHint: "Vuelve a la lista de Disponibles para otro Linen Concierge. Sin cargo.",
     noShowLabel: "El cliente no estaba o la ropa no estaba afuera (nota opcional)",
     noShowPlaceholder: "Por ejemplo: toqué y llamé dos veces",
     reporting: "Reportando...",
@@ -394,11 +394,11 @@ const es: Messages = {
     publicTitle: "Su recogida",
     privacyNote:
       "Para proteger su privacidad, los detalles del pedido se muestran solo después de abrir el enlace de acceso que enviamos al correo de este pedido.",
-    stateWaitingRunners: "Estamos sumando Runners en su zona. Le confirmaremos la recogida por correo electrónico.",
+    stateWaitingRunners: "Estamos sumando Linen Concierges (las personas de la zona que recogen, lavan, doblan y devuelven la ropa) en su zona. Le confirmaremos la recogida por correo electrónico.",
     stateOutOfArea: "Es posible que su dirección esté fuera de nuestra zona de servicio actual. Nos comunicaremos con usted sobre esta recogida.",
-    statePending: "Estamos buscando un Runner de su zona para su recogida.",
+    statePending: "Estamos buscando un Linen Concierge (la persona de su zona que recoge, lava, dobla y le devuelve su ropa) para su recogida.",
     stepPending: "Solicitud recibida",
-    stepAccepted: "Runner asignado",
+    stepAccepted: "Linen Concierge asignado",
     stepPickedUp: "Recogido",
     stepWashing: "Lavando y doblando",
     stepOutForDelivery: "En camino",
@@ -411,7 +411,7 @@ const es: Messages = {
     paidConfirming: "Gracias. Estamos confirmando su pago con Stripe; vuelva a cargar esta página en un minuto.",
     pickup: "Recogida",
     address: "Dirección",
-    yourRunner: "Su Runner",
+    yourRunner: "Su Linen Concierge",
     estimatedReturn: "Entrega estimada",
     bags: "Bolsas",
     estimatedBags: "Bolsas estimadas",
@@ -424,13 +424,13 @@ const es: Messages = {
       "Su pago bancario comenzó el {when} y está en camino. Los pagos bancarios tardan unos días hábiles en completarse. Le enviaremos un correo si no se completa.",
     bankFailed: "Su pago bancario no se completó, así que no se tomó nada de su cuenta. Por favor, pague de nuevo.",
     payNote:
-      "Pague de forma segura con tarjeta o cuenta bancaria de EE. UU. Los pagos los procesa Stripe. Por favor, pague a Porch Pickup Laundry aquí, no a su Runner.",
+      "Pague de forma segura con tarjeta o cuenta bancaria de EE. UU. Los pagos los procesa Stripe. Por favor, pague a Porch Pickup Laundry aquí, no a su Linen Concierge.",
     payButton: "Pagar {amount}",
     paidAt: "Pagado el {when}. Gracias.",
     cancelTitle: "Cancelar esta recogida",
     cancelLateFee:
-      "Un Runner ya aceptó esta recogida, así que cancelar ahora tiene un cargo por cancelación tardía de {fee}, que se paga con tarjeta o cuenta bancaria a través de Stripe.",
-    cancelFree: "Puede cancelar gratis hasta que un Runner acepte su recogida.",
+      "Un Linen Concierge ya aceptó esta recogida, así que cancelar ahora tiene un cargo por cancelación tardía de {fee}, que se paga con tarjeta o cuenta bancaria a través de Stripe.",
+    cancelFree: "Puede cancelar gratis hasta que un Linen Concierge (la persona de su zona que recoge, lava, dobla y le devuelve su ropa) acepte su recogida.",
     cancelReason: "Motivo (opcional)",
     canceling: "Cancelando...",
     cancelAndPay: "Cancelar y pagar el cargo de {fee}",
@@ -475,11 +475,11 @@ const es: Messages = {
     largeBlanketMany: "cobijas grandes",
   },
   auth: {
-    // Runner sign in page
-    runnerSignIn: "Entrar como Runner",
+    // Linen Concierge sign in page
+    runnerSignIn: "Entrar como Linen Concierge",
     runnerIntro: "Escriba el correo con el que envió su solicitud. Le mandaremos un enlace para entrar que sirve una sola vez.",
-    notRunner: "Esa cuenta no está registrada como Runner. Entre con el correo que usó en su solicitud de Runner.",
-    notRunnerYet: "¿Todavía no es Runner?",
+    notRunner: "Esa cuenta no está registrada como Linen Concierge. Entre con el correo que usó en su solicitud de Linen Concierge.",
+    notRunnerYet: "¿Todavía no es Linen Concierge?",
     applyHere: "Haga su solicitud aquí",
 
     // Email sign-in form
@@ -489,7 +489,7 @@ const es: Messages = {
     sending: "Enviando...",
     emailMeLink: "Envíenme un enlace para entrar",
     invalidEmail: "Escriba un correo electrónico válido.",
-    runnerLinkSubject: "Su enlace para entrar como Runner de Porch Pickup Laundry",
+    runnerLinkSubject: "Su enlace para entrar como Linen Concierge de Porch Pickup Laundry",
 
     // Finishing sign in (/auth/verify)
     signIn: "Entrar",
@@ -529,7 +529,7 @@ const es: Messages = {
       "Porch Pickup Laundry, Las Vegas, NV. Lavado y doblado sin fragancia, con recogida y entrega en Las Vegas, Henderson, Summerlin y North Las Vegas.",
     hi: "Hola, {name}:",
     there: "cliente",
-    yourRunner: "su Runner",
+    yourRunner: "su Linen Concierge",
     questionsReply: "¿Tiene preguntas? Responda a este correo.",
     invoiceQuestions: "¿Tiene preguntas sobre esta factura? Responda a este correo.",
     orderDetails: "Detalles del pedido:",
@@ -549,7 +549,7 @@ const es: Messages = {
     rowEstimatedTotal: "Total estimado",
     rowTotal: "Total",
 
-    subjAccepted: "Un Runner aceptó la recogida de su ropa",
+    subjAccepted: "Un Linen Concierge aceptó la recogida de su ropa",
     subjPickedUp: "Recogimos su ropa: total de {total}, pague en línea",
     subjOutForDelivery: "Su ropa ya va de regreso",
     subjDeliveredPaid: "Su ropa fue entregada: la factura {invoice} está pagada",
@@ -558,14 +558,14 @@ const es: Messages = {
     subjNoShow: "No pudimos recoger su ropa: cargo de {fee}",
     subjReminder: "Recordatorio de pago: factura {invoice}",
     subjBankFailed: "Su pago bancario no se completó: factura {invoice}",
-    subjApproved: "Su solicitud fue aprobada: ya es Runner de Porch Pickup Laundry",
-    subjNeedsInfo: "Su solicitud de Runner: necesitamos un poco más de información",
-    subjRejected: "Novedades sobre su solicitud de Runner en Porch Pickup Laundry",
+    subjApproved: "Su solicitud fue aprobada: ya es Linen Concierge de Porch Pickup Laundry",
+    subjNeedsInfo: "Su solicitud de Linen Concierge: necesitamos un poco más de información",
+    subjRejected: "Novedades sobre su solicitud de Linen Concierge en Porch Pickup Laundry",
 
     aprPreview: "Aprobado. Siguiente paso: agregue su cuenta bancaria para poder aceptar pedidos",
     aprHeading: "Le damos la bienvenida: su solicitud fue aprobada",
     aprBody:
-      "Su solicitud de Runner fue aprobada. Su siguiente paso es agregar la cuenta bancaria donde quiere recibir sus pagos. No puede aceptar pedidos hasta que termine. Toma unos 5 minutos en un formulario seguro.",
+      "Su solicitud de Linen Concierge (la persona que recoge la ropa de los clientes, la lava y la dobla en su casa, y la devuelve) fue aprobada. Su siguiente paso es agregar la cuenta bancaria donde quiere recibir sus pagos. No puede aceptar pedidos hasta que termine. Toma unos 5 minutos en un formulario seguro.",
     aprCta: "Agregar su cuenta bancaria",
     aprLink:
       "Este enlace para entrar funciona una sola vez y vence en {minutes} minutos. Después, puede entrar cuando quiera en {url} y le enviaremos un enlace nuevo por correo.",
@@ -574,25 +574,25 @@ const es: Messages = {
     subjBankReminder: "Le falta un paso: agregue su cuenta bancaria",
     brPreview: "Agregue su cuenta bancaria para empezar a aceptar pedidos",
     brHeading: "Le falta un paso: agregue su cuenta bancaria",
-    brBody: "Su cuenta de Runner está aprobada, pero no puede aceptar pedidos hasta que agregue la cuenta bancaria donde quiere recibir sus pagos. Toma unos 5 minutos en un formulario seguro.",
+    brBody: "Su cuenta de Linen Concierge (la persona que recoge la ropa de los clientes, la lava y la dobla en su casa, y la devuelve) está aprobada, pero no puede aceptar pedidos hasta que agregue la cuenta bancaria donde quiere recibir sus pagos. Toma unos 5 minutos en un formulario seguro.",
     brCta: "Entrar y agregar su cuenta bancaria",
-    brSignIn: "El botón abre la página de entrada para Runners en {url}. Escriba su correo y le enviaremos un enlace para entrar.",
+    brSignIn: "El botón abre la página de entrada para Linen Concierges en {url}. Escriba su correo y le enviaremos un enlace para entrar.",
 
     niHeading: "Necesitamos un poco más de información",
-    niBody: "Estamos revisando su solicitud de Runner y necesitamos una cosa más para terminar:",
+    niBody: "Estamos revisando su solicitud de Linen Concierge (la persona que recoge la ropa de los clientes, la lava y la dobla en su casa, y la devuelve) y necesitamos una cosa más para terminar:",
     niReply: "Responda a este correo con la información o los archivos y seguiremos con su solicitud.",
     niThanks: "Gracias por su paciencia.",
 
-    rcvPreview: "Recibimos su solicitud de Runner",
+    rcvPreview: "Recibimos su solicitud de Linen Concierge",
     rcvHeading: "Recibimos su solicitud",
     rcvBody:
-      "Gracias por su interés en ser Runner de Porch Pickup Laundry. Revisamos cada solicitud a mano, incluidos sus documentos, y normalmente respondemos en un plazo de 2 días hábiles.",
+      "Gracias por su interés en ser Linen Concierge (la persona que recoge la ropa de los clientes, la lava y la dobla en su casa, y la devuelve) de Porch Pickup Laundry. Revisamos cada solicitud a mano, incluidos sus documentos, y normalmente respondemos en un plazo de 2 días hábiles.",
     rcvMore: "Si necesitamos algo más, le escribiremos a este correo.",
 
-    rejPreview: "Novedades sobre su solicitud de Runner",
+    rejPreview: "Novedades sobre su solicitud de Linen Concierge",
     rejHeading: "Novedades sobre su solicitud",
     rejBody:
-      "Gracias por su interés en ser Runner de Porch Pickup Laundry. Después de revisar su solicitud, no podemos aprobarla en este momento.",
+      "Gracias por su interés en ser Linen Concierge (la persona que recoge la ropa de los clientes, la lava y la dobla en su casa, y la devuelve) de Porch Pickup Laundry. Después de revisar su solicitud, no podemos aprobarla en este momento.",
     rejAgain: "Si su situación cambia, con gusto puede volver a presentar su solicitud.",
 
     siHeading: "Su enlace para entrar",
@@ -613,7 +613,7 @@ const es: Messages = {
     raRushYes: "Sí, el mismo día. Recoja en el horario de la mañana y devuélvalo {when}.",
     raSameDay: "antes de las 8 PM el mismo día",
     raRushOnly: "Acepte este pedido Rush solo si puede devolverlo {when}.",
-    raFirst: "El primer Runner que lo acepte se queda con el pedido, así que abra el portal si lo quiere.",
+    raFirst: "El primer Linen Concierge (la persona que recoge la ropa de los clientes, la lava y la dobla en su casa, y la devuelve) que lo acepte se queda con el pedido, así que abra el portal si lo quiere.",
     raCta: "Ver pedidos disponibles",
     raPayNote:
       "Su pago es el {pct} por ciento del total del pedido. Queda fijo cuando se cuentan las bolsas al recoger, y sube si agrega artículos especiales (edredones, camas de perro, cobijas grandes) al recoger.",
@@ -624,15 +624,15 @@ const es: Messages = {
     bkHeading: "Recibimos su solicitud de recogida",
     bkThanks: "Gracias por reservar con Porch Pickup Laundry. Estos son los datos que tenemos:",
     bkRushYes: "Sí (+25 por ciento)",
-    bkNextPending: "Un Runner local aceptará su recogida pronto. Le enviaremos un correo en cuanto lo haga.",
+    bkNextPending: "Un Linen Concierge (la persona de su zona que recoge, lava, dobla y le devuelve su ropa) aceptará su recogida pronto. Le enviaremos un correo en cuanto lo haga.",
     bkNextWaiting:
-      "Estamos sumando Runners en su zona en este momento. Le confirmaremos su recogida por correo antes del día de recogida.",
+      "Estamos sumando Linen Concierges (las personas de la zona que recogen, lavan, doblan y devuelven la ropa) en su zona en este momento. Le confirmaremos su recogida por correo antes del día de recogida.",
     bkNextOutOfArea:
       "Es posible que su dirección esté fuera de nuestra zona de servicio actual. Nos comunicaremos con usted pronto para decirle si podemos atenderle.",
     bkCta: "Ver el estado de su pedido",
     bkLink:
       "Este enlace funciona una sola vez y vence en {minutes} minutos. Después, abra cualquiera de nuestros correos sobre su pedido y pida un enlace nuevo.",
-    bkFinal: "El total final se fija cuando su Runner cuenta las bolsas al recoger.",
+    bkFinal: "El total final se fija cuando su Linen Concierge cuenta las bolsas al recoger.",
     bkChange: "¿Necesita cambiar algo? Responda a este correo o escríbanos a {email}.",
 
     lfPreviewLate: "Cargo por cancelación tardía: {fee}",
@@ -640,22 +640,22 @@ const es: Messages = {
     lfHeadingLate: "Su recogida fue cancelada",
     lfHeadingNoShow: "No pudimos recoger su ropa",
     lfBodyLate:
-      "Su recogida fue cancelada. Un Runner ya la había aceptado y había apartado su tiempo, por eso se aplica un cargo por cancelación tardía.",
+      "Su recogida fue cancelada. Un Linen Concierge (la persona de su zona que recoge, lava, dobla y le devuelve su ropa) ya la había aceptado y había apartado su tiempo, por eso se aplica un cargo por cancelación tardía.",
     lfBodyNoShow:
-      "Su Runner fue a recoger su ropa, pero no la encontró ni pudo comunicarse con usted, así que el pedido se cerró con un cargo por recogida fallida.",
+      "Su Linen Concierge (la persona de su zona que recoge, lava, dobla y le devuelve su ropa) fue a recoger su ropa, pero no la encontró ni pudo comunicarse con usted, así que el pedido se cerró con un cargo por recogida fallida.",
     lfRowLate: "Cargo por cancelación tardía",
     lfRowNoShow: "Cargo por recogida fallida",
     lfCallout:
-      "La mayor parte de este cargo es para su Runner, por su tiempo. Presione el botón de abajo para pagar de forma segura con tarjeta o cuenta bancaria. Los pagos los procesa Stripe.",
+      "La mayor parte de este cargo es para su Linen Concierge, por su tiempo. Presione el botón de abajo para pagar de forma segura con tarjeta o cuenta bancaria. Los pagos los procesa Stripe.",
     lfMistake: "¿Cree que es un error? Responda a este correo y lo revisaremos.",
 
     accPreview: "{runner} recogerá su ropa",
     accHeading: "Su recogida está confirmada",
-    accBody: "Buenas noticias: {runner}, un Runner local de Porch Pickup Laundry, aceptó su recogida.",
-    accRowRunner: "Su Runner",
+    accBody: "Buenas noticias: {runner}, un Linen Concierge (la persona de su zona que recoge, lava, dobla y le devuelve su ropa) de Porch Pickup Laundry, aceptó su recogida.",
+    accRowRunner: "Su Linen Concierge",
     accCallout:
       "Por favor deje sus bolsas en el porche o junto a la puerta antes de que empiece su horario de recogida. Ciérrelas bien y ponga la ropa delicada en una bolsa aparte.",
-    accCancel: "¿Cambiaron sus planes? Puede cancelar desde la página de su pedido. Se cobra un cargo de $10 si un Runner ya aceptó.",
+    accCancel: "¿Cambiaron sus planes? Puede cancelar desde la página de su pedido. Se cobra un cargo de $10 si un Linen Concierge ya aceptó.",
 
     dlPreviewPaid: "Entregado. La factura {invoice} está pagada",
     dlPreview: "Entregado. Factura {invoice}: {total}",
@@ -669,12 +669,12 @@ const es: Messages = {
     dlHowStrong: "Cómo pagar:",
     dlHowBody:
       "presione el botón de abajo para pagar {total} de forma segura con tarjeta o cuenta bancaria. Los pagos los procesa Stripe.",
-    dlDontPayRunner: "Pague a Porch Pickup Laundry con este enlace. Por favor no le pague a su Runner, nosotros le pagamos.",
+    dlDontPayRunner: "Pague a Porch Pickup Laundry con este enlace. Por favor no le pague a su Linen Concierge (la persona de su zona que recoge, lava, dobla y le devuelve su ropa), nosotros le pagamos.",
     dlWrong: "¿Algo no quedó bien con su ropa? Responda en un plazo de 48 horas y lo resolveremos.",
 
     ofdPreview: "Su ropa limpia ya va en camino",
-    ofdHeading: "Su ropa ya va de regreso",
-    ofdBody: "{runner} ya le lleva su ropa limpia y doblada. La dejaremos en su porche o junto a su puerta.",
+    ofdHeading: "Su Linen Concierge ya va en camino",
+    ofdBody: "{runner}, su Linen Concierge (la persona de su zona que recoge, lava, dobla y le devuelve su ropa), ya le lleva su ropa limpia y doblada. La dejaremos en su porche o junto a su puerta.",
     ofdAgain: "Le enviaremos otro correo cuando se entregue.",
 
     puPreview: "Recogimos su ropa. Total {total}",
@@ -686,7 +686,7 @@ const es: Messages = {
     puRush: "Es un pedido Rush, así que regresa {when}.",
     puAgain: "Le enviaremos otro correo cuando su ropa vaya de regreso.",
     puNote:
-      "Los pagos los procesa Stripe. Por favor pague a Porch Pickup Laundry con este enlace, no a su Runner. Si el número de bolsas no parece correcto, responda a este correo antes de pagar y lo resolveremos. Detalles del pedido: {url}",
+      "Los pagos los procesa Stripe. Por favor pague a Porch Pickup Laundry con este enlace, no a su Linen Concierge (la persona de su zona que recoge, lava, dobla y le devuelve su ropa). Si el número de bolsas no parece correcto, responda a este correo antes de pagar y lo resolveremos. Detalles del pedido: {url}",
 
     prPreview: "Recordatorio amable: factura {invoice}",
     prHeading: "Un recordatorio amable de pago",
@@ -710,14 +710,16 @@ const es: Messages = {
     footerPlace: "Porch Pickup Laundry, Las Vegas NV",
     terms: "Términos",
     privacy: "Privacidad",
-    runnerAgreement: "Acuerdo del Runner",
+    runnerAgreement: "Acuerdo del Linen Concierge",
     liability: "Responsabilidad",
-    badgeRunner: "RUNNER",
+    badgeRunner: "CONCIERGE",
+    customerBarText: "¿Necesita que recojan su ropa?",
+    customerBarLink: "Reserve una recogida en porchpickuplaundry.com",
   },
   status: {
     pending: "Pendiente",
     pending_out_of_area: "Fuera del área de servicio",
-    waiting_for_runners: "Esperando Runners",
+    waiting_for_runners: "Esperando Linen Concierges",
     accepted: "Aceptado",
     picked_up: "Recogido",
     washing: "Lavando",
@@ -771,9 +773,9 @@ const es: Messages = {
     runnerSubject: "Nueva recogida disponible en {area}",
   },
   pitch: {
-    label: "HÁGASE RUNNER",
+    label: "HÁGASE LINEN CONCIERGE",
     headline: "Gane dinero lavando ropa desde su casa.",
-    line: "Recoja la ropa de sus vecinos, lávela y dóblela con su propia lavadora y secadora, y devuélvala. Usted se queda con el {pct}% de cada pedido.",
+    line: "Un Linen Concierge recoge la ropa de sus vecinos, la lava y la dobla con su propia lavadora y secadora, y la devuelve. Usted se queda con el {pct}% de cada pedido.",
     applyNow: "Aplique ahora",
     smallLine: "Toma unos 10 minutos. Unirse no cuesta nada.",
     statPay: "Lo que usted gana en un pedido normal de {bags} bolsas",
@@ -800,11 +802,11 @@ const es: Messages = {
     need4: "Un teléfono inteligente",
     need5: "Una cuenta bancaria o tarjeta de débito para recibir sus pagos",
     detergent: "Usted usa su propio detergente sin perfume y sus propios materiales.",
-    runnerSignIn: "Entrar como Runner",
+    runnerSignIn: "Entrar como Linen Concierge",
   },
   home: {
-    alreadyRunner: "¿Ya es Runner?",
-    whyTitle: "Por qué les gusta a los Runners",
+    alreadyRunner: "¿Ya es Linen Concierge?",
+    whyTitle: "Por qué les gusta a los Linen Concierges",
     howTitle: "Cómo funciona",
     howDetail: "Luego, en cada pedido: acéptelo, recoja las bolsas en el porche del cliente, lave y doble la ropa en su casa, devuélvala y reciba su pago.",
     needTitle: "Lo que necesita",

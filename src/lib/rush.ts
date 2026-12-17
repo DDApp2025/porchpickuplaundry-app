@@ -2,7 +2,7 @@
 //
 // Rush means same day: the order is picked up in the morning window (8am to 12pm) and returned the same
 // day by 8 PM, Las Vegas time. Rush is offered only on the morning window, and only when booked by 8 PM
-// the evening before the pickup date, so Runners have the evening and early morning to see and accept it.
+// the evening before the pickup date, so Linen Concierges have the evening and early morning to see and accept it.
 
 import { addDays, laMidnightUtc } from "@/lib/payouts";
 import { formatDate } from "@/lib/format";
@@ -62,7 +62,7 @@ export function rushBookingProblem(input: { window: "am" | "pm"; pickupDate: str
 }
 
 /**
- * When a Rush order is due back, for customers and Runners: "today by 8 PM" on the pickup day, otherwise
+ * When a Rush order is due back, for customers and Linen Concierges: "today by 8 PM" on the pickup day, otherwise
  * "by 8 PM on Thu, Dec 17, 2026" (an email sent the day before cannot say today).
  */
 export function rushReturnLabel(pickupDate: string, now: Date, locale: Locale = "en"): string {
@@ -70,7 +70,7 @@ export function rushReturnLabel(pickupDate: string, now: Date, locale: Locale = 
   return pickupDate === vegasDate(now) ? t("todayBy8") : t("by8On", { date: formatDate(pickupDate, locale) });
 }
 
-/** The Runner's Rush line, for example "RUSH: return today by 8 PM". */
+/** The Linen Concierge's Rush line, for example "RUSH: return today by 8 PM". */
 export function rushRunnerLine(pickupDate: string, now: Date, locale: Locale = "en"): string {
   return translator(locale, "rush")("runnerLine", { when: rushReturnLabel(pickupDate, now, locale) });
 }

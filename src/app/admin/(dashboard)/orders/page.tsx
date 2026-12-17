@@ -88,10 +88,10 @@ export default async function OrdersPage({
           <input type="date" name="to" className="field" defaultValue={to} />
         </label>
         <label className="block">
-          <span className="field-label">Runner</span>
+          <span className="field-label">Linen Concierge</span>
           <select name="runner" className="field" defaultValue={runner}>
             <option value="">Any</option>
-            <option value="none">No Runner yet</option>
+            <option value="none">No Linen Concierge yet</option>
             {(runners ?? []).map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name}
@@ -120,7 +120,7 @@ export default async function OrdersPage({
                 <th className="px-3 py-2 font-medium">Area</th>
                 <th className="px-3 py-2 font-medium">Bags</th>
                 <th className="px-3 py-2 font-medium">Total</th>
-                <th className="px-3 py-2 font-medium">Runner</th>
+                <th className="px-3 py-2 font-medium">Linen Concierge</th>
                 <th className="px-3 py-2 font-medium">Status</th>
               </tr>
             </thead>
@@ -142,7 +142,7 @@ export default async function OrdersPage({
                   </td>
                   <td className="px-3 py-2">{o.actual_bags ?? o.estimated_bags}</td>
                   <td className="px-3 py-2">{formatCents(o.total_cents)}</td>
-                  <td className="px-3 py-2">{o.runner_id ? runnerName.get(o.runner_id) ?? "Runner" : <span className="text-muted">None</span>}</td>
+                  <td className="px-3 py-2">{o.runner_id ? runnerName.get(o.runner_id) ?? "Linen Concierge" : <span className="text-muted">None</span>}</td>
                   <td className="px-3 py-2">
                     <StatusBadge status={o.status} />
                     {o.rush ? <span className="ml-1 rounded-full bg-gold px-2 py-0.5 text-[0.6rem] font-semibold tracking-[0.1em] text-white">RUSH</span> : null}

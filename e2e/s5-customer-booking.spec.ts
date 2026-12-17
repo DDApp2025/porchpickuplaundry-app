@@ -122,12 +122,12 @@ test("Session 5: customer opens the status link, sees the order, and cancels for
   expect(data?.status).toBe("canceled");
 });
 
-test("Session 5 (Stripe): a late cancel fee is paid by Stripe link and the Runner gets their share", async ({ page, request }) => {
+test("Session 5 (Stripe): a late cancel fee is paid by Stripe link and the Linen Concierge gets their share", async ({ page, request }) => {
   const form = bookingForm();
   const res = await request.post("/api/bookings", { multipart: form, headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" } });
   const { orderId } = await res.json();
 
-  // A Runner (set up with Stripe) has accepted the pickup.
+  // A Linen Concierge (set up with Stripe) has accepted the pickup.
   const runner = await seedApprovedRunner("s5-runner", ["89101"]);
   const db = service();
   await db.from("orders").update({ status: "accepted", runner_id: runner.id, accepted_at: new Date().toISOString() }).eq("id", orderId);
@@ -200,7 +200,7 @@ test("Session 5 (Stripe): a bank account (ACH) payment clears, or fails and the 
   expect(invoice).toMatchObject({ status: "unpaid", bank_payment_pending_since: null });
   expect((await db.from("transfers").select("id").eq("order_id", orderId)).data ?? []).toHaveLength(0);
 
-  // Second try by bank, which clears: the invoice is paid and the Runner gets their share.
+  // Second try by bank, which clears: the invoice is paid and the Linen Concierge gets their share.
   await page.getByTestId("pay-button").click();
   await expect(page).toHaveURL(/\/dev\/stripe-checkout\/cs_mock_/);
   expect(page.url()).not.toBe(firstCheckout);

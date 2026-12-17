@@ -23,10 +23,10 @@ export default function AdminRushLate({ orderNumber, customerName, customerConta
           ["Area", `${area} (${zip})`],
           ["Pickup day", pickupDate],
           ["Status", statusLabel],
-          ["Runner", runnerName],
+          ["Linen Concierge", runnerName],
         ]}
       />
-      <P>Check with the Runner, and let the customer know when to expect the laundry.</P>
+      <P>Check with the Linen Concierge, and let the customer know when to expect the laundry.</P>
       <CTA href={adminOrderUrl}>Open the order</CTA>
       <Muted>Sent once per order to every admin email on the Settings page.</Muted>
     </EmailLayout>
@@ -41,6 +41,6 @@ AdminRushLate.PreviewProps = {
   zip: "89052",
   pickupDate: "Fri, Dec 18, 2026",
   statusLabel: "Washing",
-  runnerName: "Jordan Runner",
+  runnerName: "Jordan Linen Concierge",
   adminOrderUrl: "https://app.porchpickuplaundry.com/admin/orders/example",
 } satisfies AdminRushLateProps;

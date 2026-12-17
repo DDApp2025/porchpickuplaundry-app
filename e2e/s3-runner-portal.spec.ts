@@ -2,13 +2,13 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { latestEmail, service, signInAsRunner, stripeReadyColumns, uniqueEmail } from "./helpers";
 
-test("Session 3: Runner accepts an order, works it to delivered, and sees 86 percent in earnings", async ({ page }) => {
+test("Session 3: Linen Concierge accepts an order, works it to delivered, and sees 86 percent in earnings", async ({ page }) => {
   const db = service();
   const runnerEmail = uniqueEmail("s3-runner");
   const { data: runner, error: runnerError } = await db
     .from("runners")
     .insert({
-      name: "Riley Runner",
+      name: "Riley Linen Concierge",
       email: runnerEmail,
       phone: "7025550111",
       status: "approved",
@@ -57,13 +57,13 @@ test("Session 3: Runner accepts an order, works it to delivered, and sees 86 per
   await expect(card).not.toContainText("Fremont");
 
   await card.getByRole("button", { name: "Accept" }).click();
-  await expect(page).toHaveURL(new RegExp(`/runner/order/${orderId}`));
+  await expect(page).toHaveURL(new RegExp(`/concierge/order/${orderId}`));
   await expect(page.getByTestId("order-status")).toContainText("Accepted");
   await expect(page.getByText("200 Fremont St")).toBeVisible();
 
-  await page.goto("/runner");
+  await page.goto("/concierge");
   await expect(page.getByTestId(`available-order-${orderId}`)).toHaveCount(0);
-  await page.goto("/runner/my-orders");
+  await page.goto("/concierge/my-orders");
   await expect(page.getByTestId(`my-order-${orderId}`)).toBeVisible();
 
   await page.getByTestId(`my-order-${orderId}`).click();
@@ -88,8 +88,8 @@ test("Session 3: Runner accepts an order, works it to delivered, and sees 86 per
   await page.getByRole("button", { name: "Mark delivered" }).click();
   await expect(page.getByTestId("order-status")).toContainText("Delivered");
 
-  // 3 bags x $35 = $105.00; Runner share 86 percent = $90.30.
-  await page.goto("/runner/earnings");
+  // 3 bags x $35 = $105.00; Linen Concierge share 86 percent = $90.30.
+  await page.goto("/concierge/earnings");
   await expect(page.getByTestId("earnings-this-week")).toHaveText("$90.30");
   await expect(page.getByTestId("earnings-lifetime")).toHaveText("$90.30");
 
@@ -97,12 +97,12 @@ test("Session 3: Runner accepts an order, works it to delivered, and sees 86 per
   expect(finalOrder).toMatchObject({ status: "delivered", total_cents: 10500, runner_payout_cents: 9030, runner_id: runner!.id });
   const { data: invoice } = await db.from("invoices").select("amount_cents, status").eq("order_id", orderId).single();
   expect(invoice).toMatchObject({ amount_cents: 10500, status: "unpaid" });
-  // Not paid yet, so nothing is transferred to the Runner.
+  // Not paid yet, so nothing is transferred to the Linen Concierge.
   const { count: transfers } = await db.from("transfers").select("id", { count: "exact", head: true }).eq("order_id", orderId).eq("status", "transferred");
   expect(transfers).toBe(0);
 });
 
-test("Session 3 (Stripe): a Runner who has not finished Stripe setup cannot accept orders", async ({ page }) => {
+test("Session 3 (Stripe): a Linen Concierge who has not finished Stripe setup cannot accept orders", async ({ page }) => {
   const db = service();
   const runnerEmail = uniqueEmail("s3-nostripe");
   await db.from("runners").insert({
@@ -131,13 +131,13 @@ test("Session 3 (Stripe): a Runner who has not finished Stripe setup cannot acce
   await expect(card).toBeVisible();
   await expect(card.getByRole("button", { name: "Accept", exact: true })).toHaveCount(0);
   // Each Accept is replaced by a link straight to the bank account form.
-  await expect(card.getByRole("link", { name: "Add your bank account to accept" })).toHaveAttribute("href", "/runner/profile/stripe/start");
+  await expect(card.getByRole("link", { name: "Add your bank account to accept" })).toHaveAttribute("href", "/concierge/profile/stripe/start");
 
-  // The banner is on every Runner page until the bank account is added.
-  await page.goto("/runner/profile");
+  // The banner is on every Linen Concierge page until the bank account is added.
+  await page.goto("/concierge/profile");
   await expect(page.getByTestId("stripe-setup-needed")).toContainText("One step left: add your bank account");
   await expect(page.getByTestId("stripe-card")).toContainText("Bank account needed");
-  await page.goto("/runner/earnings");
+  await page.goto("/concierge/earnings");
   await expect(page.getByTestId("stripe-setup-needed")).toBeVisible();
 
   // The database refuses too, even if the page is bypassed.
@@ -153,7 +153,7 @@ async function runnerSession(email: string, opts: { insert?: boolean } = {}) {
   const db = service();
   if (opts.insert !== false) {
     await db.from("runners").insert({
-      name: "Race Runner", email, phone: "7025550144", status: "approved",
+      name: "Race Linen Concierge", email, phone: "7025550144", status: "approved",
       approved_at: new Date().toISOString(), service_zips: ["89101"], ...stripeReadyColumns(),
     });
   }
@@ -167,7 +167,7 @@ async function runnerSession(email: string, opts: { insert?: boolean } = {}) {
   return client;
 }
 
-test("Session 3: claim_order lets only the first of two Runners accept", async () => {
+test("Session 3: claim_order lets only the first of two Linen Concierges accept", async () => {
   const db = service();
   const { data: o } = await db
     .from("orders")

@@ -3,13 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_OVERRIDE_HEADER } from "@/i18n/config";
 
 /**
- * Refreshes the Supabase session on every request and guards the admin and Runner areas.
+ * Refreshes the Supabase session on every request and guards the admin and Linen Concierge areas.
  * Admin access: the signed-in email must be in settings.admin_emails (checked by the is_admin() SQL function).
  * Non-admins who reach /admin are sent to /.
  */
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  // Match whole path segments, so /runner-agreement is not treated as part of /runner.
+  // Match whole path segments, so /concierge-agreement is not treated as part of /concierge.
   const inArea = (area: string) => path === area || path.startsWith(`${area}/`);
 
   // Language (LAUNCH_PLAN.md item 13). A link with ?lang=es (for example from porchpickuplaundry.com) sets the
@@ -67,8 +67,8 @@ export async function middleware(request: NextRequest) {
     if (!isAdmin) return redirect("/");
   }
 
-  if (inArea("/runner") && path !== "/runner/login") {
-    if (!user) return redirect("/runner/login");
+  if (inArea("/concierge") && path !== "/concierge/login") {
+    if (!user) return redirect("/concierge/login");
   }
 
   return remember(response);

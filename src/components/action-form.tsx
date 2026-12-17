@@ -7,7 +7,7 @@ import type { AdminActionName } from "@/lib/admin-actions";
 export const ActionFormSubmitting = createContext(false);
 
 /**
- * A plain HTML form that posts to a route handler (for example /admin/act or /runner/act), which runs the
+ * A plain HTML form that posts to a route handler (for example /admin/act or /concierge/act), which runs the
  * named action and sends the browser back with a normal page load (see src/app/admin/act/route.ts for why).
  * It works before the page has finished loading its scripts, and it cannot leave the page blank.
  */

@@ -1,4 +1,4 @@
-// Upload checks for Runner documents: filename filtering, MIME allowlist and file signature sniffing.
+// Upload checks for Linen Concierge documents: filename filtering, MIME allowlist and file signature sniffing.
 // Pure functions (no I/O), covered by uploads.test.ts.
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;

@@ -6,7 +6,7 @@ import type { Database } from "@/lib/supabase/database.types";
 
 type TransferRow = Database["public"]["Tables"]["transfers"]["Row"];
 
-/** What the admin sees for one order's Runner share. */
+/** What the admin sees for one order's Linen Concierge share. */
 export type TransferState =
   | "transferred"
   | "processing"
@@ -29,7 +29,7 @@ export type TransferLine = {
   stripeTransferId: string | null;
   reason: string | null;
   transferredAt: string | null;
-  /** The admin may press Retry (or Pay Runner anyway for a waived invoice). */
+  /** The admin may press Retry (or Pay Linen Concierge anyway for a waived invoice). */
   canRetry: boolean;
 };
 
@@ -37,7 +37,7 @@ export const STATE_LABEL: Record<TransferState, string> = {
   transferred: "Transferred",
   processing: "Sending to Stripe",
   waiting_payment: "Waiting for customer payment",
-  waiting_runner: "Waiting for the Runner's Stripe setup",
+  waiting_runner: "Waiting for the Linen Concierge's Stripe setup",
   failed: "Failed",
   waived: "Invoice waived: not transferred",
   not_started: "Not sent yet",
@@ -88,7 +88,7 @@ async function linesFor(orders: EarnedOrder[]): Promise<TransferLine[]> {
         orderStatus: o.status,
         earnedAt: o.delivered_at ?? o.canceled_at,
         runnerId: o.runner_id,
-        runnerName: r?.name ?? "Unknown Runner",
+        runnerName: r?.name ?? "Unknown Linen Concierge",
         runnerEmail: r?.email ?? "",
         amountCents: t?.amount_cents ?? o.runner_payout_cents,
         invoiceStatus,
@@ -103,8 +103,8 @@ async function linesFor(orders: EarnedOrder[]): Promise<TransferLine[]> {
 }
 
 /**
- * Every order that earned a Runner money in the week, with its Stripe transfer state: delivered or completed
- * orders by delivery time, plus late cancel and no show fees (Runner share) by cancel time.
+ * Every order that earned a Linen Concierge money in the week, with its Stripe transfer state: delivered or completed
+ * orders by delivery time, plus late cancel and no show fees (Linen Concierge share) by cancel time.
  */
 export async function loadWeekTransfers(period: PayoutPeriod): Promise<TransferLine[]> {
   const supabase = createServiceClient();
@@ -128,7 +128,7 @@ export async function loadWeekTransfers(period: PayoutPeriod): Promise<TransferL
   return linesFor([...(delivered.data ?? []), ...(fees.data ?? [])]);
 }
 
-/** Transfers from any week that need the admin: failed, waiting for the Runner's Stripe setup, or stuck. */
+/** Transfers from any week that need the admin: failed, waiting for the Linen Concierge's Stripe setup, or stuck. */
 export async function loadTransfersNeedingAttention(): Promise<TransferLine[]> {
   const supabase = createServiceClient();
   const { data: rows, error } = await supabase

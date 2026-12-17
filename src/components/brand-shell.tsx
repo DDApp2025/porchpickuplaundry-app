@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { CustomerSiteBar } from "@/components/customer-site-bar";
 import { LanguageSwitch } from "@/components/language-switch";
 import { ShellFooterLinks } from "@/components/shell-footer";
 
 /**
  * Page frame shared by every area of the app: navy header with the wordmark, cream page, small footer.
- * badge shows a small gold label next to the wordmark (for example RUNNER or ADMIN).
+ * badge shows a small gold label next to the wordmark (for example CONCIERGE or ADMIN).
+ * customerBar shows the slim "Book a pickup at porchpickuplaundry.com" bar on top (public pages; defaults to
+ * languageSwitch, so the admin dashboard has none; the Linen Concierge portal turns it off).
  * hero renders full width between the header and the page content.
  * languageSwitch shows English | Español in the header (every public page; the admin dashboard turns it off).
  */
@@ -15,6 +18,7 @@ export function BrandShell({
   hero,
   homeHref = "/",
   languageSwitch = true,
+  customerBar = languageSwitch,
 }: {
   children: React.ReactNode;
   badge?: string;
@@ -22,9 +26,11 @@ export function BrandShell({
   hero?: React.ReactNode;
   homeHref?: string;
   languageSwitch?: boolean;
+  customerBar?: boolean;
 }) {
   return (
     <div className="min-h-screen flex flex-col">
+      {customerBar ? <CustomerSiteBar /> : null}
       <header className="bg-navy text-cream">
         <div className="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <Link href={homeHref} className="flex items-center gap-2 shrink-0">

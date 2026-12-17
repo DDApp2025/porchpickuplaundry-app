@@ -7,10 +7,10 @@ import { createServiceClient } from "@/lib/supabase/service";
 // These writes never throw: a language that cannot be saved must not break an application, a booking
 // or the switch (for example before the database has the language columns).
 
-/** Saves the language on a Runner. */
+/** Saves the language on a Linen Concierge. */
 export async function saveRunnerLanguage(runnerId: string, locale: Locale) {
   const { error } = await createServiceClient().from("runners").update({ language: locale }).eq("id", runnerId);
-  if (error) console.error("[language] could not save the Runner's language", error.message);
+  if (error) console.error("[language] could not save the Linen Concierge's language", error.message);
 }
 
 /** Saves the language on an order. */
@@ -19,7 +19,7 @@ export async function saveOrderLanguage(orderId: string, locale: Locale) {
   if (error) console.error("[language] could not save the order's language", error.message);
 }
 
-/** Called by the language switch: updates the signed-in Runner, or the signed-in customer's unfinished orders. */
+/** Called by the language switch: updates the signed-in Linen Concierge, or the signed-in customer's unfinished orders. */
 export async function saveLanguageForSignedInUser(locale: Locale) {
   try {
     const supabase = await createClient();

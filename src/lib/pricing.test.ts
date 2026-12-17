@@ -27,7 +27,7 @@ describe("priceOrder", () => {
     }
   });
 
-  it("pays the Runner 86 percent", () => {
+  it("pays the Linen Concierge 86 percent", () => {
     const p = priceOrder({ ...base, bags: 4 });
     expect(p.totalCents).toBe(14000);
     expect(p.runnerPayoutCents).toBe(12040);
@@ -35,7 +35,7 @@ describe("priceOrder", () => {
 });
 
 describe("priceLateCancel", () => {
-  it("splits $10 as $7 Runner and $3 platform", () => {
+  it("splits $10 as $7 Linen Concierge and $3 platform", () => {
     expect(priceLateCancel(1000, 700)).toEqual({ totalCents: 1000, runnerPayoutCents: 700, platformFeeCents: 300 });
   });
 });
@@ -60,7 +60,7 @@ describe("formatCents", () => {
 });
 
 describe("rush service", () => {
-  it("adds 25 percent of the subtotal and the Runner gets 86 percent of the whole total", () => {
+  it("adds 25 percent of the subtotal and the Linen Concierge gets 86 percent of the whole total", () => {
     const p = priceOrder({ ...base, bags: 2, rush: true });
     expect(p.rushFeeCents).toBe(1750);
     expect(p.totalCents).toBe(8750);
@@ -107,7 +107,7 @@ describe("specialty items", () => {
     expect(buildSpecialtyItems({ comforter: "abc" }, prices)).toBeNull();
   });
 
-  it("adds them to the total and the Runner share", () => {
+  it("adds them to the total and the Linen Concierge share", () => {
     const items = buildSpecialtyItems({ comforter: "1", dog_bed: "1", large_blanket: "2" }, prices)!;
     const p = priceOrder({ ...base, bags: 2, specialtyItems: items });
     expect(p.specialtyCents).toBe(8000);

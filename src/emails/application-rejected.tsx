@@ -7,7 +7,7 @@ export type ApplicationRejectedProps = { firstName: string; reason?: string | nu
 export default function ApplicationRejected({ firstName, reason, locale = "en" }: ApplicationRejectedProps) {
   const t = translator(locale, "email");
   return (
-    <EmailLayout preview={t("rejPreview")} heading={t("rejHeading")} badge="RUNNER" locale={locale}>
+    <EmailLayout preview={t("rejPreview")} heading={t("rejHeading")} badge="CONCIERGE" locale={locale}>
       <P>{t("hi", { name: firstName })}</P>
       <P>{t("rejBody")}</P>
       {reason ? (
@@ -21,4 +21,4 @@ export default function ApplicationRejected({ firstName, reason, locale = "en" }
   );
 }
 
-ApplicationRejected.PreviewProps = { firstName: "Jordan", reason: "We need Runners with a home washer and dryer." } satisfies ApplicationRejectedProps;
+ApplicationRejected.PreviewProps = { firstName: "Jordan", reason: "We need Linen Concierges with a home washer and dryer." } satisfies ApplicationRejectedProps;

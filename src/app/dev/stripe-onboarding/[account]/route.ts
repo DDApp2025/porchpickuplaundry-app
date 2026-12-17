@@ -22,8 +22,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { account } = await params;
   if (!ACCOUNT.test(account)) return notFound();
   const sp = request.nextUrl.searchParams;
-  const returnUrl = ownUrl(sp.get("return_url"), `${env.appUrl}/runner/profile/stripe/return`);
-  const refreshUrl = ownUrl(sp.get("refresh_url"), `${env.appUrl}/runner/profile`);
+  const returnUrl = ownUrl(sp.get("return_url"), `${env.appUrl}/concierge/profile/stripe/return`);
+  const refreshUrl = ownUrl(sp.get("refresh_url"), `${env.appUrl}/concierge/profile`);
   return mockPage(
     "Mock Stripe onboarding",
     `<h1>Set up payouts for Porch Pickup Laundry</h1>
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { account } = await params;
   if (!ACCOUNT.test(account)) return notFound();
   const form = await request.formData();
-  const returnUrl = ownUrl(String(form.get("return_url") ?? ""), `${env.appUrl}/runner/profile/stripe/return`);
+  const returnUrl = ownUrl(String(form.get("return_url") ?? ""), `${env.appUrl}/concierge/profile/stripe/return`);
   stripeMockControls.completeOnboarding(account);
   await handleStripeEvent(stripeMockControls.accountEvent(account));
   return NextResponse.redirect(returnUrl, 303);

@@ -7,7 +7,7 @@ export type ApplicationReceivedProps = { firstName: string; locale?: Locale };
 export default function ApplicationReceived({ firstName, locale = "en" }: ApplicationReceivedProps) {
   const t = translator(locale, "email");
   return (
-    <EmailLayout preview={t("rcvPreview")} heading={t("rcvHeading")} badge="RUNNER" locale={locale}>
+    <EmailLayout preview={t("rcvPreview")} heading={t("rcvHeading")} badge="CONCIERGE" locale={locale}>
       <P>{t("hi", { name: firstName })}</P>
       <P>{t("rcvBody")}</P>
       <P>{t("rcvMore")}</P>

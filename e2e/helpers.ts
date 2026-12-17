@@ -11,7 +11,7 @@ export function service() {
 }
 
 /**
- * Columns that make a Runner "set up with Stripe" (runners.stripe_ready). The account id is a made-up id the
+ * Columns that make a Linen Concierge "set up with Stripe" (runners.stripe_ready). The account id is a made-up id the
  * Stripe test fake (STRIPE_MOCK=1) treats as a ready Express account.
  */
 export function stripeReadyColumns(tag = `${Date.now()}${Math.floor(Math.random() * 1e6)}`) {
@@ -91,7 +91,7 @@ export const FILES = {
   pdf: (name: string) => ({ name, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%test\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n") }),
 };
 
-/** Fills and submits the Runner application form. */
+/** Fills and submits the Linen Concierge application form. */
 export async function submitRunnerApplication(page: Page, r: { name: string; email: string; areas?: string[] }) {
   await page.goto("/apply");
   const nextYear = `${new Date().getFullYear() + 1}-06-30`;
@@ -118,15 +118,15 @@ export async function submitRunnerApplication(page: Page, r: { name: string; ema
   await expect(page).toHaveURL(/\/apply\/thanks$/);
 }
 
-/** Signs in as a Runner through the real email-link flow (the Runner must be approved or suspended). */
+/** Signs in as a Linen Concierge through the real email-link flow (the Linen Concierge must be approved or suspended). */
 export async function signInAsRunner(page: Page, email: string) {
   const since = new Date(Date.now() - 1000);
-  await page.goto("/runner/login");
+  await page.goto("/concierge/login");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await expect(page.getByTestId("link-sent")).toBeVisible();
   const mail = await latestEmail(email, { template: "sign-in-link", since });
   await openSignInLink(page, extractLink(mail.body_text));
-  // A Runner without a bank account sees the "Get ready to earn" checklist on their first visit (item 17).
-  await expect(page).toHaveURL(/\/runner(\/get-ready)?$/);
+  // A Linen Concierge without a bank account sees the "Get ready to earn" checklist on their first visit (item 17).
+  await expect(page).toHaveURL(/\/concierge(\/get-ready)?$/);
 }

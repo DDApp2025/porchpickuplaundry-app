@@ -13,9 +13,9 @@ function viewFor(period: string | null) {
 }
 
 /**
- * "Retry transfer" on /admin/payouts: tries the Stripe transfer of an order's Runner share again (after a
- * failure, or once the Runner finished Stripe setup). For an order whose invoice was waived, the admin's press
- * is the decision to pay the Runner anyway, from the platform's Stripe balance.
+ * "Retry transfer" on /admin/payouts: tries the Stripe transfer of an order's Linen Concierge share again (after a
+ * failure, or once the Linen Concierge finished Stripe setup). For an order whose invoice was waived, the admin's press
+ * is the decision to pay the Linen Concierge anyway, from the platform's Stripe balance.
  */
 export async function retryTransferAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {

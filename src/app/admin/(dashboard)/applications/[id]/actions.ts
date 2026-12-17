@@ -14,7 +14,7 @@ export async function approveAction(_prev: ActionResult | null, formData: FormDa
   const runnerId = String(formData.get("runner_id"));
   return runAction(async () => {
     const { profileId } = await requireAdmin();
-    finish(await approveRunner(runnerId, profileId), "Approved. The Runner was emailed a sign-in link.");
+    finish(await approveRunner(runnerId, profileId), "Approved. The Linen Concierge was emailed a sign-in link.");
   });
 }
 

@@ -12,11 +12,11 @@ export type RunnerOrderAvailableProps = {
   rush: boolean;
   /** For a Rush order, when it must be back, like "by 8 PM on Fri, Dec 18, 2026". */
   rushReturn?: string | null;
-  /** Runner's share of the order total, in percent. */
+  /** Linen Concierge's share of the order total, in percent. */
   runnerPct: number;
   payoutFormatted: string;
   portalUrl: string;
-  /** The Runner's language. */
+  /** The Linen Concierge's language. */
   locale?: Locale;
 };
 
@@ -27,7 +27,7 @@ export default function RunnerOrderAvailable({ firstName, area, zip, pickupDate,
     <EmailLayout
       preview={t(rush ? "raPreviewRush" : "raPreview", { area, pay: payoutFormatted })}
       heading={t(rush ? "raHeadingRush" : "raHeading")}
-      badge="RUNNER"
+      badge="CONCIERGE"
       locale={locale}
     >
       <P>{t("hi", { name: firstName })}</P>
@@ -61,5 +61,5 @@ RunnerOrderAvailable.PreviewProps = {
   rushReturn: "by 8 PM on Fri, Dec 18, 2026",
   runnerPct: 86,
   payoutFormatted: "$116.81",
-  portalUrl: "https://app.porchpickuplaundry.com/runner",
+  portalUrl: "https://app.porchpickuplaundry.com/concierge",
 } satisfies RunnerOrderAvailableProps;

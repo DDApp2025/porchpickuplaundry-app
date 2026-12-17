@@ -5,7 +5,7 @@ import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "./config";
 import { saveLanguageForSignedInUser } from "@/lib/language";
 
 /**
- * The language switch: remembers the choice in a cookie, and saves it on the signed-in Runner (and the
+ * The language switch: remembers the choice in a cookie, and saves it on the signed-in Linen Concierge (and the
  * signed-in customer's open orders) so their emails follow it.
  */
 export async function setLanguage(locale: string): Promise<{ ok: boolean }> {

@@ -6,11 +6,11 @@ import { remindRunnersBankAccount } from "@/lib/runners";
 export const dynamic = "force-dynamic";
 
 /**
- * Emails all admins about orders that no Runner has accepted for 2 hours. Called every 15 minutes by the
+ * Emails all admins about orders that no Linen Concierge has accepted for 2 hours. Called every 15 minutes by the
  * GitHub Actions workflow .github/workflows/scheduled-alerts.yml (Vercel's free plan runs cron only once a
- * day, which is too slow for a 2 hour alert). Each order is alerted once per time it is open to Runners.
+ * day, which is too slow for a 2 hour alert). Each order is alerted once per time it is open to Linen Concierges.
  * The same run emails admins once about each Rush order not delivered by 8 PM on its pickup day, and emails
- * approved Runners whose bank account is still missing (24 and 72 hours after approval, item 17).
+ * approved Linen Concierges whose bank account is still missing (24 and 72 hours after approval, item 17).
  */
 async function run(request: NextRequest) {
   if (!isCronAuthorized(request.headers.get("authorization"))) {

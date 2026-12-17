@@ -1,14 +1,14 @@
 <!-- REQUIRES ATTORNEY REVIEW BEFORE PUBLIC USE -->
-# Runner Independent Contractor Agreement
+# Linen Concierge Independent Contractor Agreement
 
 **Effective date:** [EFFECTIVE DATE]
-**Between:** [LEGAL ENTITY NAME], a Nevada [ENTITY TYPE] doing business as Porch Pickup Laundry ("Porch Pickup Laundry", "we", "us"), and the person who accepts this agreement in the Runner application ("Runner", "you").
+**Between:** [LEGAL ENTITY NAME], a Nevada [ENTITY TYPE] doing business as Porch Pickup Laundry ("Porch Pickup Laundry", "we", "us"), and the person who accepts this agreement in the Linen Concierge application ("Linen Concierge", "you").
 
 This is a draft template. It has not been reviewed by an attorney and is not in force.
 
 ## 1. What this agreement covers
 
-Porch Pickup Laundry runs an online marketplace that connects customers in the Las Vegas area who want wash and fold laundry service with independent Runners. Runners pick up a customer's laundry, wash, dry and fold it at the Runner's own home using the Runner's own equipment, and return it to the customer. This agreement sets the terms under which you may accept orders through the Porch Pickup Laundry Runner portal.
+Porch Pickup Laundry runs an online marketplace that connects customers in the Las Vegas area who want wash and fold laundry service with independent Linen Concierges. Linen Concierges pick up a customer's laundry, wash, dry and fold it at the Linen Concierge's own home using the Linen Concierge's own equipment, and return it to the customer. This agreement sets the terms under which you may accept orders through the Porch Pickup Laundry Linen Concierge portal.
 
 ## 2. Independent contractor relationship
 
@@ -33,15 +33,15 @@ To accept orders you must, and must continue to:
 - have a working washer and dryer at your home that you are allowed to use for customer laundry;
 - provide a reference we can contact.
 
-You must keep your documents current. If your insurance or license expires or is suspended, you must stop accepting orders and upload a current document in the Runner portal. We may suspend your access until we receive it.
+You must keep your documents current. If your insurance or license expires or is suspended, you must stop accepting orders and upload a current document in the Linen Concierge portal. We may suspend your access until we receive it.
 
 ## 4. Orders and dispatch
 
-4.1 New orders in your service area appear in the Runner portal. Orders go to the first Runner who accepts them.
+4.1 New orders in your service area appear in the Linen Concierge portal. Orders go to the first Linen Concierge who accepts them.
 
 4.2 Once you accept an order, you agree to pick it up during the customer's chosen window, keep the customer's laundry separate from all other laundry, and return it within [TURNAROUND, for example 24 hours] of pickup unless the customer agrees otherwise.
 
-4.3 If you cannot complete an accepted order before pickup, release it in the portal as early as possible so another Runner can take it.
+4.3 If you cannot complete an accepted order before pickup, release it in the portal as early as possible so another Linen Concierge can take it.
 
 4.4 At pickup you must record the actual number of bags. The order price is based on that count.
 
@@ -62,11 +62,11 @@ You agree to:
 
 6.2 **Late cancel and no show.** If a customer cancels after you accept and before pickup, or you report a no show, the customer is charged a $10 fee. You receive $7 and Porch Pickup Laundry keeps $3.
 
-6.3 **How you are paid.** We pay you through Stripe Connect, a service of Stripe, Inc. Before you can accept orders you must set up a Stripe Express account from your Runner profile, give Stripe the bank and identity details it asks for, and agree to the [Stripe Connected Account Agreement](https://stripe.com/connect-account/legal), which includes the Stripe Services Agreement. Stripe, not Porch Pickup Laundry, holds your bank details. Porch Pickup Laundry pays Stripe's processing fees; your share is not reduced by them.
+6.3 **How you are paid.** We pay you through Stripe Connect, a service of Stripe, Inc. Before you can accept orders you must set up a Stripe Express account from your Linen Concierge profile, give Stripe the bank and identity details it asks for, and agree to the [Stripe Connected Account Agreement](https://stripe.com/connect-account/legal), which includes the Stripe Services Agreement. Stripe, not Porch Pickup Laundry, holds your bank details. Porch Pickup Laundry pays Stripe's processing fees; your share is not reduced by them.
 
 6.4 **When you are paid.** When an order is delivered and the customer has paid, we transfer your share for that order to your Stripe account. For a late cancel or no show fee, we transfer your share when the customer pays the fee. Stripe then pays the money out to your bank on your Stripe payout schedule. Bank processing times are set by Stripe and your bank.
 
-6.5 **Customer payment.** Customers pay Porch Pickup Laundry by card or bank account through Stripe, not you. You must not ask a customer for payment or tips through any other channel for an order placed through the platform. Your share for an order is transferred once the customer has paid. If a customer does not pay, we may choose to pay your share anyway. [CONFIRM WITH COUNSEL: whether holding a Runner's share until the customer pays is acceptable, and the handling of customer refunds and chargebacks after a transfer.]
+6.5 **Customer payment.** Customers pay Porch Pickup Laundry by card or bank account through Stripe, not you. You must not ask a customer for payment or tips through any other channel for an order placed through the platform. Your share for an order is transferred once the customer has paid. If a customer does not pay, we may choose to pay your share anyway. [CONFIRM WITH COUNSEL: whether holding a Linen Concierge's share until the customer pays is acceptable, and the handling of customer refunds and chargebacks after a transfer.]
 
 6.6 **Expenses.** You pay all costs of performing the work, including vehicle, fuel, detergent, utilities and equipment.
 
@@ -86,7 +86,7 @@ You agree to:
 
 8.2 You agree to indemnify Porch Pickup Laundry against claims that arise from your negligence or willful misconduct while performing services.
 
-8.3 [CONFIRM WITH COUNSEL: whether the platform carries general liability coverage that extends to Runners, and any required Runner coverage.]
+8.3 [CONFIRM WITH COUNSEL: whether the platform carries general liability coverage that extends to Linen Concierges, and any required Linen Concierge coverage.]
 
 ## 9. Privacy of your information
 
@@ -110,6 +110,6 @@ We store your application details and documents privately and use them to verify
 
 11.4 We may update this agreement. We will tell you at least 14 days before changes take effect. Continuing to accept orders after that means you accept the changes.
 
-11.5 This agreement, together with the Terms of Service and Privacy Policy, is the entire agreement between you and Porch Pickup Laundry about Runner services.
+11.5 This agreement, together with the Terms of Service and Privacy Policy, is the entire agreement between you and Porch Pickup Laundry about Linen Concierge services.
 
 **Contact:** [CONTACT EMAIL], [MAILING ADDRESS]

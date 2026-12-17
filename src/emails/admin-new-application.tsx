@@ -11,8 +11,8 @@ export type AdminNewApplicationProps = {
 
 export default function AdminNewApplication({ applicantName, email, phone, areas, documents, adminApplicationUrl }: AdminNewApplicationProps) {
   return (
-    <EmailLayout preview={`New Runner application: ${applicantName}`} heading="New Runner application" badge="ADMIN">
-      <P>Someone applied to be a Runner. The application is waiting for your review.</P>
+    <EmailLayout preview={`New Linen Concierge application: ${applicantName}`} heading="New Linen Concierge application" badge="ADMIN">
+      <P>Someone applied to be a Linen Concierge. The application is waiting for your review.</P>
       <Details
         rows={[
           ["Name", applicantName],
@@ -30,7 +30,7 @@ export default function AdminNewApplication({ applicantName, email, phone, areas
 }
 
 AdminNewApplication.PreviewProps = {
-  applicantName: "Jordan Runner",
+  applicantName: "Jordan Linen Concierge",
   email: "jordan@example.com",
   phone: "(702) 555-0142",
   areas: "Henderson, Las Vegas",

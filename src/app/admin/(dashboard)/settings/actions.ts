@@ -39,12 +39,12 @@ export async function saveSettingsAction(_prev: ActionResult | null, formData: F
     const minBags = wholeNumber("Minimum bags", formData.get("min_bags"), 1, 10);
     const underMin = dollarsToCents("Under minimum delivery fee", formData.get("under_minimum_fee"));
     const lateFee = dollarsToCents("Late cancel fee", formData.get("late_cancel_fee"));
-    const lateRunner = dollarsToCents("Runner share of the late cancel fee", formData.get("late_cancel_runner"));
-    if (lateRunner > lateFee) fail("The Runner share of the late cancel fee cannot be more than the fee.");
+    const lateRunner = dollarsToCents("Linen Concierge share of the late cancel fee", formData.get("late_cancel_runner"));
+    if (lateRunner > lateFee) fail("The Linen Concierge share of the late cancel fee cannot be more than the fee.");
     const comforter = dollarsToCents("Comforter price", formData.get("comforter"));
     const dogBed = dollarsToCents("Dog bed price", formData.get("dog_bed"));
     const largeBlanket = dollarsToCents("Large blanket price", formData.get("large_blanket"));
-    const threshold = wholeNumber("Runners needed to launch", formData.get("launch_runner_threshold"), 1, 100);
+    const threshold = wholeNumber("Linen Concierges needed to launch", formData.get("launch_runner_threshold"), 1, 100);
 
     const zipTokens = splitList(formData.get("service_area_zips"));
     const badZips = zipTokens.filter((t) => !normalizeZip(t));

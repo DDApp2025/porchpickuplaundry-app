@@ -13,7 +13,7 @@ export type AdminOutOfAreaProps = {
 export default function AdminOutOfArea({ orderNumber, customerName, street, city, zip, pickupDate, adminOrderUrl }: AdminOutOfAreaProps) {
   return (
     <EmailLayout preview={`Booking outside the service area: ZIP ${zip}`} heading="Booking outside the service area" badge="ADMIN">
-      <P>A customer booked a pickup at a ZIP code that is not in the service area list. Runners cannot see this order until you act on it.</P>
+      <P>A customer booked a pickup at a ZIP code that is not in the service area list. Linen Concierges cannot see this order until you act on it.</P>
       <Details
         rows={[
           ["Order", orderNumber],

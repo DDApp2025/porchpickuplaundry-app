@@ -54,7 +54,7 @@ export default async function VerifyPage({
               {t(errorKey)}
             </p>
             <div className="flex flex-col gap-2">
-              <a className="btn btn-outline" href="/runner/login">
+              <a className="btn btn-outline" href="/concierge/login">
                 {t("runnerSignIn")}
               </a>
               <a className="btn btn-outline" href="/admin/login">
