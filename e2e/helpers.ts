@@ -127,5 +127,6 @@ export async function signInAsRunner(page: Page, email: string) {
   await expect(page.getByTestId("link-sent")).toBeVisible();
   const mail = await latestEmail(email, { template: "sign-in-link", since });
   await openSignInLink(page, extractLink(mail.body_text));
-  await expect(page).toHaveURL(/\/runner$/);
+  // A Runner without a bank account sees the "Get ready to earn" checklist on their first visit (item 17).
+  await expect(page).toHaveURL(/\/runner(\/get-ready)?$/);
 }

@@ -13,25 +13,26 @@ export const metadata = { title: "Runners" };
 export const dynamic = "force-dynamic";
 
 const STATUS_FILTERS = ["all", "approved", "pending", "needs_info", "suspended", "rejected"] as const;
+/** Item 17: who has added a bank account (Stripe payouts ready) and who is stuck. */
+const BANK_FILTERS = ["all", "needed", "added"] as const;
 const EDITABLE_STATUSES = ["approved", "suspended", "needs_info", "pending", "rejected"] as const;
 
 export default async function RunnersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; area?: string; q?: string }>;
+  searchParams: Promise<{ status?: string; area?: string; q?: string; bank?: string }>;
 }) {
   await requireAdmin();
   const sp = await searchParams;
   const status = STATUS_FILTERS.includes((sp.status ?? "all") as (typeof STATUS_FILTERS)[number]) ? sp.status ?? "all" : "all";
   const area = AREA_NAMES.includes(sp.area as (typeof AREA_NAMES)[number]) ? sp.area : undefined;
   const q = (sp.q ?? "").trim().toLowerCase();
+  const bank = BANK_FILTERS.includes((sp.bank ?? "all") as (typeof BANK_FILTERS)[number]) ? sp.bank ?? "all" : "all";
 
   const supabase = createServiceClient();
   let query = supabase
     .from("runners")
-    .select(
-      "id, name, email, phone, status, service_zips, approved_at, created_at, insurance, stripe_account_id, stripe_details_submitted, stripe_payouts_enabled, stripe_transfers_active, stripe_requirements, stripe_updated_at",
-    )
+    .select("*") // "*" so the page still loads before the item 17 columns reach the database
     .order("name");
   if (status !== "all") query = query.eq("status", status as (typeof EDITABLE_STATUSES)[number]);
   const [{ data: runners, error }, settings] = await Promise.all([query, getSettings()]);
@@ -40,6 +41,8 @@ export default async function RunnersPage({
   const list = (runners ?? []).filter((r) => {
     if (area && !r.service_zips.some((z) => areaForZip(z) === area)) return false;
     if (q && !`${r.name} ${r.email} ${r.phone}`.toLowerCase().includes(q)) return false;
+    if (bank === "needed" && r.stripe_ready) return false;
+    if (bank === "added" && !r.stripe_ready) return false;
     return true;
   });
 
@@ -47,13 +50,14 @@ export default async function RunnersPage({
   if (status !== "all") params.set("status", status);
   if (area) params.set("area", area);
   if (q) params.set("q", q);
+  if (bank !== "all") params.set("bank", bank);
   const returnTo = `/admin/runners${params.toString() ? `?${params}` : ""}`;
 
   return (
     <div className="space-y-5">
       <h1 className="text-3xl text-navy">Runners</h1>
 
-      <form className="card grid gap-3 sm:grid-cols-4 items-end" method="get">
+      <form className="card grid gap-3 sm:grid-cols-5 items-end" method="get">
         <label className="block">
           <span className="field-label">Status</span>
           <select name="status" className="field" defaultValue={status}>
@@ -73,6 +77,14 @@ export default async function RunnersPage({
                 {a}
               </option>
             ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="field-label">Bank account</span>
+          <select name="bank" className="field" defaultValue={bank}>
+            <option value="all">All</option>
+            <option value="needed">Bank account needed</option>
+            <option value="added">Bank account added</option>
           </select>
         </label>
         <label className="block">
@@ -103,6 +115,15 @@ export default async function RunnersPage({
                     {areas.join(", ") || "No areas"} · {r.service_zips.length} ZIPs
                   </p>
                   <p className="text-xs mt-1 flex flex-wrap items-center gap-1">
+                    <span
+                      data-testid="bank-status"
+                      className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${r.stripe_ready ? "bg-green-50 text-green-900 border-green-300" : "bg-red-50 text-red-900 border-red-300"}`}
+                    >
+                      {r.stripe_ready ? "Bank account added" : "Bank account needed"}
+                    </span>
+                    {!r.stripe_ready && r.status === "approved" && r.bank_reminders_sent ? (
+                      <span className="text-muted">· {r.bank_reminders_sent} of 2 reminders sent</span>
+                    ) : null}
                     <StripeStatus runner={r} />
                     {r.stripe_updated_at ? <span className="text-muted"> · Stripe checked {formatDateTime(r.stripe_updated_at)}</span> : null}
                     {insExpired ? <span className="text-red-800"> · Insurance expired {ins.expires_on}</span> : null}

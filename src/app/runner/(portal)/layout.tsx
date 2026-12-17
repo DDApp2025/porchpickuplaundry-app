@@ -1,30 +1,19 @@
-import { BrandShell, NavLink } from "@/components/brand-shell";
-import { getT } from "@/i18n/server";
+import { BankAccountBanner } from "@/components/bank-account-banner";
 import { requireRunner } from "@/lib/auth/session";
+import { RunnerShell } from "../runner-shell";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Every Runner portal page. Until the bank account is added, the banner sits on top of each page (item 17).
+ * The "Get ready to earn" screen (/runner/get-ready) is outside this layout, so its one button stands alone.
+ */
 export default async function RunnerLayout({ children }: { children: React.ReactNode }) {
-  await requireRunner();
-  const t = await getT("runner");
-  const common = await getT("common");
+  const { runner } = await requireRunner();
   return (
-    <BrandShell
-      badge={common("badgeRunner")}
-      homeHref="/runner"
-      nav={
-        <>
-          <NavLink href="/runner">{t("navAvailable")}</NavLink>
-          <NavLink href="/runner/my-orders">{t("navMyOrders")}</NavLink>
-          <NavLink href="/runner/earnings">{t("navEarnings")}</NavLink>
-          <NavLink href="/runner/profile">{t("navProfile")}</NavLink>
-          <form action="/auth/signout" method="post">
-            <button className="rounded-full px-3 py-1.5 text-cream/70 hover:bg-navy-mid whitespace-nowrap">{t("signOut")}</button>
-          </form>
-        </>
-      }
-    >
+    <RunnerShell>
+      <BankAccountBanner runner={runner} />
       {children}
-    </BrandShell>
+    </RunnerShell>
   );
 }

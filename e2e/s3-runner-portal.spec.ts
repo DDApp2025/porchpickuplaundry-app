@@ -111,6 +111,8 @@ test("Session 3 (Stripe): a Runner who has not finished Stripe setup cannot acce
     phone: "7025550155",
     status: "approved",
     approved_at: new Date().toISOString(),
+    // Already saw the "Get ready to earn" screen, so the portal opens on the open-orders list.
+    get_ready_seen_at: new Date().toISOString(),
     service_zips: ["89101"],
   });
   const { data: order } = await db
@@ -128,10 +130,15 @@ test("Session 3 (Stripe): a Runner who has not finished Stripe setup cannot acce
   const card = page.getByTestId(`available-order-${order!.id}`);
   await expect(card).toBeVisible();
   await expect(card.getByRole("button", { name: "Accept", exact: true })).toHaveCount(0);
-  await expect(card.getByRole("button", { name: /add your bank account first/ })).toBeDisabled();
+  // Each Accept is replaced by a link straight to the bank account form.
+  await expect(card.getByRole("link", { name: "Add your bank account to accept" })).toHaveAttribute("href", "/runner/profile/stripe/start");
 
+  // The banner is on every Runner page until the bank account is added.
   await page.goto("/runner/profile");
+  await expect(page.getByTestId("stripe-setup-needed")).toContainText("One step left: add your bank account");
   await expect(page.getByTestId("stripe-card")).toContainText("Bank account needed");
+  await page.goto("/runner/earnings");
+  await expect(page.getByTestId("stripe-setup-needed")).toBeVisible();
 
   // The database refuses too, even if the page is bypassed.
   const client = await runnerSession(runnerEmail, { insert: false });

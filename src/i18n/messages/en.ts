@@ -197,7 +197,7 @@ const en = {
     accepting: "Accepting...",
     accept: "Accept",
     setUpStripeFirst: "Add your bank account first",
-    acceptNeedsStripe: "Accept (add your bank account first)",
+    acceptNeedsStripe: "Add your bank account to accept",
     availableHelp:
       "The customer's name, phone and address show after you accept. Final pay is set at pickup by the bag count and any specialty items (comforters, dog beds, large blankets) you add. Rush orders are marked RUSH: they are picked up in the morning window and must be back the same day by 8 PM. The customer paid 25 percent extra, and your {pct} percent includes it.",
     acceptedNotice: "Accepted. This order is yours.",
@@ -291,7 +291,7 @@ const en = {
     // Stripe payout setup routes
     stripeDashboardError: "We could not open your payouts page. Please try again in a minute.",
     stripeChecking: "Thanks. We are checking your bank account details.",
-    stripeReadyNow: "Your bank account is added. You can accept orders now.",
+    stripeReadyNow: "Bank account added. You can now accept orders.",
     stripeNeedsMore: "The form still needs a few details. Press Finish adding your bank account.",
     stripeCheckFailed: "We could not check your bank account setup. Please reload this page in a minute.",
     stripeNotApproved: "You can add your bank account once your application is approved.",
@@ -303,6 +303,19 @@ const en = {
     badgeNotStarted: "Not started",
     badgeInProgress: "In progress",
     badgeReady: "Ready",
+    bankBannerNew: "One step left: add your bank account to start accepting orders.",
+    bankBannerResume: "Finish adding your bank account. You can accept orders once it is done.",
+    bankHaveReady: "Have your bank routing number and account number ready (or a debit card). You will also be asked for your legal name, date of birth and Social Security number. That is required by law for your year-end tax form.",
+    metaGetReady: "Get ready to earn",
+    getReadyTitle: "Get ready to earn",
+    getReadyIntro: "You are one step away from accepting orders.",
+    checkApproved: "Application approved",
+    checkBank: "Add your bank account",
+    checkBankBody: "Add the bank account where you want to be paid. It takes about 5 minutes on a secure form.",
+    getReadyDone: "Bank account added. You can now accept orders.",
+    seeOpenPickups: "See open pickups",
+    stepDone: "Done",
+    stepToDo: "To do",
     bankAdded: "Bank account added",
     bankNeeded: "Bank account needed",
     dueOne: "{n} item due",
@@ -551,15 +564,21 @@ const en = {
     subjRejected: "An update on your Porch Pickup Laundry Runner application",
 
     // application-approved
-    aprPreview: "You are approved as a Porch Pickup Laundry Runner",
+    aprPreview: "Approved. Next step: add your bank account so you can accept orders",
     aprHeading: "Welcome aboard, you are approved",
     aprBody:
-      "Your Runner application is approved. You can now sign in to the Runner portal, see pickups in your area, and accept the ones you want.",
-    aprCta: "Open the Runner portal",
+      "Your Runner application is approved. Your next step is to add the bank account where you want to be paid. You cannot accept orders until it is done. It takes about 5 minutes on a secure form.",
+    aprCta: "Add your bank account",
     aprLink:
       "This sign-in link works once and expires in {minutes} minutes. After that, sign in any time at {url} and we will email you a fresh link.",
     aprStripe:
-      "One more step before you can accept orders: add your bank account. When you sign in, press \"Add your bank account\" on your Runner profile. Add the bank account where you want to be paid. It takes about 5 minutes on a secure form. After each order is delivered and paid, your share is paid straight to your bank account.",
+      "Have your bank routing number and account number ready (or a debit card). You will also be asked for your legal name, date of birth and Social Security number. That is required by law for your year-end tax form. After each order is delivered and paid, your share is paid straight to your bank account.",
+    subjBankReminder: "One step left: add your bank account",
+    brPreview: "Add your bank account so you can start accepting orders",
+    brHeading: "One step left: add your bank account",
+    brBody: "Your Runner account is approved, but you cannot accept orders until you add the bank account where you want to be paid. It takes about 5 minutes on a secure form.",
+    brCta: "Sign in and add your bank account",
+    brSignIn: "The button opens the Runner sign-in page at {url}. Enter your email and we will send you a sign-in link.",
 
     // application-needs-info
     niHeading: "We need a little more information",
@@ -791,6 +810,7 @@ const en = {
     need2: "A driver's license",
     need3: "A washer and dryer at home",
     need4: "A smartphone",
+    need5: "A bank account or debit card to get paid",
     detergent: "You use your own fragrance-free detergent and supplies.",
     runnerSignIn: "Runner sign in",
   },

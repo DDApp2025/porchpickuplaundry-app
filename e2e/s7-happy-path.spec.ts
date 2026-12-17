@@ -37,20 +37,42 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await expect(admin.getByRole("status")).toContainText("Approved");
   await expect(admin.getByTestId("stripe-status")).toContainText("Not started");
 
-  // 3. Runner signs in from the approval email, which explains the Stripe payout setup.
+  // 3. Runner signs in from the approval email. Its first lines and main button are about adding the bank account.
   const approval = await latestEmail(runnerEmail, { template: "application-approved" });
-  expect(approval.body_text).toContain("add your bank account");
+  expect(approval.body_text).toContain("Your next step is to add the bank account where you want to be paid. You cannot accept orders until it is done.");
+  expect(approval.body_text).toContain("Social Security number");
   expect(approval.body_text).not.toContain("Stripe");
   await openSignInLink(runner, extractLink(approval.body_text));
-  await expect(runner).toHaveURL(/\/runner$/);
 
-  // 3b. Runner sets up payouts with Stripe (mock onboarding) before they can accept orders.
-  await expect(runner.getByTestId("stripe-setup-needed")).toBeVisible();
-  await runner.getByRole("link", { name: "Add your bank account" }).click();
+  // 3a. First sign-in lands on "Get ready to earn": 1. Application approved (checked), 2. Add your bank account.
+  await expect(runner).toHaveURL(/\/runner\/get-ready$/);
+  await expect(runner.getByRole("heading", { name: "Get ready to earn" })).toBeVisible();
+  await expect(runner.getByTestId("get-ready-step-1")).toHaveAttribute("data-done", "true");
+  await expect(runner.getByTestId("get-ready-step-2")).toHaveAttribute("data-done", "false");
+  await expect(runner.getByTestId("get-ready")).toContainText("Have your bank routing number and account number ready (or a debit card).");
+  await expect(runner.getByTestId("stripe-setup-needed")).toHaveCount(0); // no competing banner on this screen
+
+  // 3b. Going to the portal now shows the open list with the banner (the checklist is shown once).
+  await runner.goto("/runner");
+  await expect(runner).toHaveURL(/\/runner$/);
+  await expect(runner.getByTestId("stripe-setup-needed")).toContainText("One step left: add your bank account to start accepting orders.");
+
+  // 3c. Quitting the secure form partway: the banner says Finish adding, and the button resumes.
+  await runner.getByTestId("bank-banner-button").click();
+  await expect(runner).toHaveURL(/\/dev\/stripe-onboarding\/acct_mock_/);
+  await runner.goto("/runner");
+  await expect(runner.getByTestId("stripe-setup-needed")).toContainText("Finish adding your bank account");
+  await expect(runner.getByTestId("bank-banner-button")).toHaveText("Finish adding your bank account");
+
+  // 3d. Back on the checklist, the one button finishes the bank step (Stripe fake), and the Runner returns to the portal.
+  await runner.goto("/runner/get-ready");
+  await runner.getByTestId("get-ready-bank-button").click();
   await expect(runner).toHaveURL(/\/dev\/stripe-onboarding\/acct_mock_/);
   await runner.getByRole("button", { name: "Finish onboarding (test)" }).click();
-  await expect(runner).toHaveURL(/\/runner\/profile\?notice=/);
-  await expect(runner.getByRole("status")).toContainText("Your bank account is added");
+  await expect(runner).toHaveURL(/\/runner\?notice=/);
+  await expect(runner.getByRole("status")).toContainText("Bank account added. You can now accept orders.");
+  await expect(runner.getByTestId("stripe-setup-needed")).toHaveCount(0);
+  await runner.goto("/runner/profile");
   await expect(runner.getByTestId("stripe-card")).toContainText("Bank account added");
   const { data: runnerRow } = await db.from("runners").select("id, stripe_ready, stripe_account_id").eq("email", runnerEmail).single();
   expect(runnerRow?.stripe_ready).toBe(true);

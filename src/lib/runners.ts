@@ -9,6 +9,8 @@ import type { Database } from "@/lib/supabase/database.types";
 import ApplicationApproved from "@/emails/application-approved";
 import ApplicationNeedsInfo from "@/emails/application-needs-info";
 import ApplicationRejected from "@/emails/application-rejected";
+import RunnerBankReminder from "@/emails/runner-bank-reminder";
+import { BANK_REMINDER_HOURS, bankReminderDue } from "@/lib/bank-step";
 import { toLocale } from "@/i18n/config";
 import { translator } from "@/i18n/translate";
 
@@ -120,7 +122,8 @@ export async function approveRunner(runnerId: string, actorId: string) {
 
   await logRunnerEvent({ runnerId, eventType: "approved", from: runner.status, to: "approved", actorId });
 
-  const link = await createLoginLink({ email: runner.email, purpose: "runner", redirectTo: "/runner" });
+  // The first sign-in lands on the "Get ready to earn" checklist, whose one button adds the bank account (item 17).
+  const link = await createLoginLink({ email: runner.email, purpose: "runner", redirectTo: "/runner/get-ready" });
   // Runner emails go out in the language the Runner applied in.
   const locale = toLocale(runner.language);
   await sendEmail({
@@ -201,4 +204,51 @@ export async function signedDocumentUrl(storagePath: string, seconds = 600) {
   const supabase = createServiceClient();
   const { data } = await supabase.storage.from("runner-docs").createSignedUrl(storagePath, seconds);
   return data?.signedUrl ?? null;
+}
+
+/**
+ * Item 17: emails each approved Runner whose bank account is still missing, once 24 hours after approval and
+ * once at 72 hours, then stops. Run by the same 15 minute scheduled check as the admin alerts. Each reminder is
+ * claimed with a conditional update on bank_reminders_sent, so overlapping runs never send it twice.
+ */
+export async function remindRunnersBankAccount(now = new Date()): Promise<{ checked: number; reminded: string[] }> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase
+    .from("runners")
+    .select("id, name, email, status, language, approved_at, stripe_ready, bank_reminders_sent, bank_reminder_at")
+    .eq("status", "approved")
+    .lt("bank_reminders_sent", BANK_REMINDER_HOURS.length)
+    .not("approved_at", "is", null)
+    .lte("approved_at", new Date(now.getTime() - BANK_REMINDER_HOURS[0] * 3600_000).toISOString())
+    .limit(500);
+  if (error) throw new Error(`Could not load Runners for bank reminders: ${error.message}`);
+
+  const reminded: string[] = [];
+  for (const r of data ?? []) {
+    const due = bankReminderDue(r, now);
+    if (!due) continue;
+    const { data: claimed } = await supabase
+      .from("runners")
+      .update({ bank_reminders_sent: due, bank_reminder_at: now.toISOString() })
+      .eq("id", r.id)
+      .eq("bank_reminders_sent", due - 1)
+      .select("id")
+      .maybeSingle();
+    if (!claimed) continue;
+    const locale = toLocale(r.language);
+    await sendEmail({
+      to: r.email,
+      subject: translator(locale, "email")("subjBankReminder"),
+      template: "runner-bank-reminder",
+      relatedRunnerId: r.id,
+      react: createElement(RunnerBankReminder, {
+        firstName: firstName(r.name),
+        loginUrl: `${env.appUrl}/runner/login?lang=${locale}`,
+        locale,
+      }),
+    });
+    await logRunnerEvent({ runnerId: r.id, eventType: "bank_reminder", note: `Bank account reminder ${due} of ${BANK_REMINDER_HOURS.length} emailed` });
+    reminded.push(r.id);
+  }
+  return { checked: data?.length ?? 0, reminded };
 }

@@ -82,7 +82,7 @@ export function benefits(n: RunnerPitchNumbers, t: Translator<"pitch">) {
 }
 
 const STEP_KEYS = ["step1", "step2", "step3"] as const;
-const NEED_KEYS = ["need1", "need2", "need3", "need4"] as const;
+const NEED_KEYS = ["need1", "need2", "need3", "need4", "need5"] as const;
 
 /** Full-width navy advertisement: label, headline, line, Apply now, small line, and the three stats. */
 export async function RunnerHero({ n, applyHref, compact = false }: { n: RunnerPitchNumbers; applyHref: string; compact?: boolean }) {

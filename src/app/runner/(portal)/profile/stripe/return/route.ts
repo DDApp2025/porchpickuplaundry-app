@@ -26,5 +26,5 @@ export async function GET(request: NextRequest) {
     key = "error";
     message = t("stripeCheckFailed");
   }
-  return NextResponse.redirect(new URL(`/runner/profile?${key}=${encodeURIComponent(message)}`, request.nextUrl.origin), 303);
+  return NextResponse.redirect(new URL(`/runner?${key}=${encodeURIComponent(message)}`, request.nextUrl.origin), 303);
 }

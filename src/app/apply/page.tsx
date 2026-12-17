@@ -1,5 +1,5 @@
 import { BrandShell } from "@/components/brand-shell";
-import { benefits, RunnerHero } from "@/components/runner-pitch";
+import { benefits, NeedsList, RunnerHero } from "@/components/runner-pitch";
 import { runnerPitchNumbers } from "@/lib/runner-pitch";
 import { AREA_NAMES, groupZipsByArea } from "@/lib/service-areas";
 import { getSettings } from "@/lib/settings";
@@ -19,6 +19,7 @@ export default async function ApplyPage() {
   const n = runnerPitchNumbers(settings);
   const tp = await getT("pitch");
   const t = await getT("apply");
+  const th = await getT("home");
 
   return (
     <BrandShell badge="RUNNER" hero={<RunnerHero n={n} applyHref="#application" compact />}>
@@ -35,6 +36,10 @@ export default async function ApplyPage() {
             </li>
           ))}
         </ul>
+        <section className="card mb-8" data-testid="apply-needs">
+          <h2 className="text-xl text-navy mb-3">{th("needTitle")}</h2>
+          <NeedsList />
+        </section>
         <h2 id="application" className="text-3xl text-navy mb-2 scroll-mt-4">
           {t("heading")}
         </h2>

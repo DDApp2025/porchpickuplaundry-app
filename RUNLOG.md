@@ -383,3 +383,27 @@ Robert: do 14, 15 and 13 in one run, publish the language button to both live si
 **Tests:** a new unit test fails if any Runner-facing text (pitch, home, apply, runner, approval email) in any language says "Stripe account", Zelle or Venmo, or names Stripe outside the one allowed line. The end-to-end tests now expect the new labels. Unit 109 of 109, end-to-end 39 of 39, lint, typecheck and the em-dash check pass, 19 of 19 emails render.
 
 **Database:** no change. The database update still lists 1 item.
+
+## 2026-12-17T18:10:00Z | Launch Part A | Item 17: the "Add your bank account" step cannot be missed
+
+**Found first:** Robert's database update 1 had run (`npx supabase migration list --linked` shows `20261217000002` on the cloud). So that file was not edited again; item 17's columns are in a new file, `20261217000003_runner_bank_step.sql`, and database update 2 lists 1 item.
+
+**What a Runner sees (English and Spanish):**
+- **First sign-in after approval** goes to `/runner/get-ready`, "Get ready to earn": a checklist with `1. Application approved` (checked) and `2. Add your bank account` with one large button, the "have ready" text and the one small Stripe line. No banner or other button competes. The approval email's sign-in link goes there. A Runner who signs in another way is sent there from `/runner` on the first visit (`runners.get_ready_seen_at`); after that, `/runner` opens the open-orders list.
+- **That screen sits outside the portal layout** (shared header in `src/app/runner/runner-shell.tsx`). A layout reading the path would keep a stale banner state across in-app navigation, so it was moved instead.
+- **Banner on every Runner portal page** (`src/components/bank-account-banner.tsx`, in the portal layout) until the bank account is added: "One step left: add your bank account to start accepting orders." with the button and the "have ready" text. If the Runner started the secure form and stopped, it reads "Finish adding your bank account..." and the button resumes (a fresh Stripe link for the same account).
+- **Open orders stay visible;** each Accept is a link "Add your bank account to accept" that goes straight to the secure form.
+- **After the secure form** Stripe returns to the portal home (`/runner`, was `/runner/profile`) with "Bank account added. You can now accept orders." Errors from the start route also show there.
+- **Approval email:** the first lines say the next step is the bank account and that orders cannot be accepted until it is done; the main button is "Add your bank account"; then what to have ready.
+- **What to have ready:** "Have your bank routing number and account number ready (or a debit card). You will also be asked for your legal name, date of birth and Social Security number. That is required by law for your year-end tax form." Shown on the checklist, the banner, the profile card and the emails.
+- **Reminders:** `remindRunnersBankAccount` runs in the 15 minute scheduled check. Reminder 1 goes at 24 hours after approval, reminder 2 at 72 hours, then no more. Both are claimed through `runners.bank_reminders_sent`. Reminder 2 also waits 48 hours after reminder 1, so a Runner approved long ago does not get both 15 minutes apart. The new email is `runner-bank-reminder`, in the Runner's language, linking to the Runner sign-in page; a one-time sign-in link would have expired. A reminder failure is logged and never stops the admin alerts in the same run.
+- **Admin:** `/admin/runners` shows a "Bank account needed" or "Bank account added" badge on each Runner, plus "n of 2 reminders sent", with a new Bank account filter (`?bank=needed|added`). The page now selects `*` so it keeps loading before database update 2.
+- **/apply** now has a "What you need" box above the form, from the same list as the home page, with the new line "A bank account or debit card to get paid". The home page list has it too.
+- **No bank details in this app:** routing numbers, account numbers and Social Security numbers are typed only into Stripe's hosted form. The new columns hold only timestamps and a reminder count.
+
+**Before database update 2:** the banner, Accept link, approval email, checklist screen and admin badge all work. Two things wait for the update: the first-visit redirect to the checklist is skipped, and the reminders are logged as failed.
+
+**Tests:**
+- Unit: 113 of 113. New `bank-step.test.ts` covers the 24 and 72 hour rules and the 48 hour spacing.
+- End-to-end, after `npx supabase db reset`: 42 of 42. New `s10-bank-step.spec.ts` covers reminders (Spanish subject, no repeats, never a third), the admin badge and filter, and the /apply line in both languages. `s7-happy-path` now walks the whole path: approval email, first sign-in checklist, banner, quitting partway, "Finish adding", the Stripe fake, the return notice, the banner gone, then Accept.
+- Lint, typecheck and em-dash check pass; 20 of 20 emails render.

@@ -120,9 +120,10 @@ export function AvailableOrders({ initial, canAccept = true, runnerPct }: { init
                   {pendingId === o.id ? t("accepting") : t("accept")}
                 </button>
               ) : (
-                <button type="button" className="btn btn-outline w-full mt-3" disabled title={t("setUpStripeFirst")}>
+                // Item 17: no Accept until the bank account is added; this goes straight to the secure form.
+                <a className="btn btn-outline w-full mt-3" href="/runner/profile/stripe/start" data-testid="accept-needs-bank">
                   {t("acceptNeedsStripe")}
-                </button>
+                </a>
               )}
             </li>
           ))}

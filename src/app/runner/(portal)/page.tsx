@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { loadAvailableOrders } from "@/app/runner/available-data";
 import { getT } from "@/i18n/server";
 import { requireRunner } from "@/lib/auth/session";
@@ -14,9 +15,13 @@ export async function generateMetadata() {
   return { title: t("metaAvailable") };
 }
 
-export default async function RunnerDashboard() {
+export default async function RunnerDashboard({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
   const { runner } = await requireRunner();
   if (runner.status !== "approved") return <RunnerStatusNotice runner={runner} />;
+  // Item 17: the first visit after approval goes to the "Get ready to earn" checklist while the bank account is
+  // missing. Strict null: if the column is not in the database yet (undefined), never redirect.
+  if (!runner.stripe_ready && runner.get_ready_seen_at === null) redirect("/runner/get-ready");
+  const { notice, error } = await searchParams;
   const t = await getT("runner");
 
   const service = createServiceClient();
@@ -34,14 +39,14 @@ export default async function RunnerDashboard() {
     <div className="max-w-2xl">
       <h1 className="text-3xl text-navy mb-1">{t("hi", { name: firstName(runner.name) })}</h1>
       <p className="text-muted mb-4">{t("intro")}</p>
-      {!runner.stripe_ready ? (
-        <div className="card mb-4 border-gold bg-gold-light space-y-2" data-testid="stripe-setup-needed">
-          <p className="font-medium text-navy">{t("stripeNeededTitle")}</p>
-          <p className="text-sm">{t("stripeNeededBody")}</p>
-          {/* Plain link to a route that redirects to Stripe (not a server action). */}
-          <a className="btn btn-gold" href="/runner/profile/stripe/start">
-            {runner.stripe_account_id ? t("continueStripeSetup") : t("setUpStripe")}
-          </a>
+      {notice ? (
+        <div className="mb-4 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-green-900" role="status" data-testid="runner-notice">
+          {notice}
+        </div>
+      ) : null}
+      {error ? (
+        <div className="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-red-900" role="alert">
+          {error}
         </div>
       ) : null}
       {activeCount ? (

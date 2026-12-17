@@ -63,6 +63,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             {due.length ? ` ${t(due.length === 1 ? "stripeNeedsOne" : "stripeNeedsOther", { n: due.length })}` : ""}
           </p>
         )}
+        {badge !== "ready" ? <p className="text-sm">{t("bankHaveReady")}</p> : null}
         <p className="text-xs text-muted" data-testid="stripe-language-note">
           {t("stripeLanguage")}
         </p>

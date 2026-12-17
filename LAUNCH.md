@@ -18,14 +18,16 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 - [x] Website (branch app-backend-form only): Become a Runner menu, footer and section; Rush option; no fake phone; no recurring claim
 - [x] Tests: em-dash, lint, typecheck, 86 unit, 30 end-to-end (rerun after the 14 percent change)
 - [x] Committed and pushed both repos
-- [ ] **Waiting on Robert:** database update. Run in plain PowerShell, press the left arrow to choose Yes, press Enter:
+- [x] Database update 1 done by Robert: `20261217000002_rush_specialty_alerts.sql` is on the cloud database (Rush, specialty items, alerts, 14 percent fee, Rush late alert, language columns).
+- [ ] **Waiting on Robert:** database update 2. Run in plain PowerShell, press the left arrow to choose Yes, press Enter:
       `cd C:\Projects\porchpickuplaundry-app; npx supabase db push --remote`
-      It should list 1 item: `20261217000002_rush_specialty_alerts.sql` (Rush, specialty items, alerts, 14 percent fee, Rush late alert, language columns).
+      It should list 1 item: `20261217000003_runner_bank_step.sql` (item 17: checklist seen, bank account reminders).
 - [x] Runner share is 86 percent: the live setting is already 14 percent platform fee. The app computes every number from it; the website section, contractor agreement draft and README now say 86.
 - [x] New home page live at https://app.porchpickuplaundry.com (shows $60.20 and 86%)
 - [x] Become a Runner menu link, footer link and section published early to the live site https://porchpickuplaundry.com (Robert's request)
 - [x] Item 13: English and Spanish with an English | Español switch in the top bar, live on both sites; emails in each person's language; Stripe Checkout in Spanish; legal pages translated (English governs)
 - [x] Item 16: Runners read "your bank account", never "Stripe account", in English and Spanish: Runner ad on / and /apply, application form, Runner portal, profile, earnings, approval email, and the website Runner section. The setup step is "Add your bank account"; status reads "Bank account added" or "Bank account needed". Stripe is named once, in small print on the profile page. Admin pages keep Stripe. The contractor agreement still names Stripe (see attorney review).
+- [x] Item 17: the "Add your bank account" step cannot be missed, in English and Spanish. First sign-in after approval opens "Get ready to earn" (1. Application approved, checked; 2. Add your bank account, one large button). A banner on every Runner page until it is done ("Finish adding your bank account" if they stopped partway); Accept is replaced by "Add your bank account to accept"; what to have ready is listed; the approval email leads with the bank step; after the form the portal says "Bank account added. You can now accept orders."; reminder emails at 24 and 72 hours; /admin/runners shows and filters Bank account needed or added; /apply lists "A bank account or debit card to get paid". Bank details go only to Stripe's form.
 
 ## Part B: Email key
 
