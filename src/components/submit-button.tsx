@@ -1,6 +1,8 @@
 "use client";
 
+import { useContext } from "react";
 import { useFormStatus } from "react-dom";
+import { ActionFormSubmitting } from "@/components/action-form";
 
 export function SubmitButton({
   children,
@@ -19,7 +21,9 @@ export function SubmitButton({
   formAction?: (formData: FormData) => void | Promise<void>;
   disabled?: boolean;
 }) {
-  const { pending } = useFormStatus();
+  const status = useFormStatus();
+  const submitting = useContext(ActionFormSubmitting);
+  const pending = status.pending || submitting;
   return (
     <button
       type="submit"

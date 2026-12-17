@@ -7,7 +7,7 @@ import { invoiceNumber } from "@/lib/order-notifications";
 import { ageBucket, daysBetween, type AgeBucket } from "@/lib/payouts";
 import { formatCents } from "@/lib/pricing";
 import { createServiceClient } from "@/lib/supabase/service";
-import { markInvoicePaidAction, sendReminderAction, waiveInvoiceAction } from "./actions";
+import { ActionForm } from "@/components/action-form";
 
 export const metadata = { title: "Invoices" };
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ const BUCKETS: { key: AgeBucket; label: string }[] = [
 export default async function InvoicesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string; notice?: string; error?: string }>;
+  searchParams: Promise<{ filter?: string }>;
 }) {
   await requireAdmin();
   const sp = await searchParams;
@@ -60,8 +60,6 @@ export default async function InvoicesPage({
   return (
     <div className="space-y-5">
       <h1 className="text-3xl text-navy">Customer invoices</h1>
-      {sp.notice ? <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status">{sp.notice}</div> : null}
-      {sp.error ? <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">{sp.error}</div> : null}
 
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
@@ -123,7 +121,7 @@ export default async function InvoicesPage({
                   </div>
                   {i.status === "unpaid" ? (
                     <div className="grid gap-3 md:grid-cols-[1fr_auto_auto] items-end border-t border-cream-2 pt-3">
-                      <form action={markInvoicePaidAction} className="grid gap-2 sm:grid-cols-[auto_1fr_auto] items-end">
+                      <ActionForm action="invoice-paid" className="grid gap-2 sm:grid-cols-[auto_1fr_auto] items-end">
                         <input type="hidden" name="invoice_id" value={i.id} />
                         <input type="hidden" name="filter" value={filter} />
                         <label className="block">
@@ -141,22 +139,22 @@ export default async function InvoicesPage({
                         <SubmitButton className="btn btn-primary" pendingLabel="Saving...">
                           Mark paid
                         </SubmitButton>
-                      </form>
-                      <form action={sendReminderAction}>
+                      </ActionForm>
+                      <ActionForm action="invoice-reminder">
                         <input type="hidden" name="invoice_id" value={i.id} />
                         <input type="hidden" name="filter" value={filter} />
                         <SubmitButton className="btn btn-outline" pendingLabel="Sending..." disabled={!i.order?.email}>
                           Send reminder
                         </SubmitButton>
-                      </form>
-                      <form action={waiveInvoiceAction} className="flex gap-2 items-end">
+                      </ActionForm>
+                      <ActionForm action="invoice-waive" className="flex gap-2 items-end">
                         <input type="hidden" name="invoice_id" value={i.id} />
                         <input type="hidden" name="filter" value={filter} />
                         <input name="reason" className="field" placeholder="Why waive" aria-label="Why waive" />
                         <SubmitButton className="btn btn-outline" pendingLabel="Saving...">
                           Waive
                         </SubmitButton>
-                      </form>
+                      </ActionForm>
                     </div>
                   ) : null}
                 </li>

@@ -6,7 +6,7 @@ import { formatDate, formatDateTime, formatPhone } from "@/lib/format";
 import { signedDocumentUrl } from "@/lib/runners";
 import { areaForZip } from "@/lib/service-areas";
 import { createServiceClient } from "@/lib/supabase/service";
-import { approveAction, rejectAction, requestInfoAction } from "./actions";
+import { ActionForm } from "@/components/action-form";
 
 export const metadata = { title: "Application" };
 
@@ -33,13 +33,10 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default async function ApplicationDetail({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
   const { id } = await params;
-  const { notice, error } = await searchParams;
   const supabase = createServiceClient();
 
   const { data: r } = await supabase.from("runners").select("*").eq("id", id).maybeSingle();
@@ -70,8 +67,6 @@ export default async function ApplicationDetail({
         <h1 className="text-3xl text-navy">{r.name}</h1>
         <StatusBadge status={r.status} />
       </div>
-      {notice ? <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status">{notice}</div> : null}
-      {error ? <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">{error}</div> : null}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="card">
@@ -148,13 +143,13 @@ export default async function ApplicationDetail({
       {!decided || r.status !== "approved" ? (
         <div className="card space-y-5">
           <h2 className="text-lg text-navy">Decision</h2>
-          <form action={approveAction}>
+          <ActionForm action="application-approve">
             <input type="hidden" name="runner_id" value={r.id} />
             <SubmitButton className="btn btn-gold" pendingLabel="Approving...">
               Approve and email sign-in link
             </SubmitButton>
-          </form>
-          <form action={requestInfoAction} className="space-y-2">
+          </ActionForm>
+          <ActionForm action="application-request-info" className="space-y-2">
             <input type="hidden" name="runner_id" value={r.id} />
             <label className="block">
               <span className="field-label">Request more information</span>
@@ -163,9 +158,9 @@ export default async function ApplicationDetail({
             <SubmitButton className="btn btn-outline" pendingLabel="Sending...">
               Send request
             </SubmitButton>
-          </form>
+          </ActionForm>
           {r.status !== "rejected" ? (
-            <form action={rejectAction} className="space-y-2">
+            <ActionForm action="application-reject" className="space-y-2">
               <input type="hidden" name="runner_id" value={r.id} />
               <label className="block">
                 <span className="field-label">Reject (reason is included in the email, optional)</span>
@@ -174,7 +169,7 @@ export default async function ApplicationDetail({
               <SubmitButton className="btn btn-danger" pendingLabel="Rejecting...">
                 Reject application
               </SubmitButton>
-            </form>
+            </ActionForm>
           ) : null}
         </div>
       ) : (

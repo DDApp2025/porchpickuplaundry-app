@@ -38,7 +38,8 @@ export async function middleware(request: NextRequest) {
     const target = request.nextUrl.clone();
     target.pathname = to;
     target.search = "";
-    const res = NextResponse.redirect(target);
+    // 303 for form posts (for example /admin/act), so the browser does not post again to the new page.
+    const res = NextResponse.redirect(target, request.method === "GET" || request.method === "HEAD" ? 307 : 303);
     response.cookies.getAll().forEach((c) => res.cookies.set(c));
     return res;
   };

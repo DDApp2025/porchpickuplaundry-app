@@ -6,7 +6,7 @@ import { formatDateTime, formatPhone, statusLabel } from "@/lib/format";
 import { AREA_NAMES, areaForZip } from "@/lib/service-areas";
 import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
-import { updateRunnerStatusAction, updateRunnerZipsAction } from "./actions";
+import { ActionForm } from "@/components/action-form";
 
 export const metadata = { title: "Runners" };
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ const EDITABLE_STATUSES = ["approved", "suspended", "needs_info", "pending", "re
 export default async function RunnersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; area?: string; q?: string; notice?: string; error?: string }>;
+  searchParams: Promise<{ status?: string; area?: string; q?: string }>;
 }) {
   await requireAdmin();
   const sp = await searchParams;
@@ -54,8 +54,6 @@ export default async function RunnersPage({
   return (
     <div className="space-y-5">
       <h1 className="text-3xl text-navy">Runners</h1>
-      {sp.notice ? <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status">{sp.notice}</div> : null}
-      {sp.error ? <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">{sp.error}</div> : null}
 
       <form className="card grid gap-3 sm:grid-cols-4 items-end" method="get">
         <label className="block">
@@ -121,7 +119,7 @@ export default async function RunnersPage({
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
-                <form action={updateRunnerStatusAction} className="space-y-2">
+                <ActionForm action="runner-status" className="space-y-2">
                   <input type="hidden" name="runner_id" value={r.id} />
                   <input type="hidden" name="return_to" value={returnTo} />
                   <label className="block">
@@ -138,8 +136,8 @@ export default async function RunnersPage({
                   <SubmitButton className="btn btn-outline" pendingLabel="Saving...">
                     Save status
                   </SubmitButton>
-                </form>
-                <form action={updateRunnerZipsAction} className="space-y-2">
+                </ActionForm>
+                <ActionForm action="runner-zips" className="space-y-2">
                   <input type="hidden" name="runner_id" value={r.id} />
                   <input type="hidden" name="return_to" value={returnTo} />
                   <label className="block">
@@ -152,7 +150,7 @@ export default async function RunnersPage({
                   <SubmitButton className="btn btn-outline" pendingLabel="Saving...">
                     Save ZIP codes
                   </SubmitButton>
-                </form>
+                </ActionForm>
               </div>
             </li>
           );

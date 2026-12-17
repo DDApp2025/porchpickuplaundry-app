@@ -4,7 +4,7 @@ Written 2026-12-16 at the end of the autonomous build (playbook `C:\Projects\PPL
 
 ## Status
 
-All seven sessions are built, committed with `[S1]` to `[S7]` messages, and pushed to https://github.com/DDApp2025/porchpickuplaundry-app (branch `main`). The marketplace runs end to end on a local machine: Runner applications with document uploads, admin review and approval, Runner portal with first-accept-wins dispatch and the full status flow, customer booking from the marketing site form, customer order page with invoice, admin dashboard with weekly payouts, invoices and settings, 14 branded emails, draft legal pages, and launch gating at 3 approved Runners. Nothing is deployed to the internet yet: Supabase cloud, Vercel, Resend and DNS need your accounts. The live site porchpickuplaundry.com is unchanged; the form change waits on branch `app-backend-form`. Test results: 37 of 37 unit tests; 19 of 19 end-to-end tests locally against the dev server on a freshly reset database; GitHub Actions run 49911054969 green (17 passed, 2 marketing-site tests skipped because CI has no copy of the marketing repo). One production-build issue is open (Known issues, item 1).
+All seven sessions are built, committed with `[S1]` to `[S7]` messages, and pushed to https://github.com/DDApp2025/porchpickuplaundry-app (branch `main`). The marketplace runs end to end on a local machine: Runner applications with document uploads, admin review and approval, Runner portal with first-accept-wins dispatch and the full status flow, customer booking from the marketing site form, customer order page with invoice, admin dashboard with weekly payouts, invoices and settings, 14 branded emails, draft legal pages, and launch gating at 3 approved Runners. Nothing is deployed to the internet yet: Supabase cloud, Vercel, Resend and DNS need your accounts. The live site porchpickuplaundry.com is unchanged; the form change waits on branch `app-backend-form`. Test results (2026-12-16, after the admin email, 24 hour return and blank-page fixes): 39 of 39 unit tests; 19 of 19 end-to-end tests against the dev server on a freshly reset database. Production build check (`npm run build` + `next start`): the admin tests (Runner application and approval, admin pages, full happy path) passed 10 rounds in a row with no failures and no retries. An earlier 10-round run on the same code had 2 failures, both outside admin actions: once the public Runner application form did not reach its thanks page, and once a page element did not appear (step not identified). So the public and Runner/customer forms, which still use Next.js server actions, can still fail intermittently in production (Known issues, item 1).
 
 ## What runs today
 
@@ -37,9 +37,8 @@ Full click-by-click steps are in `DEPLOYMENT.md`. The checklist is in `DEFERRED.
    2. Review each application on `/admin/applications` within 2 business days (the confirmation email promises this). Call the reference before approving.
    3. Collect a W-9 from each approved Runner (they upload it on `/runner/profile`, or you upload it).
    4. When the third Runner is approved, `/admin` shows LAUNCH READY, waiting bookings open automatically, and Runners in those ZIP codes are emailed.
-8. **Fix the production blank-page issue** (Known issues, item 1) before using admin actions in production. Until it is fixed, reloading the page after an admin action shows the correct result.
-9. **Merge the marketing form change** after steps 1 to 4 work: `cd C:\Projects\porchpickuplaundry.com`, `git checkout main`, `git pull`, `git merge app-backend-form`, `git push`. Then submit one real test booking on https://porchpickuplaundry.com. (DEPLOYMENT.md step 6)
-10. **Insurance**: get a general liability quote for the platform operator entity.
+8. **Merge the marketing form change** after steps 1 to 4 work: `cd C:\Projects\porchpickuplaundry.com`, `git checkout main`, `git pull`, `git merge app-backend-form`, `git push`. Then submit one real test booking on https://porchpickuplaundry.com. (DEPLOYMENT.md step 6)
+9. **Insurance**: get a general liability quote for the platform operator entity.
 
 ## Assumptions I made that you should review
 
@@ -50,7 +49,7 @@ Every judgment call is in `RUNLOG.md` with its reason. The ones most worth a loo
 - **Cancel rules**: free until a Runner accepts; after that and before pickup, $10 late cancel fee ($7 Runner, $3 platform); no online cancel after pickup. A Runner can report "customer not there" before pickup, charged the same $10.
 - **Delivery fee split**: the $10 under-2-bag delivery fee is part of the order total and split 89/11 like the rest.
 - **Repricing at pickup**: the Runner enters the real bag count at pickup and the order is repriced; the per-bag price stays the one stored at booking.
-- **Estimated return** shown to customers is 48 hours after pickup.
+- **Estimated return** shown to customers is 24 hours after pickup (changed from 48 at Robert's request).
 - **Sign-in links** are built in the app (Supabase has only one link lifetime): 15 minutes for Runners and admins, 30 minutes for customers, single use, opened with a Continue button so email scanners cannot use them up.
 - **Privacy**: Runners see only area, ZIP, date, window, bags and pay until they accept; then they see the customer's name, phone and address.
 - **Admin revenue** on `/admin` is the platform's 11 percent share for the week (gross and Runner payouts shown next to it).
@@ -62,7 +61,7 @@ Every judgment call is in `RUNLOG.md` with its reason. The ones most worth a loo
 
 ## Known issues
 
-1. **Blank page after some admin actions in a production build.** In `next build` + `next start` (and so on Vercel), after a server action that redirects back to the same page with a notice (for example "Add note" on `/admin/orders/[id]` or "Approve" on `/admin/applications/[id]`), the page body sometimes renders empty until reloaded. The action always succeeds; reload shows the right page and notice. Not seen in `next dev`. Reproduce: `npm run build`, `npx next start --port 3100`, then `E2E_PORT=3100 npx playwright test e2e/s4-admin.spec.ts` (fails intermittently). Ruled out: the pages' `loading.tsx` files and `revalidatePath`. Root cause not found. CI runs E2E against the dev server (as the playbook's Session 7 check specifies), so CI does not catch this.
+1. **Runner and customer pages still use the older form handling.** The blank-page problem (fixed for admin pages on 2026-12-16, see RUNLOG) came from the Next.js/React runtime: in production builds, a server action that redirects or refreshes the page through the Next.js client router sometimes never finishes in the browser. Admin forms now post as plain HTML forms to `/admin/act` and reload the page, which cannot hit it. The Runner application form (`/apply`), the sign-in forms, the Runner portal (`/runner/...`) and the customer order page (`/order/[id]`) still use server actions. In production-build testing these failed intermittently a few times (see "Status"); a reload recovers. Moving them to the same plain-form pattern as the admin pages would remove that risk.
 2. **No rate limiting** on `POST /api/bookings` or the sign-in link forms beyond the spam honeypot and one order link per email per minute. Add Vercel firewall rules or a rate limiter before heavy traffic.
 3. **Bookings without email**: visitors on an old cached copy of the marketing page can still book without an email; those customers get no emails, so follow up by text.
 4. **Uploaded files are not virus scanned.** They are checked by name, type allowlist, size and real file signature, stored in a private bucket, and only shown to admins through 10 minute links.
@@ -96,7 +95,7 @@ npm run test:e2e                   # 19 end-to-end tests, starts the dev server 
 # 3. Use it:
 npm run seed
 npm run dev                        # http://localhost:3000
-# Sign in at /admin/login with robert@spiregroup.com (first admin email). The sign-in link
+# Sign in at /admin/login with rsmith@spiregroupinc.com (first admin email). The sign-in link
 # prints in this terminal between [email:logged] and [email:end]; open it and press Continue.
 ```
 

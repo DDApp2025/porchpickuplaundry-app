@@ -2,7 +2,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { requireAdmin } from "@/lib/auth/session";
 import { groupZipsByArea, AREA_NAMES } from "@/lib/service-areas";
 import { getSettings } from "@/lib/settings";
-import { saveSettingsAction } from "./actions";
+import { ActionForm } from "@/components/action-form";
 
 export const metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -22,19 +22,16 @@ function Field({ label, name, defaultValue, hint, prefix }: { label: string; nam
   );
 }
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
+export default async function SettingsPage() {
   await requireAdmin();
-  const sp = await searchParams;
   const s = await getSettings();
   const groups = groupZipsByArea(s.service_area_zips);
 
   return (
     <div className="space-y-5 max-w-3xl">
       <h1 className="text-3xl text-navy">Settings</h1>
-      {sp.notice ? <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status">{sp.notice}</div> : null}
-      {sp.error ? <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">{sp.error}</div> : null}
 
-      <form action={saveSettingsAction} className="space-y-5">
+      <ActionForm action="settings-save" className="space-y-5">
         <fieldset className="card space-y-4">
           <legend className="sr-only">Pricing</legend>
           <h2 className="text-xl text-navy">Pricing and fees</h2>
@@ -102,7 +99,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <SubmitButton className="btn btn-gold" pendingLabel="Saving...">
           Save settings
         </SubmitButton>
-      </form>
+      </ActionForm>
     </div>
   );
 }

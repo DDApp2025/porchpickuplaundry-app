@@ -5,8 +5,8 @@ import { requireAdmin } from "@/lib/auth/session";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { addDays, currentPeriod, lastCompletedPeriod, normalizePeriodStart, periodForDate, periodLabel } from "@/lib/payouts";
 import { formatCents } from "@/lib/pricing";
-import { generateReportAction, markPayoutPaidAction } from "./actions";
 import { loadPayoutReport, unreportedEarnings } from "./report";
+import { ActionForm } from "@/components/action-form";
 
 export const metadata = { title: "Payouts" };
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function PayoutsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string; notice?: string; error?: string }>;
+  searchParams: Promise<{ period?: string }>;
 }) {
   await requireAdmin();
   const sp = await searchParams;
@@ -32,8 +32,6 @@ export default async function PayoutsPage({
   return (
     <div className="space-y-5">
       <h1 className="text-3xl text-navy">Runner payouts</h1>
-      {sp.notice ? <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status">{sp.notice}</div> : null}
-      {sp.error ? <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">{sp.error}</div> : null}
 
       <div className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -70,12 +68,12 @@ export default async function PayoutsPage({
             : "Every finished order from this week is already in the report."}
           {isCurrentWeek ? " This week is still in progress, so more orders may finish before Saturday night." : ""}
         </p>
-        <form action={generateReportAction}>
+        <ActionForm action="payout-generate">
           <input type="hidden" name="period" value={period.start} />
           <SubmitButton className="btn btn-gold" pendingLabel="Building..." disabled={!pending.length}>
             Generate payout report
           </SubmitButton>
-        </form>
+        </ActionForm>
       </div>
 
       <div className="card space-y-3">
@@ -116,7 +114,7 @@ export default async function PayoutsPage({
                       Paid {formatDateTime(r.paidAt)} by {String(r.method ?? "").toUpperCase()}, reference {r.reference}
                     </p>
                   ) : (
-                    <form action={markPayoutPaidAction} className="grid gap-2 sm:grid-cols-[auto_1fr_auto] items-end">
+                    <ActionForm action="payout-paid" className="grid gap-2 sm:grid-cols-[auto_1fr_auto] items-end">
                       <input type="hidden" name="payout_id" value={r.payoutId} />
                       <input type="hidden" name="period" value={period.start} />
                       <label className="block">
@@ -133,7 +131,7 @@ export default async function PayoutsPage({
                       <SubmitButton className="btn btn-primary" pendingLabel="Saving...">
                         Mark paid
                       </SubmitButton>
-                    </form>
+                    </ActionForm>
                   )}
                 </li>
               ))}

@@ -8,7 +8,7 @@ import { invoiceNumber } from "@/lib/order-notifications";
 import { formatCents } from "@/lib/pricing";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
-import { addNoteAction, assignRunnerAction, cancelOrderAction, overrideStatusAction, unassignRunnerAction } from "./actions";
+import { ActionForm } from "@/components/action-form";
 
 export const metadata = { title: "Order" };
 export const dynamic = "force-dynamic";
@@ -30,14 +30,11 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default async function AdminOrderDetail({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
   await requireAdmin();
   const { id } = await params;
-  const { notice, error } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = createServiceClient();
 
@@ -73,8 +70,6 @@ export default async function AdminOrderDetail({
         <h1 className="text-3xl text-navy">Order {invoiceNumber(o.id)}</h1>
         <StatusBadge status={o.status} />
       </div>
-      {notice ? <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status">{notice}</div> : null}
-      {error ? <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">{error}</div> : null}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="card">
@@ -156,7 +151,7 @@ export default async function AdminOrderDetail({
       <div className="card space-y-6">
         <h2 className="text-lg text-navy">Admin actions</h2>
 
-        <form action={addNoteAction} className="space-y-2">
+        <ActionForm action="order-note" className="space-y-2">
           <input type="hidden" name="order_id" value={o.id} />
           <label className="block">
             <span className="field-label">Add a note</span>
@@ -165,11 +160,11 @@ export default async function AdminOrderDetail({
           <SubmitButton className="btn btn-outline" pendingLabel="Saving...">
             Add note
           </SubmitButton>
-        </form>
+        </ActionForm>
 
         {canAssign ? (
           <div className="grid gap-4 md:grid-cols-2">
-            <form action={assignRunnerAction} className="space-y-2">
+            <ActionForm action="order-assign" className="space-y-2">
               <input type="hidden" name="order_id" value={o.id} />
               <label className="block">
                 <span className="field-label">Assign to a Runner</span>
@@ -186,21 +181,21 @@ export default async function AdminOrderDetail({
               <SubmitButton className="btn btn-outline" pendingLabel="Assigning...">
                 Assign Runner
               </SubmitButton>
-            </form>
+            </ActionForm>
             {o.status === "accepted" ? (
-              <form action={unassignRunnerAction} className="space-y-2">
+              <ActionForm action="order-unassign" className="space-y-2">
                 <input type="hidden" name="order_id" value={o.id} />
                 <p className="field-label">Remove the Runner</p>
                 <p className="text-sm text-muted">The order goes back to the pending pool for any Runner to accept.</p>
                 <SubmitButton className="btn btn-outline" pendingLabel="Removing...">
                   Remove Runner
                 </SubmitButton>
-              </form>
+              </ActionForm>
             ) : null}
           </div>
         ) : null}
 
-        <form action={overrideStatusAction} className="space-y-2">
+        <ActionForm action="order-status" className="space-y-2">
           <input type="hidden" name="order_id" value={o.id} />
           <label className="block">
             <span className="field-label">Correct the status (no email is sent to the customer)</span>
@@ -216,10 +211,10 @@ export default async function AdminOrderDetail({
           <SubmitButton className="btn btn-outline" pendingLabel="Saving...">
             Save status
           </SubmitButton>
-        </form>
+        </ActionForm>
 
         {canCancel ? (
-          <form action={cancelOrderAction} className="space-y-2">
+          <ActionForm action="order-cancel" className="space-y-2">
             <input type="hidden" name="order_id" value={o.id} />
             <label className="block">
               <span className="field-label">Cancel this order (no fee is charged when an admin cancels)</span>
@@ -228,7 +223,7 @@ export default async function AdminOrderDetail({
             <SubmitButton className="btn btn-danger" pendingLabel="Canceling...">
               Cancel order
             </SubmitButton>
-          </form>
+          </ActionForm>
         ) : null}
       </div>
     </div>

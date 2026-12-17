@@ -1,10 +1,14 @@
 import { BrandShell, NavLink } from "@/components/brand-shell";
+import { cookies } from "next/headers";
+import { FlashBanner } from "@/components/flash";
+import { decodeFlash, FLASH_COOKIE } from "@/lib/flash";
 import { requireAdmin } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
+  const flash = decodeFlash((await cookies()).get(FLASH_COOKIE)?.value);
   return (
     <BrandShell
       badge="ADMIN"
@@ -24,6 +28,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </>
       }
     >
+      <FlashBanner initial={flash} />
       {children}
     </BrandShell>
   );

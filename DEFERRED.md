@@ -12,4 +12,4 @@ Operator actions the build could not do on its own. Each item names exactly what
 - [ ] Marketing site: after app.porchpickuplaundry.com is live, merge branch app-backend-form into main in DDApp2025/porchpickuplaundry.com (`git checkout main && git merge app-backend-form && git push`), then submit one test booking on porchpickuplaundry.com
 - [ ] Payment handles: replace placeholder Zelle (payments@porchpickuplaundry.com) and Venmo (@PorchPickupLaundry) on /admin/settings
 - [ ] Runners: recruit and approve 3 Runners (launch gating); see RESUME_HERE.md step 7
-- [ ] Code: fix the production blank-page issue after admin actions before real admin use (RESUME_HERE.md, Known issues 1)
+- [x] Code: production blank-page issue after admin actions, fixed 2026-12-16 (see RUNLOG)
