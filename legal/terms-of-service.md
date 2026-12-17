@@ -62,16 +62,58 @@ Do not include items that are hazardous, soiled with bodily fluids beyond normal
 
 We send order updates and sign-in links by email. Sign-in links work once and expire. Keep your email account secure.
 
-## 9. Limitation of liability
+Sign-in links are for you alone. Do not share them or let anyone else use your account. If you think someone else has used your account, tell us right away at info@nraai.com. You are responsible for activity under your account. **[ATTORNEY REVIEW]**
+
+## 9. Refunds and payment disputes
+
+9.1 If you think you were charged the wrong amount, or your order was not done as described in these terms, email us at info@nraai.com. We will review it with the Linen Concierge and tell you what we decide. Reports of missing or damaged items are handled under Section 7.
+
+9.2 If we approve a refund, we send it to the card or bank account you paid with, through Stripe. Processing times are set by Stripe and your bank or card issuer.
+
+9.3 Please contact us before you dispute a charge with your bank or card issuer (a chargeback), so we can try to fix the problem first. If you dispute a charge, we may give Stripe and your bank or card issuer our records of the order, such as the bag count, pickup and delivery times and our emails with you, to respond to the dispute. **[ATTORNEY REVIEW: PRIORITY]**
+
+## 10. Fraud and misuse
+
+10.1 Do not make fake or fraudulent bookings, pay with a card or bank account you are not allowed to use, or dispute a charge for an order you booked and received in order to avoid paying for it (chargeback abuse).
+
+10.2 If we reasonably believe you have done any of these things, we may cancel your bookings, decline future bookings and close your account. We may also report it to Stripe and, where the law requires, to the authorities. **[ATTORNEY REVIEW]**
+
+## 11. Electronic signatures and notices
+
+11.1 By booking or using our service, you agree to accept these terms electronically, and to receive these terms, booking confirmations, invoices, payment reminders and other notices about your orders electronically, by email or on your order page, instead of on paper. You give this consent under the federal Electronic Signatures in Global and National Commerce Act (E-SIGN Act) and Nevada's Uniform Electronic Transactions Act (NRS Chapter 719).
+
+11.2 To receive them you need a device with internet access, a current web browser and an email account you can open.
+
+11.3 You may ask for a paper copy of any of these documents, or withdraw your consent to electronic delivery, at any time by emailing info@nraai.com. Paper copies cost [FEE FOR PAPER COPIES, for example none]. Withdrawing consent does not affect documents already delivered. Because we handle bookings by email, if you withdraw consent we may not be able to take bookings from you.
+
+11.4 Keep your email address current. If it changes, tell us at info@nraai.com. **[ATTORNEY REVIEW: PRIORITY]**
+
+## 12. Emails, not text messages
+
+12.1 We send transactional emails about your bookings and orders, such as booking confirmations, bag counts, invoices, payment reminders and sign-in links. These emails are part of the service.
+
+12.2 We do not currently send marketing emails. If we ever do, each one will include a working unsubscribe link and our postal mailing address, [mailing address to be added], as the federal CAN-SPAM Act requires.
+
+12.3 We do not send text messages. **[ATTORNEY REVIEW]**
+
+## 13. Accessibility
+
+We want everyone to be able to use our website and app, and we aim to meet the Web Content Accessibility Guidelines (WCAG) 2.1, level AA. If something is hard to use, or you need help booking, email info@nraai.com and tell us the page and the problem. We will help you book and work to fix the problem. **[ATTORNEY REVIEW]**
+
+## 14. Age
+
+You must be at least 18 years old to book. Our service is not directed to anyone under 18. **[ATTORNEY REVIEW]**
+
+## 15. Limitation of liability
 
 To the fullest extent the law allows, our total liability for any claim related to an order is limited to the amount paid for that order plus any reimbursement under Section 7. We are not liable for indirect or consequential losses. Nothing in these terms limits liability that cannot be limited under Nevada law.
 
-## 10. Changes
+## 16. Changes
 
 We may update these terms. The version posted when you book applies to that booking.
 
-## 11. Governing law
+## 17. Governing law
 
-These terms are governed by the laws of the State of Nevada. [DISPUTE RESOLUTION: to be decided with counsel.]
+These terms are governed by the laws of the State of Nevada. [DISPUTE RESOLUTION: to be decided with counsel.] **[ATTORNEY REVIEW: PRIORITY]**
 
 **Contact:** [CONTACT EMAIL], [PHONE], [MAILING ADDRESS]

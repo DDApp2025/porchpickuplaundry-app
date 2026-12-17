@@ -73,6 +73,10 @@ Usted se compromete a:
 
 6.7 **Disputas.** Si usted cree que un pago es incorrecto, avísenos dentro de los 30 días siguientes a la fecha de transferencia que aparece en su página de Ganancias o en su panel de Stripe Express.
 
+6.8 **Los términos de Stripe y su información.** Para recibir pagos, usted debe aceptar y cumplir el Stripe Connected Account Agreement (Contrato de Cuenta Conectada de Stripe), que incluye el Stripe Services Agreement (Contrato de Servicios de Stripe), como se describe en la Sección 6.3. Usted acepta que Porch Pickup Laundry puede compartir información sobre usted con Stripe en la medida necesaria para configurar su cuenta de Stripe y pagarle, como su correo electrónico, nuestro identificador de su cuenta y las cantidades que le transferimos. Stripe, y no Porch Pickup Laundry, recopila y guarda sus datos bancarios y sus datos fiscales (como su número de identificación de contribuyente). Nosotros no los recopilamos ni los guardamos. **[REVISIÓN DEL ABOGADO]**
+
+6.9 **Reembolsos y contracargos.** Porch Pickup Laundry es responsable ante Stripe y ante los clientes por los reembolsos y los contracargos. Un contracargo ocurre cuando un cliente disputa un cargo con su banco o con el emisor de su tarjeta. Si reembolsamos un pedido, o perdemos un contracargo de un pedido, por causa de su trabajo en ese pedido (por ejemplo, la ropa no se recogió o no se devolvió, o el trabajo no cumplió con la Sección 4 o la Sección 5), podemos recuperar su participación de ese pedido de sus pagos posteriores. Nunca recuperaremos más de lo que se le pagó por ese pedido. Si un reembolso o contracargo no es causado por su trabajo, Porch Pickup Laundry lo asume y usted conserva su participación. Antes de recuperar cualquier cantidad, le enviaremos por correo electrónico el pedido, la cantidad y el motivo. Usted puede disputarlo conforme a la Sección 6.7, y los 30 días empiezan a contar desde la fecha de nuestro correo electrónico. Esta sección es independiente de los descuentos por artículos perdidos o dañados conforme a la Sección 7.3. **[REVISIÓN DEL ABOGADO: PRIORIDAD]**
+
 ## 7. Artículos perdidos o dañados
 
 7.1 Usted es responsable de los artículos de los clientes mientras estén a su cuidado.
@@ -93,24 +97,75 @@ Usted se compromete a:
 
 Guardamos en privado los datos de su solicitud y sus documentos, y los usamos para verificar que usted cumple los requisitos, operar el mercado y pagarle. Consulte nuestra Política de Privacidad.
 
-## 10. Suspensión y terminación de este contrato
+## 10. Información de los clientes
 
-10.1 Usted puede dejar de aceptar pedidos o terminar este contrato en cualquier momento avisándonos por escrito. Usted debe completar o liberar cualquier pedido que haya aceptado.
+10.1 Cuando usted acepta un pedido, ve el nombre del cliente, la dirección de recogida, el número de teléfono y los detalles del pedido (como el horario de recogida, el número de bolsas y las notas del pedido).
 
-10.2 Podemos suspender o terminar su acceso si usted incumple este contrato, si sus documentos vencen, si los clientes reportan problemas graves, o si dejamos de operar en su área. Le diremos el motivo.
+10.2 Usted puede usar la información de los clientes únicamente para completar ese pedido. Manténgala en privado. No la copie, no la guarde, no la comparta ni la venda, y no se comunique con el cliente para nada que no sea completar ese pedido.
 
-10.3 Le pagaremos todos los pedidos que usted haya entregado antes de que terminara el contrato.
+10.3 Si usted anota cualquier información de un cliente para completar un pedido (por ejemplo, en papel o en su teléfono), bórrela o destrúyala una vez que el pedido se entregue.
 
-## 11. Disposiciones generales
+10.4 Si la información de un cliente que está a su cuidado se pierde, es robada o la ve alguien que no debería verla, o si usted cree que eso pudo haber pasado, avísenos de inmediato a info@nraai.com. **[REVISIÓN DEL ABOGADO]**
 
-11.1 Este contrato se rige por las leyes del Estado de Nevada.
+## 11. Seguridad de la cuenta
 
-11.2 [RESOLUCIÓN DE DISPUTAS: arbitraje o tribunal competente, a decidir con el abogado.]
+11.1 Usted inicia sesión en el portal de Linen Concierges con enlaces de un solo uso que se envían a su correo electrónico. Cualquier persona que pueda abrir su correo electrónico puede iniciar sesión como usted, así que mantenga segura su cuenta de correo electrónico.
 
-11.3 Si alguna parte de este contrato se considera inaplicable, el resto sigue en vigor.
+11.2 No comparta sus enlaces para iniciar sesión y no deje que otra persona use su cuenta.
 
-11.4 Podemos actualizar este contrato. Le avisaremos al menos 14 días antes de que los cambios entren en vigor. Si usted sigue aceptando pedidos después de esa fecha, significa que acepta los cambios.
+11.3 Si usted cree que otra persona ha usado su cuenta o alguno de sus enlaces para iniciar sesión, avísenos de inmediato a info@nraai.com.
 
-11.5 Este contrato, junto con los Términos de Servicio y la Política de Privacidad, constituye el acuerdo completo entre usted y Porch Pickup Laundry sobre los servicios de Linen Concierge.
+11.4 Usted es responsable de la actividad que se realice con su cuenta. **[REVISIÓN DEL ABOGADO]**
+
+## 12. Fraude y mal uso
+
+12.1 Usted no debe:
+
+- crear pedidos falsos, ni hacer un pedido para usted mismo o pedir que alguien lo haga por usted con el fin de ganar un pago;
+- cometer fraude de pagos ni ayudar a cometerlo, como usar una tarjeta o una cuenta bancaria sin permiso;
+- sacar a los clientes de la plataforma, ni pedirle a un cliente que conoció a través de la plataforma que reserve con usted o que le pague directamente;
+- hacer mal uso de la plataforma de cualquier otra forma, como dar información falsa, registrar un número de bolsas incorrecto, o intentar entrar a cuentas o datos que usted no tiene permiso de ver.
+
+12.2 Si tenemos motivos razonables para sospechar fraude o mal uso, podemos retener sus pagos de los pedidos afectados mientras investigamos. Le diremos por correo electrónico qué pedidos están retenidos y por qué.
+
+12.3 Si determinamos que hubo fraude o mal uso, podemos suspender su acceso o terminar este contrato conforme a la Sección 15. También podemos reportarlo a Stripe y, cuando la ley lo exija, a las autoridades. **[REVISIÓN DEL ABOGADO]**
+
+## 13. Verificación de antecedentes
+
+13.1 Porch Pickup Laundry no realiza verificaciones de antecedentes a los Linen Concierges en este momento.
+
+13.2 Podemos realizar verificaciones de antecedentes en el futuro. Si lo hacemos, solo verificaremos sus antecedentes después de darle la información que exige la ley federal de Informe Justo de Crédito (Fair Credit Reporting Act) y de obtener su consentimiento por escrito por separado. **[REVISIÓN DEL ABOGADO]**
+
+## 14. Firmas y documentos electrónicos
+
+14.1 **Su consentimiento.** Al aceptar este contrato en la solicitud de Linen Concierge, usted acepta firmar electrónicamente este contrato y cualquier contrato o cambio posterior, y recibir electrónicamente, por correo electrónico o en el portal de Linen Concierges, en lugar de en papel, los contratos, avisos, estados de pago y formularios de impuestos (incluido el formulario 1099 del IRS). Su firma electrónica tiene el mismo efecto que una firma en papel. Usted da este consentimiento conforme a la ley federal de Firmas Electrónicas en el Comercio Global y Nacional (E-SIGN Act) y la Ley Uniforme de Transacciones Electrónicas de Nevada (NRS Capítulo 719).
+
+14.2 **Formularios de impuestos de Stripe.** Stripe puede entregarle sus formularios de impuestos, como el formulario 1099 del IRS, de forma electrónica a través de su panel de Stripe Express, y puede pedirle su consentimiento para ello por separado.
+
+14.3 **Lo que usted necesita.** Un dispositivo con acceso a internet, un navegador web actualizado, una cuenta de correo electrónico que usted pueda abrir, y una forma de ver y guardar o imprimir documentos, como archivos PDF.
+
+14.4 **Copias en papel y retiro del consentimiento.** Usted puede pedir una copia en papel de cualquier documento, o retirar su consentimiento a la entrega electrónica, en cualquier momento escribiendo a info@nraai.com. Las copias en papel cuestan [FEE FOR PAPER COPIES, por ejemplo nada]. Retirar su consentimiento no afecta los documentos ya entregados. Como el portal de Linen Concierges funciona solo de forma electrónica, si usted retira su consentimiento es posible que ya no pueda aceptar pedidos.
+
+14.5 **Mantenga al día su correo electrónico.** Si su correo electrónico cambia, avísenos a info@nraai.com. Los avisos enviados al último correo electrónico que usted nos dio se consideran entregados. **[REVISIÓN DEL ABOGADO: PRIORIDAD]**
+
+## 15. Suspensión y terminación de este contrato
+
+15.1 Usted puede dejar de aceptar pedidos o terminar este contrato en cualquier momento avisándonos por escrito. Usted debe completar o liberar cualquier pedido que haya aceptado.
+
+15.2 Podemos suspender o terminar su acceso si usted incumple este contrato, si sus documentos vencen, si los clientes reportan problemas graves, o si dejamos de operar en su área. Le diremos el motivo.
+
+15.3 Le pagaremos todos los pedidos que usted haya entregado antes de que terminara el contrato, excepto que los pagos retenidos conforme a la Sección 12.2 seguirán retenidos hasta que termine la investigación. **[REVISIÓN DEL ABOGADO]**
+
+## 16. Disposiciones generales
+
+16.1 Este contrato se rige por las leyes del Estado de Nevada.
+
+16.2 [RESOLUCIÓN DE DISPUTAS: arbitraje o tribunal competente, a decidir con el abogado.] **[REVISIÓN DEL ABOGADO: PRIORIDAD]**
+
+16.3 Si alguna parte de este contrato se considera inaplicable, el resto sigue en vigor.
+
+16.4 Podemos actualizar este contrato. Le avisaremos al menos 14 días antes de que los cambios entren en vigor. Si usted sigue aceptando pedidos después de esa fecha, significa que acepta los cambios.
+
+16.5 Este contrato, junto con los Términos de Servicio y la Política de Privacidad, constituye el acuerdo completo entre usted y Porch Pickup Laundry sobre los servicios de Linen Concierge.
 
 **Contacto:** [CONTACT EMAIL], [MAILING ADDRESS]

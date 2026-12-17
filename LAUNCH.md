@@ -45,4 +45,34 @@ Not started. See `LAUNCH_PLAN.md`.
 - [ ] A native Spanish speaker should read the Spanish pages and emails before launch (including the role name: "Linen Concierge" stays in English, explained the first time it appears, for example "Linen Concierge (la persona de su zona que recoge, lava, dobla y le devuelve su ropa)", and "Hágase Linen Concierge" on the website)
 - [ ] If you change specialty prices in admin settings, tell Claude Code to update the website to match.
 - [ ] Attorney review of the legal drafts (including the Spanish translations, which say the English version governs, and the Spanish wording for "not an employee"; the contractor agreement sections 2.4 and 6.3 to 6.7 still name Stripe and "your Stripe account", which is accurate for a contract, so the attorney decides whether to keep that or say "your bank account")
+  - Look most closely at: refund and chargeback recovery (contractor agreement section 6.9), electronic consent (contractor agreement section 14 and terms section 11), and the arbitration clause (contractor agreement section 16.2)
+  - New clauses added 2026-12-17, each marked [ATTORNEY REVIEW] or [ATTORNEY REVIEW: PRIORITY]. English section numbers are listed; the Spanish files mirror them section for section.
+  - Contractor agreement 6.8: Stripe's terms and your information (accept the Stripe Connected Account Agreement, information shared with Stripe, Stripe holds bank and tax details)
+  - Contractor agreement 6.9: Refunds and chargebacks (recovery from later payouts, limited to what was paid for that order; email notice; dispute under 6.7) (PRIORITY)
+  - Contractor agreement 10: Customer information
+  - Contractor agreement 11: Account security
+  - Contractor agreement 12: Fraud and misuse
+  - Contractor agreement 13: Background checks (none now; future only with FCRA disclosures and separate written consent)
+  - Contractor agreement 14: Electronic signatures and documents (E-SIGN Act, NRS Chapter 719, 1099s, paper copies, withdrawing consent) (PRIORITY)
+  - Contractor agreement 15.3: cross-reference added so payouts held under 12.2 stay held until the investigation ends
+  - Contractor agreement 16.2: dispute resolution, still a placeholder; arbitration or court venue not yet drafted (PRIORITY)
+  - Contractor agreement: old sections 10 and 11 are now 15 and 16
+  - Terms of Service 8: new paragraph on account security
+  - Terms of Service 9: Refunds and payment disputes (PRIORITY)
+  - Terms of Service 10: Fraud and misuse (including chargeback abuse)
+  - Terms of Service 11: Electronic signatures and notices (PRIORITY)
+  - Terms of Service 12: Emails, not text messages (CAN-SPAM; mailing address still to be added)
+  - Terms of Service 13: Accessibility (WCAG 2.1 AA)
+  - Terms of Service 14: Age (18 or older to book)
+  - Terms of Service 17: dispute resolution, still a placeholder (PRIORITY)
+  - Terms of Service: old sections 9, 10 and 11 are now 15, 16 and 17
+  - Privacy Policy 1: cookie sentence now points to Section 7
+  - Privacy Policy 3: two new paragraphs (what the assigned Linen Concierge sees and may do with it; what we give Stripe for payouts)
+  - Privacy Policy 3: first bullet corrected to match the app. Before accepting, Linen Concierges see only ZIP and area, date and window, estimated bags and Rush; name, phone and street only after they accept
+  - Questions for the attorney the drafts leave open: partial refunds and what happens with no later payouts (6.9); fee for paper copies and whether withdrawing electronic consent may end the ability to accept orders (14.4); whether the application checkbox is enough E-SIGN consent or a separate checkbox is needed; separate IRS consent for electronic 1099s (Stripe collects it); Nevada 603A small-business exemption and opt-out deadline; a real mailing address for CAN-SPAM; whether the account-security and fraud clauses affect contractor status
+  - Privacy Policy 7: Cookies and browser storage
+  - Privacy Policy 8: Emails and text messages
+  - Privacy Policy 9: Nevada privacy notice and your rights (NRS Chapter 603A; opt out of sale)
+  - Privacy Policy 10: Children, new paragraph (customers must be 18 or older)
+  - Privacy Policy: old sections 7 and 8 are now 10 and 11
 - See `LAUNCH_PLAN.md` Part F for the rest.

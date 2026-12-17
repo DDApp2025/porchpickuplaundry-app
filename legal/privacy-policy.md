@@ -14,7 +14,7 @@ This policy explains what information we collect when you book a pickup or apply
 
 **Linen Concierges:** name, email, phone, home address, service area, vehicle details, driver's license details, auto insurance details, washer and dryer details, reference contact details, and uploaded documents (driver's license photo, vehicle registration, insurance card, and washer and dryer photo). Linen Concierges give their bank account and tax details directly to Stripe, Inc. when they set up payouts; we receive only the status of their Stripe account and the identifier Stripe gives it. We also keep a record of orders, earnings and transfers.
 
-**Automatically:** basic technical information such as IP address, browser type and pages visited, through our hosting provider's server logs. We use cookies only to keep you signed in.
+**Automatically:** basic technical information such as IP address, browser type and pages visited, through our hosting provider's server logs. We use cookies and browser storage as described in Section 7. **[ATTORNEY REVIEW]**
 
 ## 2. How we use information
 
@@ -29,10 +29,14 @@ We do not sell personal information. We do not use it for third-party advertisin
 
 ## 3. Who sees your information
 
-- **Linen Concierges** see a customer's name, phone, pickup address, pickup window, bag count and order notes for orders they can accept or have accepted. Customers see their Linen Concierge's first name.
+- **Linen Concierges** in your area see only the ZIP code and area, pickup date and window, estimated bag count and whether Rush was chosen for orders they can accept. They do not see your name, phone or street address. The Linen Concierge who accepts your order then sees your name, phone, pickup address, pickup window, bag count and order notes. Customers see their Linen Concierge's first name.
 - **Our staff** see information needed to run the service.
 - **Service providers** that host or deliver the service for us: Vercel (website hosting), Supabase (database, sign-in and private file storage), Resend (email delivery) and Stripe (card and bank account payments and Linen Concierge payouts, including identity and tax information Linen Concierges give Stripe). They process information only on our instructions, except that Stripe also processes payment and payout information under its own privacy policy as required for financial services.
 - **Authorities** when the law requires it.
+
+The Linen Concierge assigned to your order sees your name, pickup address, phone number and order details only so they can complete your order. Their agreement with us requires them to use this information only for that order, keep it private, and delete any notes once the order is delivered. **[ATTORNEY REVIEW]**
+
+When a Linen Concierge sets up payouts, we give Stripe their email address and our identifier for their account, and then the amounts we transfer to them, so that Stripe can pay them. **[ATTORNEY REVIEW]**
 
 ## 4. How we protect it
 
@@ -46,11 +50,38 @@ We keep order and invoice records for [RETENTION PERIOD, for example 7 years] fo
 
 You can ask us to see, correct or delete your personal information by emailing [CONTACT EMAIL]. We may need to keep some records to meet legal obligations. You can stop order emails by not booking; we send only messages related to your orders and account.
 
-## 7. Children
+## 7. Cookies and browser storage
+
+- **The app** (app.porchpickuplaundry.com) sets a language cookie that remembers your choice of English or Spanish for one year, and sign-in session cookies that keep you signed in.
+- **The website** (porchpickuplaundry.com) saves your language choice in your browser's local storage. It also saves the contact details and address you type into the pickup form in your browser on that device, so you do not have to type them again next time. These saved details stay in your browser and are sent only when you submit a booking. You can remove them by clearing your browser's data for the site.
+- **Fonts.** The website loads its fonts from Google Fonts, so Google receives your IP address and browser information when a page loads.
+- **Stripe.** Payment pages are run by Stripe, which uses its own cookies under its own privacy policy.
+
+We do not use advertising cookies, analytics tools or advertising trackers. **[ATTORNEY REVIEW]**
+
+## 8. Emails and text messages
+
+We send transactional emails about bookings, orders, invoices, payments and sign-in. We do not currently send marketing emails. If we ever do, each one will include an unsubscribe link and our postal mailing address, [mailing address to be added], as the federal CAN-SPAM Act requires. We do not send text messages. **[ATTORNEY REVIEW]**
+
+## 9. Nevada privacy notice and your rights
+
+This section is our notice under Nevada law (NRS Chapter 603A) for information we collect online.
+
+- **Covered information we collect:** your first and last name, pickup or home address, email address, phone number, and the other information listed in Section 1 that we connect to you.
+- **Third parties we share it with:** the categories listed in Section 3: Linen Concierges, service providers that host the service, store data, deliver email and process payments, and authorities when the law requires it.
+- **Reviewing and changing your information:** you can review your information and ask us to correct it as described in Section 6.
+- **How we tell you about changes:** as described in Section 11. The effective date of this policy is shown at the top.
+- **Tracking by others:** other than as described in Section 7, we do not knowingly allow third parties to collect information about your online activities over time and across different websites when you use our website or app.
+
+**Your right to opt out of sale.** Nevada residents may ask us not to sell their covered information. We do not sell personal information. To submit a request, email info@nraai.com. We will respond as Nevada law requires. **[ATTORNEY REVIEW]**
+
+## 10. Children
 
 Our service is not directed to children under 13, and Linen Concierges must be at least 18.
 
-## 8. Changes
+Our service is meant for adults, and customers must be at least 18 to book. We do not knowingly collect personal information from anyone under 18. If you believe someone under 18 has given us information, email info@nraai.com and we will delete it. **[ATTORNEY REVIEW]**
+
+## 11. Changes
 
 We will post any changes on this page and update the effective date.
 

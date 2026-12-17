@@ -430,3 +430,28 @@ Robert: do 14, 15 and 13 in one run, publish the language button to both live si
 - **App:** public pages have a slim bar above the header, "Need laundry picked up? Book a pickup at porchpickuplaundry.com" (`customer-site-bar.tsx`). It is off in the Linen Concierge portal, on its sign-in page and in admin.
 
 **Checks:** unit 116 of 116, end-to-end 45 of 45 after `npx supabase db reset`, lint, typecheck and em-dash check pass, 20 of 20 emails render. No database change.
+
+## 2026-12-17: Stripe sandbox set up, and 8 legal additions (English and Spanish)
+
+**Stripe (Porch Pickup Laundry sandbox, its own account under Robert's login; AestheticsToGo untouched):**
+- **Connect:** Express accounts, separate charges and transfers, Stripe-hosted signup. The platform pays fees and covers losses. Robert approved the Connect Platform Agreement and the responsibilities acknowledgment in chat.
+- **Payment methods:** Cards (already on) and ACH Direct Debit (turned on), matching `allowed_payment_method_types` in `checkout.ts`.
+- **Webhooks:** two destinations at `https://app.porchpickuplaundry.com/api/stripe/webhook`:
+  - `app-payments`: Your account; `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`; secret `STRIPE_WEBHOOK_SECRET`.
+  - `app-concierge-accounts`: Connected accounts; `account.updated`; secret `STRIPE_CONNECT_WEBHOOK_SECRET`.
+- **Branding:**
+  - Account branding: icon and logo (scaled copies of `home_laundry_logo.png`), navy `#1a2744`, gold `#b8942a`.
+  - Connect onboarding: name "Porch Pickup Laundry", copy platform branding, the same colors, support email shown, phone hidden.
+- **Left for Robert:**
+  - Public business details (support email, statement descriptor, website) open only after account activation, which needs his EIN, identity and bank.
+  - 1099 tax form settings need the business EIN and state filing choices; 1099-NEC or 1099-K is his or his accountant's call.
+- **Secrets:** the keys go into Vercel through a script Robert runs. Values are never shown or written to a file.
+
+**Legal:** an agent drafted Robert's 8 items into the contractor agreement, terms and privacy policy, in English and Spanish, each marked for attorney review:
+- Recovery is limited to what was paid for that order.
+- No background checks now.
+- Items 2 and 4 and the dispute clause are marked PRIORITY.
+
+I corrected the privacy policy's first Linen Concierge bullet, which said they see the customer's name, phone and address before accepting; the app (`available-data.ts`) does not show them. The dispute clause is still a placeholder, so the attorney must write it.
+
+**Checks:** legal test 8 of 8, em-dash check clean.

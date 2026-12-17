@@ -72,6 +72,10 @@ You agree to:
 
 6.7 **Disputes.** If you believe a payout is wrong, tell us within 30 days of the transfer date shown on your Earnings page or in your Stripe Express dashboard.
 
+6.8 **Stripe's terms and your information.** To be paid, you must accept and follow the Stripe Connected Account Agreement, which includes the Stripe Services Agreement, as described in Section 6.3. You agree that Porch Pickup Laundry may share information about you with Stripe as needed to set up your Stripe account and pay you, such as your email address, our identifier for your account, and the amounts we transfer to you. Stripe, not Porch Pickup Laundry, collects and holds your bank account details and your tax details (such as your taxpayer identification number). We do not collect or store them. **[ATTORNEY REVIEW]**
+
+6.9 **Refunds and chargebacks.** Porch Pickup Laundry is responsible to Stripe and to customers for refunds and chargebacks. A chargeback is when a customer disputes a charge with their bank or card issuer. If we refund an order, or lose a chargeback on an order, because of your work on that order (for example, the laundry was not picked up or returned, or the work did not meet Section 4 or Section 5), we may recover your share for that order from your later payouts. We will never recover more than you were paid for that order. If a refund or chargeback is not caused by your work, Porch Pickup Laundry bears it and you keep your share. Before we recover any amount, we will email you the order, the amount and the reason. You may dispute it under Section 6.7, and the 30 days start on the date of our email. This section is separate from deductions for lost or damaged items under Section 7.3. **[ATTORNEY REVIEW: PRIORITY]**
+
 ## 7. Lost or damaged items
 
 7.1 You are responsible for customer items while they are in your care.
@@ -92,24 +96,75 @@ You agree to:
 
 We store your application details and documents privately and use them to verify your eligibility, run the marketplace and pay you. See our Privacy Policy.
 
-## 10. Suspension and ending this agreement
+## 10. Customer information
 
-10.1 You may stop accepting orders or end this agreement at any time by telling us in writing. You must complete or release any orders you have accepted.
+10.1 When you accept an order, you see the customer's name, pickup address, phone number and order details (such as the pickup window, bag count and order notes).
 
-10.2 We may suspend or end your access if you break this agreement, if your documents expire, if customers report serious problems, or if we stop operating in your area. We will tell you why.
+10.2 You may use customer information only to complete that order. Keep it private. Do not copy, store, share or sell it, and do not contact the customer for anything other than completing that order.
 
-10.3 We will pay you for all orders you delivered before the agreement ended.
+10.3 If you write down any customer information to complete an order (for example on paper or in your phone), delete or destroy it once the order is delivered.
 
-## 11. General
+10.4 If customer information in your care is lost, stolen or seen by someone who should not see it, or you think it may have been, tell us right away at info@nraai.com. **[ATTORNEY REVIEW]**
 
-11.1 This agreement is governed by the laws of the State of Nevada.
+## 11. Account security
 
-11.2 [DISPUTE RESOLUTION: arbitration or court venue, to be decided with counsel.]
+11.1 You sign in to the Linen Concierge portal with one-time sign-in links sent to your email address. Anyone who can open your email can sign in as you, so keep your email account secure.
 
-11.3 If any part of this agreement is found unenforceable, the rest stays in effect.
+11.2 Do not share your sign-in links, and do not let anyone else use your account.
 
-11.4 We may update this agreement. We will tell you at least 14 days before changes take effect. Continuing to accept orders after that means you accept the changes.
+11.3 If you think someone else has used your account or one of your sign-in links, tell us right away at info@nraai.com.
 
-11.5 This agreement, together with the Terms of Service and Privacy Policy, is the entire agreement between you and Porch Pickup Laundry about Linen Concierge services.
+11.4 You are responsible for activity under your account. **[ATTORNEY REVIEW]**
+
+## 12. Fraud and misuse
+
+12.1 You must not:
+
+- create fake orders, or place an order for yourself or have one placed for you in order to earn a payout;
+- commit or help with payment fraud, such as using a card or bank account without permission;
+- take customers off the platform, or ask a customer you met through the platform to book with you or pay you directly;
+- misuse the platform in any other way, such as giving false information, recording a wrong bag count, or trying to get into accounts or data you are not allowed to see.
+
+12.2 If we reasonably suspect fraud or misuse, we may hold your payouts for the affected orders while we investigate. We will tell you by email which orders are held and why.
+
+12.3 If we find fraud or misuse, we may suspend your access or end this agreement under Section 15. We may also report it to Stripe and, where the law requires, to the authorities. **[ATTORNEY REVIEW]**
+
+## 13. Background checks
+
+13.1 Porch Pickup Laundry does not run background checks on Linen Concierges at this time.
+
+13.2 We may run background checks in the future. If we do, we will run one on you only after giving you the disclosures the federal Fair Credit Reporting Act requires and getting your separate written consent. **[ATTORNEY REVIEW]**
+
+## 14. Electronic signatures and documents
+
+14.1 **Your consent.** By accepting this agreement in the Linen Concierge application, you agree to sign this agreement and any later agreements or changes electronically, and to receive agreements, notices, pay statements and tax forms (including IRS Form 1099) electronically, by email or in the Linen Concierge portal, instead of on paper. Your electronic signature has the same effect as a signature on paper. You give this consent under the federal Electronic Signatures in Global and National Commerce Act (E-SIGN Act) and Nevada's Uniform Electronic Transactions Act (NRS Chapter 719).
+
+14.2 **Tax forms from Stripe.** Stripe may deliver your tax forms, such as IRS Form 1099, electronically through your Stripe Express dashboard, and may ask for your consent to that separately.
+
+14.3 **What you need.** A device with internet access, a current web browser, an email account you can open, and a way to view and save or print documents, such as PDF files.
+
+14.4 **Paper copies and withdrawing consent.** You may ask for a paper copy of any document, or withdraw your consent to electronic delivery, at any time by emailing info@nraai.com. Paper copies cost [FEE FOR PAPER COPIES, for example none]. Withdrawing consent does not affect documents already delivered. Because the Linen Concierge portal works only electronically, if you withdraw consent you may no longer be able to accept orders.
+
+14.5 **Keep your email address current.** If your email address changes, tell us at info@nraai.com. Notices sent to the last email address you gave us count as delivered. **[ATTORNEY REVIEW: PRIORITY]**
+
+## 15. Suspension and ending this agreement
+
+15.1 You may stop accepting orders or end this agreement at any time by telling us in writing. You must complete or release any orders you have accepted.
+
+15.2 We may suspend or end your access if you break this agreement, if your documents expire, if customers report serious problems, or if we stop operating in your area. We will tell you why.
+
+15.3 We will pay you for all orders you delivered before the agreement ended, except that payouts held under Section 12.2 stay held until the investigation ends. **[ATTORNEY REVIEW]**
+
+## 16. General
+
+16.1 This agreement is governed by the laws of the State of Nevada.
+
+16.2 [DISPUTE RESOLUTION: arbitration or court venue, to be decided with counsel.] **[ATTORNEY REVIEW: PRIORITY]**
+
+16.3 If any part of this agreement is found unenforceable, the rest stays in effect.
+
+16.4 We may update this agreement. We will tell you at least 14 days before changes take effect. Continuing to accept orders after that means you accept the changes.
+
+16.5 This agreement, together with the Terms of Service and Privacy Policy, is the entire agreement between you and Porch Pickup Laundry about Linen Concierge services.
 
 **Contact:** [CONTACT EMAIL], [MAILING ADDRESS]
