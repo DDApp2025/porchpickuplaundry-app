@@ -18,9 +18,17 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 - [ ] **Waiting on Robert:** database update. Run in plain PowerShell, press the left arrow to choose Yes, press Enter:
       `cd C:\Projects\porchpickuplaundry-app; npx supabase db push --remote`
       It should list 1 item: `20261217000002_rush_specialty_alerts.sql`.
-- [ ] **Waiting on Robert:** Runner share. The plan says 86 percent, the task and the live setting say 89 percent. If 86 is right, set Platform fee percent to 14 on /admin/settings; the app pages follow. The website's Runner section and the legal drafts then need editing.
-- [ ] Confirm the new home page is live at https://app.porchpickuplaundry.com
+- [x] Runner share is 86 percent: the live setting is already 14 percent platform fee. The app computes every number from it; the website section, contractor agreement draft and README now say 86.
+- [x] New home page live at https://app.porchpickuplaundry.com (shows $60.20 and 86%)
+- [x] Become a Runner menu link, footer link and section published early to the live site https://porchpickuplaundry.com (Robert's request)
+- [ ] Item 13: English and Spanish with an English | Español switch in the nav bar (app and marketing site, emails, Stripe locale). Not started. Do after items 0 to 12 work, before Part D.
 
-## Parts B to F
+## Parts B to E
 
 Not started. See `LAUNCH_PLAN.md`.
+
+## Part F: Things that are not code
+
+- [ ] A native Spanish speaker should read the Spanish pages and emails before launch
+- [ ] Attorney review of the legal drafts (including the Spanish translations, which say the English version governs)
+- See `LAUNCH_PLAN.md` Part F for the rest.

@@ -58,7 +58,7 @@ You agree to:
 
 ## 6. Pay
 
-6.1 **Order share.** For each delivered order you receive 89 percent of the order total. Porch Pickup Laundry keeps 11 percent as its platform fee. The order total is the number of bags at the per-bag price (currently $35 per bag) plus any under-minimum delivery fee (currently $10 for orders under 2 bags).
+6.1 **Order share.** For each delivered order you receive 86 percent of the order total. Porch Pickup Laundry keeps 14 percent as its platform fee. The order total is the number of bags at the per-bag price (currently $35 per bag), plus any under-minimum delivery fee (currently $10 for orders under 2 bags), plus any specialty items you add at pickup (such as comforters, dog beds and large blankets, at the prices then posted), plus a rush fee of 25 percent when the customer chose Rush service.
 
 6.2 **Late cancel and no show.** If a customer cancels after you accept and before pickup, or you report a no show, the customer is charged a $10 fee. You receive $7 and Porch Pickup Laundry keeps $3.
 
