@@ -52,3 +52,5 @@ supabase/.temp
 
 # Rendered email previews
 email-previews/
+
+.vercel
