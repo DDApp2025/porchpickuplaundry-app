@@ -501,3 +501,13 @@ Found during Part D, in the live test order's history.
 - **Tests:** e2e s3 now checks that the order page never shows "Runner" or "bag count adjusted", and expects the new message.
 
 **Checks:** e2e s3, s7, s9 and s11 pass, tsc, lint and the em-dash check pass.
+
+## 2026-12-17: Pay link failed on the live site (cloud database missing 3 columns)
+
+Robert's test payment showed "We could not open the payment page."
+- **Vercel logs:** `[pay] ... Order not found` and `[checkout] could not create a session ... Order not found`; the cron also failed with `column orders.rush_late_alert_at does not exist`, and bookings logged `Could not find the 'language' column of 'orders'`. Stripe was never called, so Stripe's request log has no failed Checkout call.
+- **Cause:** sections 6 and 7 of `20261217000002_rush_specialty_alerts.sql` (`orders.rush_late_alert_at`, `orders_rush_open_idx`, `orders.language`, `runners.language`) were added after Robert had pushed that file. The cloud had it recorded as applied, so it never got them. `checkout.ts` selects `orders.language`, so the order lookup failed.
+- **Full comparison of the cloud and local databases** (columns, indexes, functions, enum values, constraints, policies, settings): these 3 columns, 2 checks and 1 index are the only differences. No other migration was edited after it was pushed.
+- **Fix:** `20261217000005_repair_rush_late_and_language.sql` adds them with `if not exists`, so it is safe anywhere, and reloads the API schema. I tested it on a copy where the columns were dropped, inside a transaction I rolled back: all 6 objects were created.
+- **Lesson:** never edit a migration after it has been pushed. Add a new one.
+- **Status:** waiting on Robert for database update 3: 2 items, `20261217000004` and `20261217000005`.
