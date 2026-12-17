@@ -26,9 +26,9 @@ test("Session 4: admin home, payout report, invoices and settings", async ({ pag
   await page.goto(`/admin/payouts?period=${period.start}`);
   const line = page.getByTestId(`transfer-${order.id}`);
   await expect(line.getByTestId("transfer-state")).toHaveText("Waiting for customer payment");
-  await expect(line.getByTestId("transfer-amount")).toHaveText("$62.30");
+  await expect(line.getByTestId("transfer-amount")).toHaveText("$60.20");
 
-  // Invoice: mark paid outside Stripe (escape hatch). The order completes and the Runner's 89 percent is
+  // Invoice: mark paid outside Stripe (escape hatch). The order completes and the Runner's 86 percent is
   // transferred through Stripe (the test fake).
   await page.goto("/admin/invoices");
   const inv = page.getByTestId(`invoice-${order.id}`);
@@ -39,7 +39,7 @@ test("Session 4: admin home, payout report, invoices and settings", async ({ pag
   const { data: after } = await db.from("orders").select("status").eq("id", order.id).single();
   expect(after?.status).toBe("completed");
   const { data: transfer } = await db.from("transfers").select("status, amount_cents, stripe_transfer_id").eq("order_id", order.id).single();
-  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 6230 });
+  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 6020 });
   expect(transfer?.stripe_transfer_id).toMatch(/^tr_mock_/);
 
   await page.goto(`/admin/payouts?period=${period.start}`);
@@ -77,7 +77,7 @@ test("Session 4 (Stripe): a transfer waits for the Runner's Stripe setup, then R
   await expect(page.getByTestId(`runner-${runner.email}`).getByTestId("stripe-status")).toContainText("Ready");
 
   const { data: transfer } = await db.from("transfers").select("status, amount_cents").eq("order_id", order.id).single();
-  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 6230 });
+  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 6020 });
   await page.goto(`/admin/payouts?period=${period.start}`);
   await expect(page.getByTestId(`transfer-${order.id}`).getByTestId("transfer-state")).toHaveText("Transferred");
 });

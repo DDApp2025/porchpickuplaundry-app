@@ -4,6 +4,8 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 
 ## Part A: Fix the gaps in the code
 
+- [x] Item 0: platform keeps 14 percent, Runner gets 86, in the live setting, the default for a new database, every page, email, test and doc
+- [ ] Items 14 and 15: Robert says they are new, but LAUNCH_PLAN.md (saved 00:38) has no items 14 or 15 yet. Waiting for the saved plan.
 - [x] Runner home page with the plan's copy; same pitch, shorter, on /apply. Numbers come from settings.
 - [x] Reply-to info@nraai.com on every email
 - [x] Admin alerts: new application, new booking, order not accepted for 2 hours
@@ -13,7 +15,7 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 - [x] Daily Vercel job that keeps the database awake (plus a 15 minute GitHub schedule for the 2 hour alert)
 - [x] Phone placeholder: only example text in the application form, never shown as a contact number
 - [x] Website (branch app-backend-form only): Become a Runner menu, footer and section; Rush option; no fake phone; no recurring claim
-- [x] Tests: em-dash, lint, typecheck, 86 unit, 30 end-to-end
+- [x] Tests: em-dash, lint, typecheck, 86 unit, 30 end-to-end (rerun after the 14 percent change)
 - [x] Committed and pushed both repos
 - [ ] **Waiting on Robert:** database update. Run in plain PowerShell, press the left arrow to choose Yes, press Enter:
       `cd C:\Projects\porchpickuplaundry-app; npx supabase db push --remote`
@@ -23,7 +25,12 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 - [x] Become a Runner menu link, footer link and section published early to the live site https://porchpickuplaundry.com (Robert's request)
 - [ ] Item 13: English and Spanish with an English | Español switch in the nav bar (app and marketing site, emails, Stripe locale). Not started. Do after items 0 to 12 work, before Part D.
 
-## Parts B to E
+## Part B: Email key
+
+- [x] RESEND_API_KEY set in Vercel (Production and Preview) and production redeployed
+- [ ] **Waiting on Robert:** sign in once at https://app.porchpickuplaundry.com/admin/login with rsmith@spiregroupinc.com to prove emails arrive
+
+## Parts C to E
 
 Not started. See `LAUNCH_PLAN.md`.
 

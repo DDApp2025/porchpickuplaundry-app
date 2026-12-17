@@ -1,8 +1,8 @@
--- Rush service, specialty items and the unaccepted order alert (2026-12-17).
+-- Rush service, specialty items, the unaccepted order alert and the 14 percent platform fee (2026-12-17).
 
 -- 1. Rush service: the customer chooses it when booking. rush_fee_cents is 25 percent of the order
 --    subtotal (bags, under minimum delivery fee and specialty items). It is part of total_cents, so the
---    Runner's 89 percent includes it.
+--    Runner's 86 percent includes it.
 alter table public.orders
   add column rush boolean not null default false,
   add column rush_fee_cents integer not null default 0 check (rush_fee_cents >= 0);
@@ -49,3 +49,9 @@ insert into public.settings (key, value) values
   ('dog_bed_cents', '2000'::jsonb),
   ('large_blanket_cents', '1500'::jsonb)
 on conflict (key) do nothing;
+
+-- 5. Platform fee: Robert decided on 2026-12-16 that the platform keeps 14 percent and the Runner gets
+--    86 percent (it was 11 and 89). The live database already has 14; this makes a fresh database start
+--    at 14 too. It only changes the old default, so a value an admin set on /admin/settings is kept.
+update public.settings set value = '14'::jsonb
+where key = 'platform_fee_pct' and value = '11'::jsonb;

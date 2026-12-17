@@ -30,13 +30,13 @@ test("Launch: home page advertises to Runners with numbers from settings", async
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Get paid to do laundry from home.");
   await expect(page.getByText("BECOME A RUNNER")).toBeVisible();
-  // Default settings: $35 per bag, 2 bag minimum, 11 percent platform fee.
-  await expect(page.getByTestId("runner-stat")).toHaveText(["$62.30", "89%", "$0"]);
-  await expect(page.getByText("You keep 89% of every order.")).toBeVisible();
+  // Default settings: $35 per bag, 2 bag minimum, 14 percent platform fee.
+  await expect(page.getByTestId("runner-stat")).toHaveText(["$60.20", "86%", "$0"]);
+  await expect(page.getByText("You keep 86% of every order.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Apply now" })).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Apply now" }).first()).toHaveAttribute("href", "/apply");
   await expect(page.getByRole("link", { name: "Runner sign in" })).toHaveAttribute("href", "/runner/login");
-  await expect(page.getByText("Earn more on bigger jobs.")).toBeVisible();
+  await expect(page.getByText("Earn more on bigger orders.")).toBeVisible();
   await expect(page.getByText("You use your own fragrance-free detergent and supplies.")).toBeVisible();
   await expect(page.getByText("Looking to book a pickup? Go to")).toBeVisible();
   await expect(page.getByRole("link", { name: "porchpickuplaundry.com" })).toBeVisible();
@@ -45,7 +45,7 @@ test("Launch: home page advertises to Runners with numbers from settings", async
 
   await page.goto("/apply");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Get paid to do laundry from home.");
-  await expect(page.getByTestId("runner-stat")).toHaveText(["$62.30", "89%", "$0"]);
+  await expect(page.getByTestId("runner-stat")).toHaveText(["$60.20", "86%", "$0"]);
   await expect(page.getByRole("heading", { name: "Your application" })).toBeVisible();
 });
 
@@ -84,8 +84,8 @@ test("Launch: a Rush booking is priced 25 percent higher and emails every admin"
   expect(res.status()).toBe(201);
   const { orderId } = await res.json();
   const { data: order } = await service().from("orders").select("rush, rush_fee_cents, total_cents, runner_payout_cents").eq("id", orderId).single();
-  // 2 bags x $35 = $70, rush 25 percent = $17.50, total $87.50, Runner 89 percent = $77.87.
-  expect(order).toMatchObject({ rush: true, rush_fee_cents: 1750, total_cents: 8750, runner_payout_cents: 7787 });
+  // 2 bags x $35 = $70, rush 25 percent = $17.50, total $87.50, Runner 86 percent = $75.25.
+  expect(order).toMatchObject({ rush: true, rush_fee_cents: 1750, total_cents: 8750, runner_payout_cents: 7525 });
 
   const alerts = await emailsFor({ template: "admin-new-booking", relatedOrderId: orderId });
   expect(alerts.map((m) => m.to_email).sort()).toEqual((await adminEmails()).sort());
@@ -129,8 +129,8 @@ test("Launch: Runner sees Rush before accepting and adds specialty items at pick
       rush: true,
       rush_fee_cents: 1750,
       total_cents: 8750,
-      platform_fee_cents: 963,
-      runner_payout_cents: 7787,
+      platform_fee_cents: 1225,
+      runner_payout_cents: 7525,
       source: "e2e",
     })
     .select("id")
@@ -141,24 +141,24 @@ test("Launch: Runner sees Rush before accepting and adds specialty items at pick
   await signInAsRunner(page, runnerEmail);
   const card = page.getByTestId(`available-order-${orderId}`);
   await expect(card.getByTestId("rush-badge")).toHaveText("RUSH");
-  await expect(card).toContainText("$77.87");
+  await expect(card).toContainText("$75.25");
   await card.getByRole("button", { name: "Accept" }).click();
   await expect(page).toHaveURL(new RegExp(`/runner/order/${orderId}`));
   await expect(page.getByTestId("rush-badge")).toBeVisible();
 
   // 3 bags ($105) + 1 comforter ($30) + 2 dog beds ($40) = $175, rush 25 percent = $43.75, total $218.75.
-  // Runner 89 percent: 21875 - round(21875 x 0.11 = 2406.25) = 19469 cents.
+  // Runner 86 percent: 21875 - round(21875 x 0.14 = 3062.5) = 18812 cents.
   await page.getByLabel("How many bags did you pick up?").fill("3");
   await page.getByLabel("Number of comforters").fill("1");
   await page.getByLabel("Number of dog beds").fill("2");
   await page.getByRole("button", { name: "Mark picked up" }).click();
   await expect(page.getByTestId("order-status")).toContainText("Picked up");
-  await expect(page.getByTestId("order-earns")).toHaveText("$194.69");
+  await expect(page.getByTestId("order-earns")).toHaveText("$188.12");
   await expect(page.getByText("1 Comforter at $30.00")).toBeVisible();
   await expect(page.getByText("2 Dog beds at $20.00")).toBeVisible();
 
   const { data: saved } = await db.from("orders").select("specialty_cents, rush_fee_cents, total_cents, runner_payout_cents, specialty_items").eq("id", orderId).single();
-  expect(saved).toMatchObject({ specialty_cents: 7000, rush_fee_cents: 4375, total_cents: 21875, runner_payout_cents: 19469 });
+  expect(saved).toMatchObject({ specialty_cents: 7000, rush_fee_cents: 4375, total_cents: 21875, runner_payout_cents: 18812 });
   expect(saved?.specialty_items).toEqual([
     { kind: "comforter", label: "Comforter", count: 1, unit_cents: 3000 },
     { kind: "dog_bed", label: "Dog bed", count: 2, unit_cents: 2000 },
@@ -212,8 +212,8 @@ test("Launch: scheduled jobs need the cron secret; unaccepted orders alert admin
       estimated_bags: 2,
       status: "pending",
       total_cents: 7000,
-      platform_fee_cents: 770,
-      runner_payout_cents: 6230,
+      platform_fee_cents: 980,
+      runner_payout_cents: 6020,
       source: "e2e",
     })
     .select("id, pending_since")

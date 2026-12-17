@@ -3,7 +3,7 @@
 Two-sided residential laundry marketplace behind porchpickuplaundry.com.
 
 - **Customers** book a pickup on porchpickuplaundry.com (the marketing site posts to this app's `/api/bookings`).
-- **Runners** apply at `/apply`, are vetted by an admin, set up payouts with Stripe Connect (Express), then accept pickups in their area, wash and fold at home, and return the laundry. They keep 89 percent of each order, transferred through Stripe once the order is delivered and paid.
+- **Runners** apply at `/apply`, are vetted by an admin, set up payouts with Stripe Connect (Express), then accept pickups in their area, wash and fold at home, and return the laundry. They keep 86 percent of each order, transferred through Stripe once the order is delivered and paid.
 - **Admins** review applications, watch orders, track Stripe transfers and invoices, and edit settings.
 
 Production URL: `https://app.porchpickuplaundry.com` (Vercel). Marketing site: separate repo `DDApp2025/porchpickuplaundry.com` (GitHub Pages).

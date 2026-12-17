@@ -30,7 +30,7 @@ if (!isLocal && !process.argv.includes("--allow-remote")) {
 const db = createClient<Database>(url, key, { auth: { persistSession: false } });
 
 const PER_BAG = 3500;
-const FEE_PCT = 11;
+const FEE_PCT = 14;
 
 function price(bags: number) {
   const delivery = bags < 2 ? 1000 : 0;

@@ -30,7 +30,7 @@ export async function seedApprovedRunner(prefix = "s4-runner", zips = ["89101"],
 
 /**
  * Inserts a 2 bag order delivered on the Wednesday of the last completed payout week ($70 total,
- * $7.70 platform, $62.30 Runner) and its invoice (unpaid unless invoiceStatus says otherwise).
+ * $9.80 platform, $60.20 Runner) and its invoice (unpaid unless invoiceStatus says otherwise).
  */
 export async function seedDeliveredOrderLastWeek(runnerId: string, invoiceStatus: "unpaid" | "paid" = "unpaid") {
   const period = lastCompletedPeriod();
@@ -58,8 +58,8 @@ export async function seedDeliveredOrderLastWeek(runnerId: string, invoiceStatus
       picked_up_at: deliveredAt,
       delivered_at: deliveredAt,
       total_cents: 7000,
-      platform_fee_cents: 770,
-      runner_payout_cents: 6230,
+      platform_fee_cents: 980,
+      runner_payout_cents: 6020,
       source: "e2e",
     })
     .select("*")

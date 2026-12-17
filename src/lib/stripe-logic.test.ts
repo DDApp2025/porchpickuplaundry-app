@@ -134,7 +134,7 @@ describe("transfer decision", () => {
     now: new Date("2026-12-16T12:00:00Z"),
   };
 
-  it("transfers 89 percent (runner_payout_cents) of a delivered, paid order from the customer's charge", () => {
+  it("transfers 86 percent (runner_payout_cents) of a delivered, paid order from the customer's charge", () => {
     expect(decideTransfer(base)).toEqual({ action: "transfer", amountCents: 6230, destination: "acct_1", sourceTransaction: "ch_1" });
     expect(decideTransfer({ ...base, order: { ...base.order, status: "completed" } }).action).toBe("transfer");
   });

@@ -105,7 +105,7 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   const { count: early } = await db.from("transfers").select("id", { count: "exact", head: true }).eq("order_id", booking.orderId);
   expect(early).toBe(0);
 
-  // 7. Runner finishes the order. Delivered and paid: the order completes and the Runner's 89 percent is transferred.
+  // 7. Runner finishes the order. Delivered and paid: the order completes and the Runner's 86 percent is transferred.
   await runner.reload();
   await expect(runner.getByTestId("order-customer-paid")).toHaveText("Paid");
   await runner.getByRole("button", { name: "Start washing" }).click();
@@ -116,7 +116,7 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await expect(runner.getByTestId("order-status")).toContainText("Completed");
   await expect(runner.getByTestId("order-transfer-status")).toHaveText("Sent");
   const { data: transfer } = await db.from("transfers").select("status, amount_cents, stripe_transfer_id, runner_id").eq("order_id", booking.orderId).single();
-  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 6230, runner_id: runnerRow!.id });
+  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 6020, runner_id: runnerRow!.id });
 
   // Customer got every status email; the delivered email says the invoice is paid.
   for (const t of ["customer-order-accepted", "customer-order-picked-up", "customer-order-out-for-delivery"]) {
@@ -136,14 +136,14 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await expect(customer.getByTestId("pay-button")).toHaveCount(0);
   await expect(customer.getByText("Taylor").first()).toBeVisible();
 
-  // 9. Admin payouts shows the Stripe transfer of 89 percent of $70.00.
+  // 9. Admin payouts shows the Stripe transfer of 86 percent of $70.00.
   await admin.goto(`/admin/payouts?period=${thisWeekSunday()}`);
   const line = admin.getByTestId(`transfer-${booking.orderId}`);
-  await expect(line.getByTestId("transfer-amount")).toHaveText("$62.30");
+  await expect(line.getByTestId("transfer-amount")).toHaveText("$60.20");
   await expect(line.getByTestId("transfer-state")).toHaveText("Transferred");
   await expect(line).toContainText(transfer!.stripe_transfer_id!);
 
   // 10. The Runner sees the transfer on their earnings page.
   await runner.goto("/runner/earnings");
-  await expect(runner.getByTestId("runner-transfers")).toContainText("$62.30");
+  await expect(runner.getByTestId("runner-transfers")).toContainText("$60.20");
 });

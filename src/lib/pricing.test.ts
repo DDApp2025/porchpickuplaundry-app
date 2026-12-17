@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { buildSpecialtyItems, formatCents, invoiceLineItems, parseBags, parseRush, priceLateCancel, priceOrder, readSpecialtyItems } from "./pricing";
 
-const base = { perBagCents: 3500, minBags: 2, underMinimumFeeCents: 1000, platformFeePct: 11 };
+const base = { perBagCents: 3500, minBags: 2, underMinimumFeeCents: 1000, platformFeePct: 14 };
 
 describe("priceOrder", () => {
-  it("prices the 2 bag minimum at $70 with an 11/89 split", () => {
+  it("prices the 2 bag minimum at $70 with a 14/86 split", () => {
     const p = priceOrder({ ...base, bags: 2 });
     expect(p.totalCents).toBe(7000);
     expect(p.deliveryFeeCents).toBe(0);
-    expect(p.platformFeeCents).toBe(770);
-    expect(p.runnerPayoutCents).toBe(6230);
+    expect(p.platformFeeCents).toBe(980);
+    expect(p.runnerPayoutCents).toBe(6020);
   });
 
   it("adds the $10 delivery fee under the minimum", () => {
@@ -27,10 +27,10 @@ describe("priceOrder", () => {
     }
   });
 
-  it("pays the Runner 89 percent", () => {
+  it("pays the Runner 86 percent", () => {
     const p = priceOrder({ ...base, bags: 4 });
     expect(p.totalCents).toBe(14000);
-    expect(p.runnerPayoutCents).toBe(12460);
+    expect(p.runnerPayoutCents).toBe(12040);
   });
 });
 
@@ -60,12 +60,12 @@ describe("formatCents", () => {
 });
 
 describe("rush service", () => {
-  it("adds 25 percent of the subtotal and the Runner gets 89 percent of the whole total", () => {
+  it("adds 25 percent of the subtotal and the Runner gets 86 percent of the whole total", () => {
     const p = priceOrder({ ...base, bags: 2, rush: true });
     expect(p.rushFeeCents).toBe(1750);
     expect(p.totalCents).toBe(8750);
-    expect(p.platformFeeCents).toBe(963);
-    expect(p.runnerPayoutCents).toBe(7787);
+    expect(p.platformFeeCents).toBe(1225);
+    expect(p.runnerPayoutCents).toBe(7525);
   });
 
   it("applies to the under-minimum delivery fee and specialty items too", () => {
@@ -112,7 +112,7 @@ describe("specialty items", () => {
     const p = priceOrder({ ...base, bags: 2, specialtyItems: items });
     expect(p.specialtyCents).toBe(8000);
     expect(p.totalCents).toBe(15000);
-    expect(p.runnerPayoutCents).toBe(13350);
+    expect(p.runnerPayoutCents).toBe(12900);
   });
 
   it("reads stored lines and ignores malformed ones", () => {

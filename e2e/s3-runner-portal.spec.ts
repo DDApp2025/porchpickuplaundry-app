@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { latestEmail, service, signInAsRunner, stripeReadyColumns, uniqueEmail } from "./helpers";
 
-test("Session 3: Runner accepts an order, works it to delivered, and sees 89 percent in earnings", async ({ page }) => {
+test("Session 3: Runner accepts an order, works it to delivered, and sees 86 percent in earnings", async ({ page }) => {
   const db = service();
   const runnerEmail = uniqueEmail("s3-runner");
   const { data: runner, error: runnerError } = await db
@@ -38,8 +38,8 @@ test("Session 3: Runner accepts an order, works it to delivered, and sees 89 per
       status: "pending",
       per_bag_cents: 3500,
       total_cents: 7000,
-      platform_fee_cents: 770,
-      runner_payout_cents: 6230,
+      platform_fee_cents: 980,
+      runner_payout_cents: 6020,
       source: "e2e",
     })
     .select("id")
@@ -52,7 +52,7 @@ test("Session 3: Runner accepts an order, works it to delivered, and sees 89 per
   // Available orders: shows area and pay, not the customer's name or street.
   const card = page.getByTestId(`available-order-${orderId}`);
   await expect(card).toBeVisible();
-  await expect(card).toContainText("$62.30");
+  await expect(card).toContainText("$60.20");
   await expect(card).not.toContainText("Casey");
   await expect(card).not.toContainText("Fremont");
 
@@ -70,7 +70,7 @@ test("Session 3: Runner accepts an order, works it to delivered, and sees 89 per
   await page.getByLabel("How many bags did you pick up?").fill("3");
   await page.getByRole("button", { name: "Mark picked up" }).click();
   await expect(page.getByTestId("order-status")).toContainText("Picked up");
-  await expect(page.getByTestId("order-earns")).toHaveText("$93.45");
+  await expect(page.getByTestId("order-earns")).toHaveText("$90.30");
 
   // Pickup confirms the bag count: the invoice for the final total exists now, with a Stripe Checkout session,
   // and the customer is emailed the Pay link.
@@ -88,13 +88,13 @@ test("Session 3: Runner accepts an order, works it to delivered, and sees 89 per
   await page.getByRole("button", { name: "Mark delivered" }).click();
   await expect(page.getByTestId("order-status")).toContainText("Delivered");
 
-  // 3 bags x $35 = $105.00; Runner share 89 percent = $93.45.
+  // 3 bags x $35 = $105.00; Runner share 86 percent = $90.30.
   await page.goto("/runner/earnings");
-  await expect(page.getByTestId("earnings-this-week")).toHaveText("$93.45");
-  await expect(page.getByTestId("earnings-lifetime")).toHaveText("$93.45");
+  await expect(page.getByTestId("earnings-this-week")).toHaveText("$90.30");
+  await expect(page.getByTestId("earnings-lifetime")).toHaveText("$90.30");
 
   const { data: finalOrder } = await db.from("orders").select("status, total_cents, runner_payout_cents, runner_id").eq("id", orderId).single();
-  expect(finalOrder).toMatchObject({ status: "delivered", total_cents: 10500, runner_payout_cents: 9345, runner_id: runner!.id });
+  expect(finalOrder).toMatchObject({ status: "delivered", total_cents: 10500, runner_payout_cents: 9030, runner_id: runner!.id });
   const { data: invoice } = await db.from("invoices").select("amount_cents, status").eq("order_id", orderId).single();
   expect(invoice).toMatchObject({ amount_cents: 10500, status: "unpaid" });
   // Not paid yet, so nothing is transferred to the Runner.
@@ -118,7 +118,7 @@ test("Session 3 (Stripe): a Runner who has not finished Stripe setup cannot acce
     .insert({
       name: "Stripe Gate", phone: "7025550166", street: "1 Gate St", city: "Las Vegas", zip: "89101",
       pickup_date: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), window: "am", estimated_bags: 2,
-      status: "pending", total_cents: 7000, platform_fee_cents: 770, runner_payout_cents: 6230, source: "e2e",
+      status: "pending", total_cents: 7000, platform_fee_cents: 980, runner_payout_cents: 6020, source: "e2e",
     })
     .select("id")
     .single();

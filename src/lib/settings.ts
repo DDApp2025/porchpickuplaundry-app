@@ -19,7 +19,7 @@ export type AppSettings = {
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  platform_fee_pct: 11,
+  platform_fee_pct: 14,
   per_bag_cents: 3500,
   min_bags: 2,
   under_minimum_fee_cents: 1000,

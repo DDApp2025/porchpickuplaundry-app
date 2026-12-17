@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 export type RunnerPitchNumbers = {
   /** Runner's share of each order, in percent (100 minus the platform fee percent). */
   runnerPct: number;
-  /** Runner's pay on a standard order of the minimum number of bags, formatted like $62.30. */
+  /** Runner's pay on a standard order of the minimum number of bags, formatted like $60.20. */
   standardPay: string;
   /** Bags in a standard order (the minimum). */
   standardBags: number;
@@ -74,7 +74,7 @@ export function benefits(n: RunnerPitchNumbers) {
     { icon: ICONS.pin, title: "Stay close to home.", body: "You choose the neighborhoods you serve, so the drives are short." },
     { icon: ICONS.tag, title: "Know your pay up front.", body: "You see what an order pays before you accept it." },
     { icon: ICONS.bank, title: "Paid straight to your bank.", body: "Stripe sends your earnings after the order is delivered and paid." },
-    { icon: ICONS.up, title: "Earn more on bigger jobs.", body: `Rush orders pay ${n.rushPct}% more. Comforters and blankets pay extra.` },
+    { icon: ICONS.up, title: "Earn more on bigger orders.", body: `Rush orders pay ${n.rushPct}% more. Comforters and blankets pay extra.` },
   ];
 }
 

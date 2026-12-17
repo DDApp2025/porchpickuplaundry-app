@@ -62,7 +62,7 @@ test("Session 5: booking API accepts the marketing form fields with CORS", async
   expect(order?.estimated_bags).toBe(3);
   expect(order?.window).toBe("am");
   expect(order?.total_cents).toBe(10500);
-  expect(order?.runner_payout_cents).toBe(9345);
+  expect(order?.runner_payout_cents).toBe(9030);
 
   const mail = await latestEmail(form.email, { template: "customer-booking-confirmation" });
   expect(extractLink(mail.body_text)).toContain("/auth/verify?token=");

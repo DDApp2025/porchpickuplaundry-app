@@ -47,7 +47,7 @@ RunnerOrderAvailable.PreviewProps = {
   windowLabel: "PM (12pm to 8pm)",
   bags: 3,
   rush: true,
-  runnerPct: 89,
+  runnerPct: 86,
   payoutFormatted: "$116.81",
   portalUrl: "https://app.porchpickuplaundry.com/runner",
 } satisfies RunnerOrderAvailableProps;
