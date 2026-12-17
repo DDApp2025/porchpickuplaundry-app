@@ -19,9 +19,7 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 - [x] Tests: em-dash, lint, typecheck, 86 unit, 30 end-to-end (rerun after the 14 percent change)
 - [x] Committed and pushed both repos
 - [x] Database update 1 done by Robert: `20261217000002_rush_specialty_alerts.sql` is on the cloud database (Rush, specialty items, alerts, 14 percent fee, Rush late alert, language columns).
-- [ ] **Waiting on Robert:** database update 2. Run in plain PowerShell, press the left arrow to choose Yes, press Enter:
-      `cd C:\Projects\porchpickuplaundry-app; npx supabase db push --remote`
-      It should list 1 item: `20261217000003_runner_bank_step.sql` (item 17: checklist seen, bank account reminders).
+- [x] Database update 2 done by Robert: `20261217000003_runner_bank_step.sql` is on the cloud database (all 10 migrations applied).
 - [x] Linen Concierge share is 86 percent: the live setting is already 14 percent platform fee. The app computes every number from it; the website section, contractor agreement draft and README now say 86.
 - [x] New home page live at https://app.porchpickuplaundry.com (shows $60.20 and 86%)
 - [x] Become a Linen Concierge menu link, footer link and section published early to the live site https://porchpickuplaundry.com (Robert's request)
@@ -34,11 +32,27 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 ## Part B: Email key
 
 - [x] RESEND_API_KEY set in Vercel (Production and Preview) and production redeployed
-- [ ] **Waiting on Robert:** sign in once at https://app.porchpickuplaundry.com/admin/login with rsmith@spiregroupinc.com to prove emails arrive
+- [x] Robert signed in at /admin/login (emails arrive). A sign-in now lasts 30 days on a device.
 
-## Parts C to E
+## Part C: Stripe (test mode)
 
-Not started. See `LAUNCH_PLAN.md`.
+- [x] Separate Porch Pickup Laundry Stripe account and sandbox under Robert's login
+- [x] Connect: Express, separate charges and transfers, Stripe-hosted signup, platform pays fees and covers losses (Robert approved the agreement and responsibilities)
+- [x] Cards and ACH Direct Debit on; branding (logo, navy, gold) on Checkout and Linen Concierge signup
+- [x] Two webhooks to https://app.porchpickuplaundry.com/api/stripe/webhook; test keys in Vercel Production and Preview; a signed test event delivered with 200
+- [ ] Public business details and 1099 settings: at go-live (they need account activation)
+
+## Part D: One full test order (in progress)
+
+- [x] Test Linen Concierge applied, approved by Robert, bank account added with Stripe test data
+- [x] Fixed: the Available list refresh failed (route path left behind by the rename)
+- [x] Rush test booking made (order 578167D6, customer info+testcustomer@nraai.com)
+- [ ] Waiting on Robert: set "Linen Concierges needed to launch" to 1 in /admin/settings for the test (it holds bookings until 3 are ready), and set it back to 3 afterward
+- [ ] Accept, picked up with a specialty item, card payment, delivered and 86 percent payout, bank account payment, reply-to check, clean up test data
+
+## Part E: Go live
+
+- [ ] Stripe activation: use Stripe's option to copy the business details from Robert's existing Stripe account; ask Robert only for what it cannot copy
 
 ## Part F: Things that are not code
 
