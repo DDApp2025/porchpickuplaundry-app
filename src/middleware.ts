@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_OVERRIDE_HEADER } from "@/i18n/config";
+import { withSessionLifetime } from "@/lib/supabase/session";
 
 /**
  * Refreshes the Supabase session on every request and guards the admin and Linen Concierge areas.
@@ -42,7 +43,7 @@ export async function middleware(request: NextRequest) {
       setAll(cookiesToSet) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = forward();
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, withSessionLifetime(options)));
       },
     },
   });

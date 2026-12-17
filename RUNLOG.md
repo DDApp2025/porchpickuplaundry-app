@@ -472,3 +472,13 @@ Robert gave these details, and I filled them in:
 - **Unsigned post:** returns 400 "Invalid signature", not 500 "not configured", so the secrets are loaded.
 - **Signed event:** `stripe trigger checkout.session.completed` in the sandbox Workbench shell was delivered to `app-payments` with 200 OK. The signature checked against STRIPE_WEBHOOK_SECRET, and the app ignored the event because it carries no invoice id.
 - **Not yet exercised:** the Connect secret and live API calls with the secret key. Part D's test Linen Concierge signup and test order will cover them.
+
+## 2026-12-17: Sign-in lasts 30 days on a device
+
+Robert asked that the admin stay signed in for 30 days on the same device.
+- **The cause:** @supabase/ssr writes its auth cookies with a fixed 400 day lifetime and ignores `cookieOptions.maxAge`.
+- **The fix:** `src/lib/supabase/session.ts` (`withSessionLifetime`) sets the lifetime to 30 days where the server client and the middleware write each cookie. Deletions are left alone. Each session refresh writes a fresh 30 days, so a device stays signed in until it goes 30 days without opening the app, or the person signs out. This applies to admins, Linen Concierges and customers alike (one shared session setting).
+- **Admin login page:** now says "After you sign in, this device stays signed in for 30 days."
+- **New test (e2e s4):** the cookie expires in 30 days, and a new page opens /admin/settings without a link. Its first run failed with 400 days, which exposed the library override.
+
+**Checks:** end-to-end 46 of 46 after `npx supabase db reset`, tsc, lint and the em-dash check pass. The unit tests could not run: Windows started blocking the rolldown native file ("An Application Control policy has blocked this file"), likely Smart App Control or Norton. I did not change any security setting. The new unit test (`session.test.ts`) is committed but has not run yet.

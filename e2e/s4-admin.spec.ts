@@ -90,3 +90,18 @@ test("Session 4: a signed-in non-admin is sent away from /admin", async ({ page 
   await page.goto("/admin/settings");
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("Session 4: an admin sign-in lasts 30 days on the device, and survives a reload with no new link", async ({ page, context }) => {
+  await signInAsAdmin(page);
+  const auth = (await context.cookies()).filter((c) => /^sb-.*-auth-token/.test(c.name));
+  expect(auth.length).toBeGreaterThan(0);
+  const days = (auth[0].expires * 1000 - Date.now()) / 86_400_000;
+  expect(days).toBeGreaterThan(29.9);
+  expect(days).toBeLessThan(30.1);
+
+  // A new page in the same browser opens the admin area without asking for a link.
+  const again = await context.newPage();
+  await again.goto("/admin/settings");
+  await expect(again).toHaveURL(/\/admin\/settings$/);
+  await expect(page.getByText("this device stays signed in for 30 days")).toHaveCount(0);
+});

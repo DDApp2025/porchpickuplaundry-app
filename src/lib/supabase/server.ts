@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { env } from "@/lib/env";
 import type { Database } from "./database.types";
+import { withSessionLifetime } from "./session";
 
 /**
  * Supabase client for Server Components, Server Actions and Route Handlers.
@@ -18,7 +19,7 @@ export async function createClient() {
       },
       setAll(cookiesToSet) {
         try {
-          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, withSessionLifetime(options)));
         } catch {
           // Called from a Server Component, where cookies are read-only. The middleware refreshes sessions.
         }

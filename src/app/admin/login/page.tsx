@@ -10,7 +10,7 @@ export default function AdminLoginPage() {
     <BrandShell badge="ADMIN" languageSwitch={false}>
       <div className="mx-auto max-w-md card mt-8">
         <h1 className="text-2xl text-navy mb-2">Admin sign in</h1>
-        <p className="text-sm text-muted mb-5">We will email you a one-time sign-in link.</p>
+        <p className="text-sm text-muted mb-5">We will email you a one-time sign-in link. After you sign in, this device stays signed in for 30 days.</p>
         <EmailLoginForm action={requestAdminLink} ttlMinutes={LINK_TTL_MINUTES.admin} />
       </div>
     </BrandShell>
