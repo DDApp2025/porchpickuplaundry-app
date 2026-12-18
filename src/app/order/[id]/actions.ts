@@ -8,6 +8,7 @@ import { createLoginLink, LINK_TTL_MINUTES } from "@/lib/auth/links";
 import { getCurrentUser } from "@/lib/auth/session";
 import { sendEmail } from "@/lib/email/send";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { orderViewTokenValid, withOrderToken } from "@/lib/order-access";
 import { cancelOrder } from "@/lib/orders";
 import { createServiceClient } from "@/lib/supabase/service";
 import SignInLink from "@/emails/sign-in-link";
@@ -52,16 +53,22 @@ export async function requestOrderLink(_prev: OrderLinkState, formData: FormData
 export async function cancelMyOrder(formData: FormData) {
   const orderId = String(formData.get("order_id") ?? "");
   if (!UUID.test(orderId)) redirect("/");
+  // The customer's own link (c) counts as the customer, whoever is signed in on the device; then the cancel is the
+  // customer's, not the signed-in person's (an admin or Linen Concierge opening the customer's link).
+  const c = String(formData.get("c") ?? "");
+  const byLink = orderViewTokenValid(orderId, c);
+  const page = (query = "") => (byLink ? withOrderToken(`/order/${orderId}${query}`, orderId) : `/order/${orderId}${query}`);
   const user = await getCurrentUser();
-  if (!user?.email) redirect(`/order/${orderId}`);
+  if (!byLink && !user?.email) redirect(page());
 
   const supabase = createServiceClient();
   const { data: order } = await supabase.from("orders").select("id, email").eq("id", orderId).maybeSingle();
-  if (!order || !order.email || order.email.toLowerCase() !== user.email.toLowerCase()) redirect(`/order/${orderId}`);
+  const signedInOwner = Boolean(order?.email && user?.email && order.email.toLowerCase() === user.email.toLowerCase());
+  if (!order || !order.email || !(byLink || signedInOwner)) redirect(page());
 
   const reason = String(formData.get("reason") ?? "").trim().slice(0, 300) || null;
-  const result = await cancelOrder({ orderId, actorId: user.id, reason, by: "customer", locale: await getLocale() });
+  const result = await cancelOrder({ orderId, actorId: signedInOwner ? user!.id : null, reason, by: "customer", locale: await getLocale() });
   revalidatePath(`/order/${orderId}`);
   const q = result.ok ? "notice=canceled" : `error=${encodeURIComponent(result.message)}`;
-  redirect(`/order/${orderId}?${q}`);
+  redirect(page(`?${q}`));
 }

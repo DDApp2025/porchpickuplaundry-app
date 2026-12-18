@@ -1,4 +1,5 @@
 import "server-only";
+import { customerOrderUrl } from "@/lib/order-access";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import Stripe from "stripe";
 import { toLocale, type Locale } from "@/i18n/config";
@@ -209,7 +210,9 @@ export async function openCardCheckout(order: OrderRow, kind: "booking" | "balan
     // A booking's page closes when its 24 hours to pay are over (Stripe allows 30 minutes to 24 hours from now).
     ...(kind === "booking" ? { expires_at: Math.floor(Math.min(deadline, Date.now() + 24 * 3600_000 - 60_000) / 1000) } : {}),
     success_url: `${env.appUrl}/order/${order.id}/receipt?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: kind === "booking" ? `${env.appUrl}/order/${order.id}/checkout-canceled` : `${env.appUrl}/order/${order.id}`,
+    // Back from Checkout without paying: the customer's own pages, with their access (c). A Checkout session for an
+    // order is only made from the order's own links (its random id), which only the customer receives.
+    cancel_url: customerOrderUrl(order.id, kind === "booking" ? "/checkout-canceled" : ""),
   });
   if (!session.url) throw new Error("Stripe did not return a Checkout URL");
   await supabase.from("payments").update({ stripe_checkout_session_id: session.id }).eq("id", payment.id);

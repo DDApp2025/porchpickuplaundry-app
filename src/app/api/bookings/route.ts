@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { customerOrderUrl } from "@/lib/order-access";
 import { createBooking, readBookingFields } from "@/lib/bookings";
 import { corsHeaders, readFormBody, refusedOrigin, wantsJson as wantsJsonFor } from "@/lib/cors";
 import { env } from "@/lib/env";
@@ -83,7 +84,8 @@ export async function POST(request: NextRequest) {
 
   // The booking is confirmed only once the card payment succeeds: the browser goes to Stripe Checkout next
   // (the site's script follows checkoutUrl; a plain form post is redirected there).
-  const statusUrl = `${env.appUrl}/order/${result.order.id}?lang=${toLocale(result.order.language)}`;
+  // The booker's own access to the new order (c), like the links in their emails.
+  const statusUrl = customerOrderUrl(result.order.id, `?lang=${toLocale(result.order.language)}`);
   if (!wantsJson) return NextResponse.redirect(result.checkoutUrl, { status: 303, headers });
 
   return NextResponse.json(

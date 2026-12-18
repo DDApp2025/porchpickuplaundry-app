@@ -744,7 +744,7 @@ const es: Messages = {
       "Es posible que su dirección esté fuera de nuestra zona de servicio actual. Nos comunicaremos con usted pronto para decirle si podemos atenderle.",
     bkCta: "Ver el estado de su pedido",
     bkLink:
-      "Este enlace funciona una sola vez y vence en {minutes} minutos. Después, abra cualquiera de nuestros correos sobre su pedido y pida un enlace nuevo.",
+      "Este enlace abre su pedido en cualquier teléfono o computadora. Es solo para usted, así que no lo comparta.",
     rowPaidToday: "Pagado hoy",
     bkFinal:
       "Hoy pagó {paid} por el mínimo de 2 bolsas. El total final se fija cuando su Linen Concierge cuenta las bolsas al recoger. Si es mayor, cobramos la diferencia a la misma tarjeta. Nunca baja del mínimo.",

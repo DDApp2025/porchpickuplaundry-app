@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
+import { orderViewTokenValid, withOrderToken } from "@/lib/order-access";
 import { BrandShell } from "@/components/brand-shell";
-import { TipBox, TipCardForm } from "@/components/tip-box";
+import { TipAccessInputs, TipBox, TipCardForm } from "@/components/tip-box";
 import { getLocale, getT } from "@/i18n/server";
 import { translator } from "@/i18n/translate";
 import { firstNameOf } from "@/lib/order-notifications";
@@ -37,7 +38,7 @@ export default async function TipPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ choice?: string; other?: string; amount?: string; payment?: string; k?: string; error?: string }>;
+  searchParams: Promise<{ choice?: string; other?: string; amount?: string; payment?: string; k?: string; c?: string; error?: string }>;
 }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
@@ -48,12 +49,17 @@ export default async function TipPage({
   const { data: order } = await service.from("orders").select("*").eq("id", id).maybeSingle();
   if (!order) notFound();
 
-  const access = { payment: q.payment ?? null, k: q.k ?? null };
+  const access = { payment: q.payment ?? null, k: q.k ?? null, c: orderViewTokenValid(id, q.c) ? (q.c ?? null) : null };
   const accessQuery = tipAccessQuery(access);
   // canTip also requires the tip window to be open (the tipping code expires with it) and refuses the Linen Concierge who did the order.
   const window = tipWindow(order);
   const allowed = await canTip(order, access);
-  const back = access.payment && access.k && allowed ? receiptPageUrl(order.id, access.payment).replace(/^https?:\/\/[^/]+/, "") : `/order/${order.id}#tip`;
+  const back =
+    access.payment && access.k && allowed
+      ? receiptPageUrl(order.id, access.payment).replace(/^https?:\/\/[^/]+/, "")
+      : access.c
+        ? withOrderToken(`/order/${order.id}#tip`, order.id)
+        : `/order/${order.id}#tip`;
   const shell = (body: React.ReactNode) => (
     <BrandShell>
       <div className="mx-auto max-w-xl card mt-6 space-y-4" data-testid="tip-page">
@@ -147,12 +153,7 @@ export default async function TipPage({
           </p>
           <form method="post" action={`/order/${order.id}/tip/charge`}>
             <input type="hidden" name="amount_cents" value={String(cents)} />
-            {access.payment && access.k ? (
-              <>
-                <input type="hidden" name="payment" value={access.payment} />
-                <input type="hidden" name="k" value={access.k} />
-              </>
-            ) : null}
+            <TipAccessInputs access={access} />
             <button type="submit" className="btn btn-gold btn-lg" data-testid="tip-confirm">
               {t("tipConfirmButton", { amount: formatted })}
             </button>

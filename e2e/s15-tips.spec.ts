@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seedApprovedRunner } from "./admin-helpers";
-import { extractLink, latestEmail, openSignInLink, service, signInAsAdmin, signInAsRunner, stripeReadyColumns } from "./helpers";
+import { latestEmail, service, signInAsCustomer, signInAsAdmin, signInAsRunner, stripeReadyColumns } from "./helpers";
 import { DECLINE_TAG, paymentsOf, sendStripeEvent } from "./payment-helpers";
 import { cron, deliverInDb, orderRow, paidOrder, postCard, postTip, receiptAccess, tipsOf, transfersOf } from "./tip-helpers";
 
@@ -70,8 +70,7 @@ test("Tips: a custom $7.50 tip from the signed-in order page", async ({ page, re
   const customer = await browser.newPage();
   const { runner, b } = await paidOrder(customer, request, "s15-custom");
   await deliverInDb(b.orderId, runner.id);
-  const confirmation = await latestEmail(b.fields.email, { template: "customer-booking-confirmation" });
-  await openSignInLink(page, extractLink(confirmation.body_text));
+  await signInAsCustomer(page, b.fields.email, b.orderId);
   await page.goto(`/order/${b.orderId}`);
   await page.getByTestId("tip-choice-other").check();
   await page.getByTestId("tip-other-amount").fill("7.50");
@@ -206,7 +205,7 @@ test("Tips: the full tip reaches the Linen Concierge as its own transfer; the or
   const deliveredMail = await latestEmail(b.fields.email, { template: "customer-order-delivered-invoice" });
   expect(deliveredMail.body_text).toContain("Add a tip for your Linen Concierge");
   // The button carries the tipping code so the customer can tip signed out.
-  expect(deliveredMail.body_text).toMatch(new RegExp(`/order/${b.orderId}\\?payment=[0-9a-f-]{36}&k=[0-9a-f]{32}#tip`));
+  expect(deliveredMail.body_text).toMatch(new RegExp(`/order/${b.orderId}\\?payment=[0-9a-f-]{36}&k=[0-9a-f]{32}&c=[0-9a-f]{32}#tip`));
 
   // The Linen Concierge's Stripe account stops being able to receive money: the tip waits.
   await db.from("runners").update({ stripe_payouts_enabled: false, stripe_transfers_active: false, stripe_requirements: ["external_account"] }).eq("id", runner.id);

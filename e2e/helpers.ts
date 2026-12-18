@@ -63,6 +63,23 @@ export function extractLink(body: string, pathPart = "/auth/verify?token=") {
   return m[0];
 }
 
+/** Opens a customer's order link from an email (it carries the customer's own access, c; no sign-in). */
+export async function openCustomerLink(page: Page, url: string) {
+  const u = new URL(url);
+  expect(u.searchParams.get("c"), `customer link without access: ${url}`).toMatch(/^[0-9a-f]{32}$/);
+  await page.goto(u.pathname + u.search + u.hash);
+}
+
+/** Signs in as an order's customer: "email me a link" on the order page, then the sign-in link. */
+export async function signInAsCustomer(page: Page, email: string, orderId: string) {
+  const since = new Date(Date.now() - 1000);
+  await page.goto(`/order/${orderId}`);
+  await page.getByRole("button", { name: "Check status: email me a link" }).click();
+  await expect(page.getByTestId("order-link-sent")).toBeVisible();
+  const mail = await latestEmail(email, { template: "sign-in-link", since });
+  await openSignInLink(page, extractLink(mail.body_text));
+}
+
 /** Opens a sign-in link from an email and presses Continue. */
 export async function openSignInLink(page: Page, url: string) {
   const u = new URL(url);

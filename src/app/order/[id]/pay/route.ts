@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { orderViewTokenValid, withOrderToken } from "@/lib/order-access";
 import { getLocale } from "@/i18n/server";
 import { translator } from "@/i18n/translate";
 import { payTargetForOrder } from "@/lib/checkout";
@@ -17,7 +18,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) return new NextResponse(translator(await getLocale(), "order")("notFound"), { status: 404 });
-  const back = (query: string) => NextResponse.redirect(new URL(`/order/${id}${query}`, request.nextUrl.origin), 303);
+  // Back to the order page, keeping the customer's own access (c) when the Pay link carried it.
+  const c = request.nextUrl.searchParams.get("c");
+  const keep = orderViewTokenValid(id, c);
+  const back = (query: string) =>
+    NextResponse.redirect(new URL(keep ? withOrderToken(`/order/${id}${query}`, id) : `/order/${id}${query}`, request.nextUrl.origin), 303);
   const locale = await getLocale();
   try {
     const target = await payTargetForOrder(id, locale);

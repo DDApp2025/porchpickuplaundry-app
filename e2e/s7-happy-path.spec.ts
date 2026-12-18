@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seedApprovedRunner } from "./admin-helpers";
-import { extractLink, latestEmail, openSignInLink, service, signInAsAdmin, submitRunnerApplication, uniqueEmail } from "./helpers";
+import { extractLink, latestEmail, openCustomerLink, openSignInLink, service, signInAsAdmin, submitRunnerApplication, uniqueEmail } from "./helpers";
 
 /** Sunday that starts the current Las Vegas week, as YYYY-MM-DD. */
 function thisWeekSunday() {
@@ -155,8 +155,8 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
 
   // 8. Customer opens the status link and sees the paid invoice and their Linen Concierge.
   const confirmation = await latestEmail(customerEmail, { template: "customer-booking-confirmation" });
-  await openSignInLink(customer, extractLink(confirmation.body_text));
-  await expect(customer).toHaveURL(new RegExp(`/order/${booking.orderId}$`));
+  await openCustomerLink(customer, extractLink(confirmation.body_text, `/order/${booking.orderId}`));
+  await expect(customer).toHaveURL(new RegExp(`/order/${booking.orderId}\\?c=[0-9a-f]{32}$`));
   // A paid invoice shows as a receipt at the top: amount, date, card, breakdown, receipt link, delivery line.
   const receipt = customer.getByTestId("payment-receipt");
   await expect(receipt).toBeVisible();

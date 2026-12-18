@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { orderViewTokenValid, withOrderToken } from "@/lib/order-access";
 import { getLocale } from "@/i18n/server";
 import { isSameOriginPost } from "@/lib/same-origin";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -20,7 +21,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!UUID.test(id)) return new NextResponse("Not found", { status: 404 });
   const form = await request.formData();
   const rawAmount = String(form.get("amount_cents") ?? "");
-  const access = { payment: String(form.get("payment") ?? "") || null, k: String(form.get("k") ?? "") || null };
+  const rawC = String(form.get("c") ?? "");
+  const access = {
+    payment: String(form.get("payment") ?? "") || null,
+    k: String(form.get("k") ?? "") || null,
+    // The customer's own order access (c), kept from their link.
+    c: orderViewTokenValid(id, rawC) ? rawC : null,
+  };
   const accessQuery = tipAccessQuery(access);
   const go = (path: string) => NextResponse.redirect(new URL(path, request.nextUrl.origin), 303);
   const amount = parseTipCents(rawAmount);
@@ -35,7 +42,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (result.kind === "already") {
       const tip = await loadTip(order.id);
       if (tip && access.payment && access.k) return go(tipReceiptPageUrl(order.id, tip.id).replace(/^https?:\/\/[^/]+/, ""));
-      return go(`/order/${order.id}?tipped=1#tip`);
+      return go(access.c ? withOrderToken(`/order/${order.id}?tipped=1#tip`, order.id) : `/order/${order.id}?tipped=1#tip`);
     }
     if (result.kind === "processing") return tipPage("&error=processing");
     return tipPage();

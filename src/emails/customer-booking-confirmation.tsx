@@ -18,7 +18,6 @@ export type CustomerBookingConfirmationProps = {
   /** Charged at booking: the 2-bag minimum, plus Rush. */
   paidToday: string;
   statusUrl: string;
-  ttlMinutes: number;
   state: "pending" | "waiting_for_runners" | "pending_out_of_area";
   /** The order's language. */
   locale?: Locale;
@@ -42,7 +41,6 @@ export default function CustomerBookingConfirmation({
   estimatedTotal,
   paidToday,
   statusUrl,
-  ttlMinutes,
   state,
   locale = "en",
 }: CustomerBookingConfirmationProps) {
@@ -67,7 +65,7 @@ export default function CustomerBookingConfirmation({
         <P>{t(NEXT_STEP[state])}</P>
       </Callout>
       <CTA href={statusUrl}>{t("bkCta")}</CTA>
-      <Muted>{t("bkLink", { minutes: ttlMinutes })}</Muted>
+      <Muted>{t("bkLink")}</Muted>
       <Muted>{t("bkFinal", { paid: paidToday })}</Muted>
       <Muted>{t("bkChange", { email: CONTACT_EMAIL })}</Muted>
     </EmailLayout>
@@ -85,6 +83,5 @@ CustomerBookingConfirmation.PreviewProps = {
   estimatedTotal: "$53.97",
   paidToday: "$35.98",
   statusUrl: "https://app.porchpickuplaundry.com/auth/verify?token=example",
-  ttlMinutes: 30,
   state: "pending",
 } satisfies CustomerBookingConfirmationProps;

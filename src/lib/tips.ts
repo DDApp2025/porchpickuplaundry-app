@@ -1,4 +1,5 @@
 import "server-only";
+import { orderViewTokenValid } from "@/lib/order-access";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import Stripe from "stripe";
 import { toLocale, type Locale } from "@/i18n/config";
@@ -70,7 +71,7 @@ export function tipReceiptPdfUrl(orderId: string, tipId: string) {
  * (k) for it. The code is not the receipt link's code: it is bound to the moment the order's 7-day tip window closes,
  * so it stops working then (and receipt links, which never expire, cannot tip on their own).
  */
-export type TipAccess = { payment?: string | null; k?: string | null };
+export type TipAccess = { payment?: string | null; k?: string | null; /** The order's customer access (order-access.ts). */ c?: string | null };
 
 /** The tipping code of one payment of an order, valid until the tip window closes at `closesAtMs`. */
 export function tipAccessCode(paymentId: string, closesAtMs: number): string {
@@ -92,8 +93,10 @@ export function tipAccessFor(order: Pick<OrderRow, "status" | "delivered_at">, p
 
 /** The query string that carries TipAccess from page to page ("" for a signed-in customer). */
 export function tipAccessQuery(access: TipAccess | null | undefined): string {
-  if (!access?.payment || !access.k) return "";
-  return `&payment=${encodeURIComponent(access.payment)}&k=${encodeURIComponent(access.k)}`;
+  let q = "";
+  if (access?.payment && access.k) q += `&payment=${encodeURIComponent(access.payment)}&k=${encodeURIComponent(access.k)}`;
+  if (access?.c) q += `&c=${encodeURIComponent(access.c)}`;
+  return q;
 }
 
 /** True when the signed-in viewer is an admin (admins may look at a tip, never make one). */
@@ -133,6 +136,8 @@ export async function tipViewer(order: Pick<OrderRow, "id" | "email" | "status" 
     const { data: self } = await service.from("runners").select("id").eq("id", order.runner_id).eq("profile_id", user.id).maybeSingle();
     if (self) return "own_order";
   }
+  // The customer's order link (c) is the customer's own access, like their email's tipping code.
+  if (access?.c && orderViewTokenValid(order.id, access.c)) return "allowed";
   if (access?.payment && UUID.test(access.payment) && tipAccessCodeValid(access.payment, window.closesAt.getTime(), access.k)) {
     const { data } = await service.from("payments").select("id").eq("id", access.payment).eq("order_id", order.id).eq("status", "succeeded").maybeSingle();
     if (data) return "allowed";

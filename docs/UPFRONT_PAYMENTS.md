@@ -211,3 +211,7 @@ The full suite must pass.
    - The admin order page shows the unpaid balance, what was collected, and the retries.
 3. **Unpaid bookings:** still cancelled after 24 hours, with one reminder email after 1 hour that has the
    Pay link.
+
+## Customer order links (c)
+
+Every link a customer gets (all customer emails, the Pay link, Stripe's return and cancel pages, the receipt page's "View my order", My orders) carries `c`, the order's customer access (src/lib/order-access.ts): HMAC-SHA256 of "order-view:" + the order id with the server secret, the first 32 hex characters, checked in constant time. A valid `c` opens the customer's view of that one order (cancel, pay and tip too) whoever is signed in on the device: nobody, an admin or a Linen Concierge. The Linen Concierge who did the order still cannot tip themselves. It opens no admin or Linen Concierge page and no other order. `c` does not expire, like the receipt links. The tipping code in the "your laundry is back" email still expires with the 7-day tip window; that email's tip button carries both.

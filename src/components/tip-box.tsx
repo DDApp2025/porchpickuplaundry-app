@@ -81,7 +81,7 @@ export function TipBox({
   // Only a refused card on file is "your card did not go through"; a payment page that closed unpaid is not.
   const cardFailed = tip?.status === "failed" && tip.method === "saved_card" ? tip : null;
   const pageClosed = tip?.status === "failed" && tip.method === "checkout";
-  const hidden = access?.payment && access.k ? access : null;
+  const hidden = hasTipAccess(access) ? access : null;
   return (
     <section id="tip" className="card space-y-3" data-testid="tip-box" aria-labelledby="tip-title">
       <h2 id="tip-title" className="text-xl text-navy">
@@ -102,12 +102,7 @@ export function TipBox({
         </p>
       ) : null}
       <form method="get" action={`/order/${orderId}/tip`} className="space-y-3">
-        {hidden ? (
-          <>
-            <input type="hidden" name="payment" value={hidden.payment ?? ""} />
-            <input type="hidden" name="k" value={hidden.k ?? ""} />
-          </>
-        ) : null}
+        <TipAccessInputs access={hidden} />
         <fieldset className="flex flex-wrap gap-2">
           <legend className="sr-only">{t("tipTitle")}</legend>
           {TIP_PRESETS_CENTS.map((cents) => (
@@ -162,15 +157,31 @@ export function TipCardForm({
   return (
     <form method="post" action={`/order/${orderId}/tip/card`}>
       <input type="hidden" name="amount_cents" value={String(amountCents)} />
-      {access?.payment && access.k ? (
+      <TipAccessInputs access={access} />
+      <button type="submit" className={className} data-testid={testId}>
+        {label}
+      </button>
+    </form>
+  );
+}
+
+/** True when the link carried a tipping code (payment + k) or the customer's own order access (c). */
+export function hasTipAccess(access: TipAccess | null | undefined): access is TipAccess {
+  return Boolean((access?.payment && access.k) || access?.c);
+}
+
+/** The link's access, kept as hidden fields on the tip forms, so the next step is still the customer's. */
+export function TipAccessInputs({ access }: { access?: TipAccess | null }) {
+  if (!access) return null;
+  return (
+    <>
+      {access.payment && access.k ? (
         <>
           <input type="hidden" name="payment" value={access.payment} />
           <input type="hidden" name="k" value={access.k} />
         </>
       ) : null}
-      <button type="submit" className={className} data-testid={testId}>
-        {label}
-      </button>
-    </form>
+      {access.c ? <input type="hidden" name="c" value={access.c} /> : null}
+    </>
   );
 }

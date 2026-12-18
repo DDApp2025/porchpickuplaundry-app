@@ -4,6 +4,7 @@ import { translator } from "@/i18n/translate";
 import { estimatedReturn } from "@/lib/estimated-return";
 import { formatDate, formatDateTime, windowLabel } from "@/lib/format";
 import { invoiceNumber } from "@/lib/order-notifications";
+import { orderViewTokenValid } from "@/lib/order-access";
 import { orderNumber, type OrderRow } from "@/lib/orders";
 import { loadPayments, paymentNet, type PaymentRow } from "@/lib/payments";
 import { billedBags, formatCents, invoiceLineItems, orderRushPct, rushFee } from "@/lib/pricing";
@@ -181,11 +182,14 @@ export async function signedInCanView(order: Pick<OrderRow, "email">): Promise<b
 }
 
 export type ReceiptAccess =
-  /** byLink: reached through a receipt link or Stripe's return (the link decides tipping), not only by signing in. */
+  /**
+   * byLink: reached through a customer's link (a receipt link, the order's own link c, or Stripe's return), not only
+   * by signing in. The link decides the view: the page's "View my order" then carries the customer's access.
+   */
   | { kind: "ok"; order: OrderRow; payment: PaymentRow; byLink?: boolean }
   /** A tip's receipt (its own charge). */
-  | { kind: "tip"; order: OrderRow; tip: TipRow }
-  | { kind: "confirming"; order: OrderRow }
+  | { kind: "tip"; order: OrderRow; tip: TipRow; byLink?: boolean }
+  | { kind: "confirming"; order: OrderRow; byLink?: boolean }
   | { kind: "denied" };
 
 /**
@@ -195,10 +199,15 @@ export type ReceiptAccess =
  *   payment + t (the token in receipt emails and on the order page): that payment.
  *   payment alone, or nothing, for the signed-in customer or an admin: that payment, or the latest one.
  */
-export async function resolveReceiptAccess(orderId: string, q: { session_id?: string; payment?: string; tip?: string; t?: string }): Promise<ReceiptAccess> {
+export async function resolveReceiptAccess(
+  orderId: string,
+  q: { session_id?: string; payment?: string; tip?: string; t?: string; c?: string },
+): Promise<ReceiptAccess> {
   const supabase = createServiceClient();
   const { data: order } = await supabase.from("orders").select("*").eq("id", orderId).maybeSingle();
   if (!order) return { kind: "denied" };
+  // The customer's own order link (c) opens this order's receipts, like signing in as the customer.
+  const byOrderLink = orderViewTokenValid(orderId, q.c);
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   if (q.session_id && /^cs_[A-Za-z0-9_]+$/.test(q.session_id)) {
@@ -216,28 +225,29 @@ export async function resolveReceiptAccess(orderId: string, q: { session_id?: st
       if (again) payment = again;
     }
     const { data: fresh } = await supabase.from("orders").select("*").eq("id", orderId).single();
-    if (payment.status !== "succeeded") return { kind: "confirming", order: fresh ?? order };
+    if (payment.status !== "succeeded") return { kind: "confirming", order: fresh ?? order, byLink: true };
     return { kind: "ok", order: fresh ?? order, payment, byLink: true };
   }
 
   if (q.tip && UUID.test(q.tip)) {
     const { tipReceiptTokenValid } = await import("@/lib/tips");
-    const allowed = tipReceiptTokenValid(q.tip, q.t) || (await signedInCanView(order));
+    const byLink = tipReceiptTokenValid(q.tip, q.t) || byOrderLink;
+    const allowed = byLink || (await signedInCanView(order));
     if (!allowed) return { kind: "denied" };
     const { data: tip } = await supabase.from("tips").select("*").eq("id", q.tip).eq("order_id", orderId).eq("status", "succeeded").maybeSingle();
-    return tip ? { kind: "tip", order, tip } : { kind: "denied" };
+    return tip ? { kind: "tip", order, tip, byLink } : { kind: "denied" };
   }
   const { receiptTokenValid } = await import("@/lib/payments");
   if (q.payment && UUID.test(q.payment)) {
-    const byLink = receiptTokenValid(q.payment, q.t);
+    const byLink = receiptTokenValid(q.payment, q.t) || byOrderLink;
     const allowed = byLink || (await signedInCanView(order));
     if (!allowed) return { kind: "denied" };
     const records = await loadReceiptRecords(orderId, q.payment);
     return records ? { kind: "ok", ...records, byLink } : { kind: "denied" };
   }
-  if (await signedInCanView(order)) {
+  if (byOrderLink || (await signedInCanView(order))) {
     const latest = (await loadPayments(orderId)).filter((p) => p.status === "succeeded").pop();
-    if (latest) return { kind: "ok", order, payment: latest };
+    if (latest) return { kind: "ok", order, payment: latest, byLink: byOrderLink };
   }
   return { kind: "denied" };
 }
@@ -259,6 +269,6 @@ async function resolveTipSession(order: OrderRow, sessionId: string): Promise<Re
     }
   }
   const { data: again } = await supabase.from("tips").select("*").eq("id", tip.id).single();
-  if (!again || again.status !== "succeeded") return { kind: "confirming", order };
-  return { kind: "tip", order, tip: again };
+  if (!again || again.status !== "succeeded") return { kind: "confirming", order, byLink: true };
+  return { kind: "tip", order, tip: again, byLink: true };
 }

@@ -734,3 +734,33 @@ Robert: the tip link from the customer's email opened the admin view ("no tip bo
   - s16 Review 6 updated.
   - Run: s5, s12, s15, s16, s18: 42/42. tsc, eslint and the em-dash check are clean.
 - **Note:** Robert's browser account, info@nraai.com, is both admin and the test Linen Concierge who did 39DF6052, so on that order it shows the own-order note.
+
+## 2026-12-18T13:55:00-08:00 | Customer links | Every customer link carries the customer's own access
+Robert: the "View my order" button on the payment receipt page took him to the admin view of his order, because his Chrome is signed in as an admin. Fix it for every link a customer gets.
+
+Cause: the button was a bare `/order/<id>` link. Nothing redirected. The order page picked its view from whoever was signed in. Robert's admin session passed the `is_admin` check, so the page showed the staff view: no cancel, the tip box replaced by the admin note. The receipt page itself was opened by Stripe's return (session_id), so it knew it was the customer, but it did not pass that on.
+
+Design: `src/lib/order-access.ts`. `c` = HMAC-SHA256(service role key, "order-view:"+orderId), the first 32 hex characters, checked in constant time. A valid `c` opens the customer's view of that one order (and cancel, pay and tip) whoever is signed in: nobody, an admin or a Linen Concierge. The one exception: the Linen Concierge who did the order cannot tip themselves (tipViewer checks that first). Without `c`, behavior is unchanged. `c` opens no admin page, no Linen Concierge page and no other order. The tokens do not expire, like the receipt links. They are only in the customer's own emails and pages; admin pages and emails never show them, and the code never logs them. They do appear in request URLs, like the receipt tokens. Pages opened by a customer link keep `c` on their own links and forms.
+
+Audit (every link a customer can receive or click, and the fix):
+- Receipt page "View my order" (Robert's case): carries `c` when the page was reached by the customer's link (Stripe's session_id return, a receipt link with a token, or `c`). Signed-in only: unchanged.
+- Receipt page "Download receipt" (PDF, receipt token) and "Back to porchpickuplaundry.com": no change needed.
+- Tip receipt page: the same as the receipt page. The tip receipt email's link opens it, and "View my order" carries `c`.
+- Every customer email that uses `orderUrl()` now carries `c`: accepted, picked up, out for delivery, delivered (order link and tip button: payment + k + c), late fee, canceled, card declined, bank payment failed, overpayment refund, payment reminder, balance before booking.
+- Booking confirmation "Check your order status": was a one-time sign-in link that expired in 30 minutes. It is now the order link with `c`. The EN and ES note under the button says it opens the order on any device.
+- Pay link (`payUrl()`, in emails): carries `c`. /order/<id>/pay keeps `c` on its redirects back to the order page.
+- Stripe Checkout cancel_url (booking: /checkout-canceled; balance and legacy invoice: the order page): carries `c`. The checkout-canceled buttons ("Pay and confirm", "View my order") keep it.
+- Stripe Checkout success (legacy invoice /pay/done): adds `c` only after confirming the session is this order's invoice. Booking and balance return to the receipt page with session_id (above).
+- Tip Checkout cancel_url: carries the link's access, including `c`. Tip success: the receipt page.
+- API /api/bookings statusUrl: carries `c`.
+- Order page (the tracker): Pay buttons keep `c`. The cancel form posts `c`, and cancelMyOrder accepts it as the customer (actor null when not signed in as the owner). The tip box forms post `c` (TipAccessInputs). Receipt PDF links already used receipt tokens.
+- Tip page /order/<id>/tip, /tip/charge and /tip/card: accept `c`. After tipping by `c` they return to the order page with `c`.
+- /my-orders list: links carry `c`.
+- /booking-blocked and /out-of-area: no order links, only the marketing site.
+- Admin-only and Linen Concierge links (tip notice to the concierge: /concierge/order) are unchanged and carry no `c`.
+
+Order page: `data-view="customer" | "staff"` on the private view, for tests.
+
+Tests: new e2e/s20-customer-links.spec.ts (16 tests). Each link is opened by four viewers: signed out, admin, another Linen Concierge and the order's own Linen Concierge. Each must land on /order/<id> with the customer view, never /admin or /concierge. The tests cover Robert's case and the delivered email at 390 and 1440 px; the booking, accepted, picked-up, on-its-way, payment receipt, tip receipt and canceled emails; the tracker; Checkout cancel and the API statusUrl; and My orders. They also tip $3 through `c` while signed in as another Linen Concierge, and cancel through `c` while signed in as an admin. The limits test checks that `c` for order A opens neither order B nor B's receipt, that an altered or invalid `c` opens nothing, that `c` opens no /admin or /concierge page, and that an admin without `c` still sees the staff view and the admin order page. Updated tests: s5, s7, s9, s12 and s19 (the booking confirmation is now an order link, URLs carry `c`), and s15 (the tip link regex; the signed-in tip test now signs in through "email me a link"). signInAsCustomer moved to e2e/helpers.ts; added openCustomerLink.
+
+Checks: tsc, eslint, check:emdash and email:render (29/29) passed; local db reset done. Full suite in chunks: s2-s4 9/9, s5-s7 17/17, s8-s11 21/21, s12-s13 18/18 (one s12 assertion updated to expect the `c` link, then re-run), s14-s15 14/14, s16-s17 14/14, s18-s19 13/13, s20 16/16. Two earlier chunk runs failed only because the system was low on memory (the dev server crashed). They passed when re-run.

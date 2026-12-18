@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedApprovedRunner } from "./admin-helpers";
-import { extractLink, latestEmail, openSignInLink, service, signInAsAdmin, signInAsRunner } from "./helpers";
+import { extractLink, latestEmail, openCustomerLink, service, signInAsAdmin, signInAsRunner } from "./helpers";
 import { book, bookAndPay, bookingFields, DECLINE_TAG, MARKETING_ORIGIN, payOnCheckout, paymentsOf } from "./payment-helpers";
 
 // Robert's 2026-12-17 payment changes (docs/UPFRONT_PAYMENTS.md): $17.99 a bag, the 2-bag minimum ($35.98)
@@ -51,7 +51,7 @@ test("Upfront: a booking waits for its card payment, then lands on the receipt p
   await expect(page.getByTestId("receipt-method")).toHaveText("Visa ending in 4242");
   await expect(page.getByTestId("receipt-lines")).toContainText("2 bags at $17.99");
   await expect(page.getByText("Your pickup is booked.")).toBeVisible();
-  await expect(page.getByTestId("receipt-view-order")).toHaveAttribute("href", `/order/${b.orderId}`);
+  await expect(page.getByTestId("receipt-view-order")).toHaveAttribute("href", new RegExp(`^/order/${b.orderId}\\?c=[0-9a-f]{32}$`));
   await expect(page.getByTestId("receipt-back-site")).toHaveText("Back to porchpickuplaundry.com");
   const pdfHref = await page.getByTestId("receipt-download").getAttribute("href");
   const pdf = await request.get(pdfHref!);
@@ -78,7 +78,7 @@ test("Upfront: a booking waits for its card payment, then lands on the receipt p
   await latestEmail(runner.email, { template: "runner-order-available" });
 
   // The order page tracker shows the payment step with the amount.
-  await openSignInLink(page, extractLink(confirmation.body_text));
+  await openCustomerLink(page, extractLink(confirmation.body_text, `/order/${b.orderId}`));
   await expect(page.getByTestId("step-paid")).toContainText("Payment received: $35.98 paid");
   await expect(page.getByTestId("receipt-download")).toBeVisible();
 });
@@ -142,7 +142,7 @@ test("Upfront: extra bags and a comforter are charged to the saved card at picku
 
   // The customer's order page: tracker amount, the latest receipt and both payments.
   const confirmation = await latestEmail(b.fields.email, { template: "customer-booking-confirmation" });
-  await openSignInLink(customer, extractLink(confirmation.body_text));
+  await openCustomerLink(customer, extractLink(confirmation.body_text, `/order/${b.orderId}`));
   // Completed order: the receipt card's big number is the order total, not the last payment ($65.98).
   await expect(customer.getByTestId("receipt-amount")).toHaveText("$101.96");
   await expect(customer.getByTestId("receipt-lines")).toContainText("$65.98");
@@ -339,7 +339,7 @@ test("Upfront: cancel before acceptance refunds in full; after acceptance the $1
   // Before a Linen Concierge accepts: full refund.
   const free = await bookAndPay(page, request);
   const freeMail = await latestEmail(free.fields.email, { template: "customer-booking-confirmation" });
-  await openSignInLink(page, extractLink(freeMail.body_text));
+  await openCustomerLink(page, extractLink(freeMail.body_text, `/order/${free.orderId}`));
   await expect(page.getByText("You can cancel for a full refund until a Linen Concierge accepts your pickup.")).toBeVisible();
   await page.getByRole("button", { name: "Cancel pickup" }).click();
   await expect(page.getByText("Your order is canceled.")).toBeVisible();
@@ -353,7 +353,7 @@ test("Upfront: cancel before acceptance refunds in full; after acceptance the $1
   const late = await bookAndPay(customer, request);
   await db.from("orders").update({ status: "accepted", runner_id: runner.id, accepted_at: new Date().toISOString() }).eq("id", late.orderId);
   const lateMail = await latestEmail(late.fields.email, { template: "customer-booking-confirmation" });
-  await openSignInLink(customer, extractLink(lateMail.body_text));
+  await openCustomerLink(customer, extractLink(lateMail.body_text, `/order/${late.orderId}`));
   await customer.getByRole("button", { name: "Cancel ($10.00 fee, rest refunded)" }).click();
   await expect(customer.getByText("Your order is canceled.")).toBeVisible();
   expect((await paymentsOf(late.orderId))[0]).toMatchObject({ amount_cents: 3598, refunded_cents: 2598 });

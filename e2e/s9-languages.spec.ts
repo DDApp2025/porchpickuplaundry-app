@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedApprovedRunner } from "./admin-helpers";
-import { extractLink, latestEmail, openSignInLink, service, signInAsAdmin, signInAsRunner, uniqueEmail } from "./helpers";
+import { extractLink, latestEmail, openCustomerLink, service, signInAsAdmin, signInAsRunner, uniqueEmail } from "./helpers";
 import { payOnCheckout } from "./payment-helpers";
 
 // Every test here opens many pages, several of them routes no earlier test opened. The dev server compiles a route
@@ -117,8 +117,7 @@ test("Languages: a Spanish booking gets Spanish messages, emails and order page"
 
   const mail = await latestEmail(email, { template: "customer-booking-confirmation" });
   expect(mail.subject).toContain("Recibimos su solicitud");
-  await openSignInLink(page, extractLink(mail.body_text));
-  await page.goto(`/order/${orderId}?lang=es`);
+  await openCustomerLink(page, `${extractLink(mail.body_text, `/order/${orderId}`)}&lang=es`);
   await expect(page.getByTestId("order-private")).toBeVisible();
   await expectFullyTranslated(page, "es customer order page");
 });

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { orderViewTokenValid, withOrderToken } from "@/lib/order-access";
 import { getLocale } from "@/i18n/server";
 import { isSameOriginPost } from "@/lib/same-origin";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -23,7 +24,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!UUID.test(id)) return new NextResponse("Not found", { status: 404 });
 
   const form = await request.formData();
-  const access = { payment: String(form.get("payment") ?? "") || null, k: String(form.get("k") ?? "") || null };
+  const rawC = String(form.get("c") ?? "");
+  const access = {
+    payment: String(form.get("payment") ?? "") || null,
+    k: String(form.get("k") ?? "") || null,
+    // The customer's own order access (c), kept from their link.
+    c: orderViewTokenValid(id, rawC) ? rawC : null,
+  };
   const accessQuery = tipAccessQuery(access);
   const go = (path: string) => NextResponse.redirect(new URL(path, request.nextUrl.origin), 303);
   const amount = parseTipCents(String(form.get("amount_cents") ?? ""));
@@ -39,7 +46,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     switch (result.status) {
       case "tipped":
       case "already":
-        return access.payment && access.k ? go(tipReceiptPageUrl(order.id, result.tip.id).replace(/^https?:\/\/[^/]+/, "")) : go(`/order/${order.id}?tipped=1#tip`);
+        // By the email's tipping code: the tip's receipt (needs no sign-in). Otherwise the order page, keeping the
+        // customer's own access (c) when the page was opened by their link.
+        if (access.payment && access.k) return go(tipReceiptPageUrl(order.id, result.tip.id).replace(/^https?:\/\/[^/]+/, ""));
+        return go(access.c ? withOrderToken(`/order/${order.id}?tipped=1#tip`, order.id) : `/order/${order.id}?tipped=1#tip`);
       case "failed":
         return tipPage("&error=card_failed");
       case "processing":
@@ -48,7 +58,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         // No card on file: straight to a Stripe payment page for the tip.
         const page = await openTipCheckout(order, amount.cents, await getLocale(), access);
         if (page.kind === "redirect") return NextResponse.redirect(page.url, 303);
-        if (page.kind === "already") return go(`/order/${order.id}?tipped=1#tip`);
+        if (page.kind === "already") return go(access.c ? withOrderToken(`/order/${order.id}?tipped=1#tip`, order.id) : `/order/${order.id}?tipped=1#tip`);
         return tipPage(page.kind === "processing" ? "&error=processing" : "");
       }
       default:

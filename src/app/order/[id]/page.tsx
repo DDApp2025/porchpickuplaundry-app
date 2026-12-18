@@ -21,6 +21,7 @@ import { RequestLinkForm } from "./request-link-form";
 import { TipBox } from "@/components/tip-box";
 import { tipWindow } from "@/lib/tip-logic";
 import { loadTip, tipViewer, type TipAccess } from "@/lib/tips";
+import { orderViewTokenValid, withOrderToken } from "@/lib/order-access";
 
 export async function generateMetadata() {
   const t = await getT("order");
@@ -80,10 +81,10 @@ export default async function OrderPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ new?: string; notice?: string; error?: string; paid?: string; payment?: string; k?: string }>;
+  searchParams: Promise<{ new?: string; notice?: string; error?: string; paid?: string; payment?: string; k?: string; c?: string }>;
 }) {
   const { id } = await params;
-  const { new: isNew, notice, error, paid, payment: tipPayment, k: tipK } = await searchParams;
+  const { new: isNew, notice, error, paid, payment: tipPayment, k: tipK, c: orderToken } = await searchParams;
   if (!UUID.test(id)) notFound();
   const locale: Locale = await getLocale();
   const t = await getT("order");
@@ -96,16 +97,26 @@ export default async function OrderPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const isOwner = Boolean(user?.email && order.email && user.email.toLowerCase() === order.email.toLowerCase());
+  // The customer's own link (c, in every customer email and customer page) opens the customer's view of this order,
+  // whoever is signed in on the device: nobody, an admin or a Linen Concierge (Robert, 2026-12-18). It never grants
+  // an admin or Linen Concierge page, and opens no other order.
+  const byLink = orderViewTokenValid(order.id, orderToken);
+  const signedInOwner = Boolean(user?.email && order.email && user.email.toLowerCase() === order.email.toLowerCase());
+  const isOwner = signedInOwner || byLink;
   const { data: isAdmin } = user ? await supabase.rpc("is_admin") : { data: false };
   // The "Add a tip" button in the "your laundry is back" email carries a tipping code (payment + k), valid only while
   // the 7-day tip window is open. The link decides the view, not the sign-in (Robert, 2026-12-18): whoever opens it
   // sees the customer's order with the tip box, signed out, as an admin or as a Linen Concierge. Only the Linen
   // Concierge who did the order cannot tip themselves (tipViewer answers own_order).
-  const tipAccess: TipAccess | null = tipPayment && tipK ? { payment: tipPayment, k: tipK } : null;
+  const tipAccess: TipAccess | null =
+    tipPayment && tipK ? { payment: tipPayment, k: tipK, c: byLink ? orderToken : null } : byLink ? { c: orderToken } : null;
   const viewer = await tipViewer(order, tipAccess);
   const tipByCode = Boolean(tipAccess) && viewer === "allowed" && !isOwner;
-  const canView = isOwner || Boolean(isAdmin) || tipByCode || (Boolean(tipAccess) && viewer === "own_order");
+  // The customer's view: the customer (signed in or by their link) or a valid tipping code. Otherwise an admin's view.
+  const customerView = isOwner || tipByCode || (Boolean(tipAccess) && viewer === "own_order");
+  const canView = customerView || Boolean(isAdmin);
+  // Links on this page keep the customer's access when they arrived by their link, so they never lose it mid-flow.
+  const keepAccess = (path: string) => (byLink ? withOrderToken(path, order.id) : path);
 
   if (!canView) {
     return (
@@ -153,7 +164,7 @@ export default async function OrderPage({
       window={window}
       runnerFirstName={runner ? firstNameOf(runner.name) : null}
       canAct={canActOnTip}
-      access={tipByCode ? tipAccess : null}
+      access={tipByCode || byLink ? tipAccess : null}
       staffNote={viewer === "staff"}
       ownOrderNote={viewer === "own_order"}
       locale={locale}
@@ -165,7 +176,7 @@ export default async function OrderPage({
 
   return (
     <BrandShell>
-      <div className="mx-auto max-w-2xl space-y-5" data-testid="order-private">
+      <div className="mx-auto max-w-2xl space-y-5" data-testid="order-private" data-view={customerView ? "customer" : "staff"}>
         <div>
           <p className="text-gold uppercase tracking-[0.2em] text-xs font-semibold mb-2">{t("orderLabel", { number: orderNumber(order.id) })}</p>
           <div className="flex flex-wrap items-center gap-3">
@@ -187,7 +198,7 @@ export default async function OrderPage({
         {awaiting ? (
           <div className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm space-y-2" data-testid="awaiting-payment">
             <p>{t("awaitingPayment", { amount: formatCents(bookingCents) })}</p>
-            <a className="btn btn-gold" href={`/order/${order.id}/pay`} data-testid="pay-button">
+            <a className="btn btn-gold" href={keepAccess(`/order/${order.id}/pay`)} data-testid="pay-button">
               {t("checkoutCanceledPay")}
             </a>
           </div>
@@ -375,7 +386,7 @@ export default async function OrderPage({
               <div className="rounded-lg bg-gold-light border-l-4 border-gold px-4 py-3 text-sm space-y-2" data-testid="balance-due">
                 <p>{t("paidSoFar")}: {formatCents(paidSoFar)}</p>
                 <p className="text-red-900">{t("balanceDue", { amount: formatCents(due) })}</p>
-                <a className="btn btn-gold" href={`/order/${order.id}/pay`} data-testid="pay-button">
+                <a className="btn btn-gold" href={keepAccess(`/order/${order.id}/pay`)} data-testid="pay-button">
                   {t("balanceButton", { amount: formatCents(due) })}
                 </a>
               </div>
@@ -388,7 +399,7 @@ export default async function OrderPage({
                 ) : null}
                 <p>{t("payNote")}</p>
                 {/* Plain link to a route that opens Stripe Checkout (not a server action). */}
-                <a className="btn btn-gold" href={`/order/${order.id}/pay`} data-testid="pay-button">
+                <a className="btn btn-gold" href={keepAccess(`/order/${order.id}/pay`)} data-testid="pay-button">
                   {t("payButton", { amount: formatCents(invoice.amount_cents) })}
                 </a>
               </div>
@@ -403,6 +414,7 @@ export default async function OrderPage({
         {isOwner && quote.allowed ? (
           <form action={cancelMyOrder} className="card space-y-3">
             <input type="hidden" name="order_id" value={order.id} />
+            {byLink ? <input type="hidden" name="c" value={orderToken} /> : null}
             <h2 className="text-lg text-navy">{t("cancelTitle")}</h2>
             <p className="text-sm text-muted">
               {quote.feeCents > 0

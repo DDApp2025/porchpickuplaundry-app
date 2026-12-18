@@ -1,4 +1,5 @@
 import "server-only";
+import { customerOrderUrl } from "@/lib/order-access";
 import { toLocale, type Locale } from "@/i18n/config";
 import { translator } from "@/i18n/translate";
 import { env } from "@/lib/env";
@@ -18,7 +19,8 @@ export function stripeCheckoutLocale(locale: Locale): "es" | "en" {
 
 /** The stable Pay link used in emails and on the order page. It opens (or makes) a Checkout session. */
 export function payUrl(orderId: string) {
-  return `${env.appUrl}/order/${orderId}/pay`;
+  // Carries the customer's own access (c), so after paying (or leaving Checkout) they land on their order page.
+  return customerOrderUrl(orderId, "/pay");
 }
 
 /**
@@ -62,7 +64,7 @@ export async function createCheckoutSession(
       metadata: { order_id: order.id, invoice_id: invoice.id },
     },
     success_url: `${env.appUrl}/order/${order.id}/pay/done?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${env.appUrl}/order/${order.id}`,
+    cancel_url: customerOrderUrl(order.id),
   });
   if (!session.url) throw new Error("Stripe did not return a Checkout URL");
 

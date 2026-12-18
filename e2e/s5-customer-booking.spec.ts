@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { seedApprovedRunner } from "./admin-helpers";
-import { extractLink, latestEmail, openSignInLink, service, uniqueEmail } from "./helpers";
+import { extractLink, latestEmail, openCustomerLink, service, signInAsCustomer, uniqueEmail } from "./helpers";
 
 async function adminEmails(): Promise<string[]> {
   const { data } = await service().from("settings").select("value").eq("key", "admin_emails").single();
@@ -91,7 +91,8 @@ test("Session 5: booking API accepts the marketing form fields with CORS and ret
   await page.goto(json.checkoutUrl);
   await payOnCheckout(page, json.orderId);
   const mail = await latestEmail(form.email, { template: "customer-booking-confirmation" });
-  expect(extractLink(mail.body_text)).toContain("/auth/verify?token=");
+  // The status link is the order page with the customer's own access (c), not a one-time sign-in link.
+  expect(extractLink(mail.body_text, `/order/${json.orderId}`)).toMatch(new RegExp(`/order/${json.orderId}\\?c=[0-9a-f]{32}$`));
   const { data: paid } = await service().from("orders").select("status").eq("id", json.orderId).single();
   expect(["pending", "waiting_for_runners"]).toContain(paid?.status);
 });
@@ -174,8 +175,8 @@ test("Session 5: customer opens the status link, sees the order, and cancels for
   await expect(page.getByText("200 Fremont St")).toHaveCount(0);
 
   const mail = await latestEmail(form.email, { template: "customer-booking-confirmation" });
-  await openSignInLink(page, extractLink(mail.body_text));
-  await expect(page).toHaveURL(new RegExp(`/order/${orderId}$`));
+  await openCustomerLink(page, extractLink(mail.body_text, `/order/${orderId}`));
+  await expect(page).toHaveURL(new RegExp(`/order/${orderId}\\?c=[0-9a-f]{32}$`));
   await expect(page.getByTestId("order-private")).toBeVisible();
   await expect(page.getByText("200 Fremont St")).toBeVisible();
   await expect(page.getByTestId("estimated-return")).toBeVisible();
@@ -203,15 +204,6 @@ async function legacyOrder(email: string, fields: Record<string, unknown> = {}) 
   return data.id as string;
 }
 
-async function signInAsCustomer(page: import("@playwright/test").Page, email: string, orderId: string) {
-  const since = new Date(Date.now() - 1000);
-  await page.goto(`/order/${orderId}`);
-  await page.getByRole("button", { name: "Check status: email me a link" }).click();
-  await expect(page.getByTestId("order-link-sent")).toBeVisible();
-  const mail = await latestEmail(email, { template: "sign-in-link", since });
-  await openSignInLink(page, extractLink(mail.body_text));
-}
-
 test("Session 5 (Stripe, order booked before upfront payments): a late cancel fee is paid by Stripe link (card only) and the Linen Concierge gets their share", async ({ page }) => {
   const email = uniqueEmail("s5-legacy");
   const runner = await seedApprovedRunner("s5-runner", ["89101"]);
@@ -234,7 +226,8 @@ test("Session 5 (Stripe, order booked before upfront payments): a late cancel fe
   // Card only: no bank account button.
   await expect(page.getByRole("button", { name: "Pay by bank account (test)" })).toHaveCount(0);
   await page.getByRole("button", { name: "Pay (test)" }).click();
-  await expect(page).toHaveURL(new RegExp(`/order/${orderId}\\?paid=1$`));
+  // Back from paying: the order page with the payer's own access (c).
+  await expect(page).toHaveURL(new RegExp(`/order/${orderId}\\?paid=1&c=[0-9a-f]{32}$`));
   await expect(page.getByTestId("payment-notice")).toContainText("payment went through");
   await expect(page.getByTestId("invoice-paid")).toHaveText("Payment received");
   await expect(page.getByTestId("receipt-amount")).toHaveText("$10.00");
@@ -387,7 +380,8 @@ test("Session 5: after paying, a Rush order in Spanish shows a receipt with the 
   await page.getByTestId("pay-button").click();
   await expect(page).toHaveURL(/\/dev\/stripe-checkout\/cs_mock_/);
   await page.getByRole("button", { name: "Pay (test)" }).click();
-  await expect(page).toHaveURL(new RegExp(`/order/${orderId}\\?paid=1$`));
+  // Back from paying: the order page with the payer's own access (c).
+  await expect(page).toHaveURL(new RegExp(`/order/${orderId}\\?paid=1&c=[0-9a-f]{32}$`));
 
   const receipt = page.getByTestId("payment-receipt");
   await expect(page.getByTestId("invoice-paid")).toHaveText("Pago recibido");

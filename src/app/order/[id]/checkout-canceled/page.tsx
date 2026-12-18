@@ -3,6 +3,7 @@ import { BrandShell } from "@/components/brand-shell";
 import { getLocaleForOrder, getT } from "@/i18n/server";
 import { translator } from "@/i18n/translate";
 import { env } from "@/lib/env";
+import { orderViewTokenValid, withOrderToken } from "@/lib/order-access";
 import { orderNumber } from "@/lib/orders";
 import { bookingChargeCents } from "@/lib/payments";
 import { formatCents } from "@/lib/pricing";
@@ -18,9 +19,18 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Where Stripe Checkout sends a customer who leaves the booking payment: the booking is not confirmed yet. */
-export default async function CheckoutCanceledPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CheckoutCanceledPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ c?: string }>;
+}) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
+  // Stripe returns here with the customer's own access (c): the buttons keep it, so they open the customer's pages.
+  const { c } = await searchParams;
+  const keep = (path: string) => (orderViewTokenValid(id, c) ? withOrderToken(path, id) : path);
   const { data: order } = await createServiceClient().from("orders").select("id, status, rush, per_bag_cents, language").eq("id", id).maybeSingle();
   if (!order) notFound();
   const t = translator(await getLocaleForOrder(order.language), "order");
@@ -34,11 +44,11 @@ export default async function CheckoutCanceledPage({ params }: { params: Promise
         <p className="text-muted">{waiting ? t("checkoutCanceledBody", { amount }) : t("checkoutCanceledGone")}</p>
         <div className="flex flex-wrap gap-3">
           {waiting ? (
-            <a className="btn btn-gold" href={`/order/${order.id}/pay`} data-testid="checkout-retry">
+            <a className="btn btn-gold" href={keep(`/order/${order.id}/pay`)} data-testid="checkout-retry">
               {t("checkoutCanceledPay")}
             </a>
           ) : (
-            <a className="btn btn-primary" href={`/order/${order.id}`}>
+            <a className="btn btn-primary" href={keep(`/order/${order.id}`)}>
               {t("receiptViewOrder")}
             </a>
           )}

@@ -2,7 +2,7 @@ import "server-only";
 import { createElement } from "react";
 import { payUrl } from "@/lib/checkout";
 import { sendEmail } from "@/lib/email/send";
-import { env } from "@/lib/env";
+import { customerOrderUrl } from "@/lib/order-access";
 import { formatDate, windowLabel } from "@/lib/format";
 import { formatCents, invoiceLineItems } from "@/lib/pricing";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -24,8 +24,9 @@ export function firstNameOf(name: string | null | undefined, fallback = "there")
   return String(name ?? "").trim().split(/\s+/)[0] || fallback;
 }
 
+/** The customer's order page, carrying the customer's own access (c), so it opens the customer view on any device. */
 export function orderUrl(orderId: string) {
-  return `${env.appUrl}/order/${orderId}`;
+  return customerOrderUrl(orderId);
 }
 
 export function invoiceNumber(orderId: string) {
@@ -156,5 +157,5 @@ async function deliveredTipUrl(orderId: string): Promise<string> {
   const { tipAccessFor, tipAccessQuery } = await import("@/lib/tips");
   const access = fresh && pay ? tipAccessFor(fresh, pay.id) : null;
   const query = tipAccessQuery(access);
-  return query ? `${orderUrl(orderId)}?${query.slice(1)}#tip` : `${orderUrl(orderId)}#tip`;
+  return customerOrderUrl(orderId, query ? `?${query.slice(1)}#tip` : "#tip");
 }

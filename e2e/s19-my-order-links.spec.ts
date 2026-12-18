@@ -91,7 +91,7 @@ test("My order: enter your email, get a link, see your orders, open one", async 
   await expect(items.nth(0)).toHaveAttribute("data-testid", `my-order-${second.orderId}`);
   await expect(items.nth(1)).toHaveAttribute("data-testid", `my-order-${first.orderId}`);
   await page.getByTestId(`my-order-${first.orderId}`).getByTestId("my-order-view").click();
-  await expect(page).toHaveURL(new RegExp(`/order/${first.orderId}$`));
+  await expect(page).toHaveURL(new RegExp(`/order/${first.orderId}\\?c=[0-9a-f]{32}$`));
   await expect(page.getByTestId("order-public")).toHaveCount(0);
   // Sign out returns to the signed-out form.
   await page.goto("/my-orders");

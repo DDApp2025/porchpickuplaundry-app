@@ -4,6 +4,7 @@ import { BrandShell } from "@/components/brand-shell";
 import { getLocale, getLocaleForOrder, getT } from "@/i18n/server";
 import { translator } from "@/i18n/translate";
 import { env } from "@/lib/env";
+import { withOrderToken } from "@/lib/order-access";
 import { receiptPdfUrl } from "@/lib/payments";
 import { buildReceipt, buildTipReceipt, resolveReceiptAccess } from "@/lib/receipt";
 import { TipBox } from "@/components/tip-box";
@@ -30,7 +31,7 @@ export default async function ReceiptPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ session_id?: string; payment?: string; tip?: string; t?: string }>;
+  searchParams: Promise<{ session_id?: string; payment?: string; tip?: string; t?: string; c?: string }>;
 }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
@@ -39,6 +40,11 @@ export default async function ReceiptPage({
   // Coming back from Stripe there is no language cookie yet: use the language the order was booked in.
   const locale = access.kind === "ok" || access.kind === "tip" ? await getLocaleForOrder(access.order.language) : await getLocale();
   const t = translator(locale, "order");
+  // "View my order" (Robert, 2026-12-18): reached by the customer's own link (Stripe's return, a receipt link or the
+  // order's link c), it carries the customer's access, so it opens the customer's order page whoever is signed in on
+  // this device. It was a bare /order/<id> link, which an admin's session opened as the staff view of the order.
+  const customerLink = access.kind !== "denied" && Boolean(access.byLink);
+  const orderHref = customerLink ? withOrderToken(`/order/${id}`, id) : `/order/${id}`;
 
   const buttons = (pdf: string | null) => (
     <div className="flex flex-wrap gap-3 pt-2">
@@ -47,7 +53,7 @@ export default async function ReceiptPage({
           {t("receiptDownload")}
         </a>
       ) : null}
-      <a className="btn btn-primary" href={`/order/${id}`} data-testid="receipt-view-order">
+      <a className="btn btn-primary" href={orderHref} data-testid="receipt-view-order">
         {t("receiptViewOrder")}
       </a>
       <a className="btn btn-outline" href={env.marketingUrl} data-testid="receipt-back-site">

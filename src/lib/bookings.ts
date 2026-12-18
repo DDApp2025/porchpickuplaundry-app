@@ -1,11 +1,12 @@
 import "server-only";
+import { payUrl } from "@/lib/checkout";
 import { createElement } from "react";
 import { z } from "zod";
 import { createLoginLink, LINK_TTL_MINUTES } from "@/lib/auth/links";
 import { sendEmail } from "@/lib/email/send";
 import { env } from "@/lib/env";
 import { formatDate, windowLabel } from "@/lib/format";
-import { firstNameOf } from "@/lib/order-notifications";
+import { firstNameOf, orderUrl } from "@/lib/order-notifications";
 import { logOrderEvent, orderNumber, pricingFor, type OrderRow } from "@/lib/orders";
 import { formatCents, orderRunnerPct, orderRushPct, parseBags, parseRush } from "@/lib/pricing";
 import { alertAdminsNewBooking } from "@/lib/admin-alerts";
@@ -266,8 +267,8 @@ async function emailBalanceBeforeBooking(order: OrderRow, dueCents: number) {
     react: createElement(CustomerBalanceBeforeBooking, {
       firstName: firstNameOf(order.name, t("there")),
       orderNumber: orderNumber(order.id),
-      orderUrl: `${env.appUrl}/order/${order.id}`,
-      payUrl: `${env.appUrl}/order/${order.id}/pay`,
+      orderUrl: orderUrl(order.id),
+      payUrl: payUrl(order.id),
       amountFormatted: formatCents(dueCents),
       locale,
     }),
@@ -326,7 +327,6 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[], paidCen
   const win = windowLabel(order.window, locale);
 
   if (order.email) {
-    const link = await createLoginLink({ email: order.email, purpose: "customer", redirectTo: `/order/${order.id}` });
     await sendEmail({
       to: order.email,
       subject: t("confirmationSubject", { number: orderNumber(order.id) }),
@@ -343,8 +343,8 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[], paidCen
         rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date(), locale) : null,
         estimatedTotal: formatCents(order.total_cents),
         paidToday: formatCents(paidCents),
-        statusUrl: link.url,
-        ttlMinutes: LINK_TTL_MINUTES.customer,
+        // The order page with the customer's own access (c): opens the customer view on any device, any time.
+        statusUrl: orderUrl(order.id),
         state: order.status as "pending" | "waiting_for_runners" | "pending_out_of_area",
         locale,
       }),

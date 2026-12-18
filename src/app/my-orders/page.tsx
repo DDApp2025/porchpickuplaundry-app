@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { withOrderToken } from "@/lib/order-access";
 import { BrandShell } from "@/components/brand-shell";
 import { StatusBadge } from "@/components/status-badge";
 import { getLocale, getT } from "@/i18n/server";
@@ -87,7 +88,7 @@ export default async function MyOrdersPage() {
                   </div>
                   <div className="flex items-center gap-3">
                     <StatusBadge status={o.status} />
-                    <Link className="btn btn-outline" href={`/order/${o.id}`} data-testid="my-order-view">
+                    <Link className="btn btn-outline" href={withOrderToken(`/order/${o.id}`, o.id)} data-testid="my-order-view">
                       {t("view")}
                     </Link>
                   </div>

@@ -752,7 +752,7 @@ const en = {
       "Your address may be outside our current service area. We will contact you shortly to let you know if we can serve you.",
     bkCta: "Check your order status",
     bkLink:
-      "This status link works once and expires in {minutes} minutes. After that, open any of our order emails and ask for a fresh link.",
+      "This link opens your order on any phone or computer. It is yours alone, so please do not share it.",
     rowPaidToday: "Paid today",
     bkFinal:
       "You paid {paid} today for the 2-bag minimum. The final total is set when your Linen Concierge counts the bags at pickup. If it is higher, we charge the difference to the same card. It never goes below the minimum.",
