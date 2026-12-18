@@ -1,3 +1,5 @@
+import { EXTRA_CHARGE_RETRIES, netPaid } from "@/lib/payments";
+import { combineTransfers } from "@/lib/stripe-logic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/status-badge";
@@ -16,6 +18,7 @@ export const dynamic = "force-dynamic";
 
 type OrderStatus = Database["public"]["Enums"]["order_status"];
 const STATUSES: OrderStatus[] = [
+  // Not awaiting_payment: only a booking that has not been paid is in it, never a manual target.
   "pending", "pending_out_of_area", "waiting_for_runners", "accepted", "picked_up", "washing",
   "out_for_delivery", "delivered", "completed", "canceled", "no_show",
 ];
@@ -42,14 +45,19 @@ export default async function AdminOrderDetail({
   const { data: o } = await supabase.from("orders").select("*").eq("id", id).maybeSingle();
   if (!o) notFound();
 
-  const [{ data: events }, { data: invoice }, { data: runner }, { data: approvedRunners }, { data: transfer }] = await Promise.all([
+  const [{ data: events }, { data: invoice }, { data: runner }, { data: approvedRunners }, { data: transferParts }] = await Promise.all([
     supabase.from("order_events").select("*").eq("order_id", id).order("created_at", { ascending: true }),
     supabase.from("invoices").select("*").eq("order_id", id).maybeSingle(),
     o.runner_id ? supabase.from("runners").select("id, name, email, phone").eq("id", o.runner_id).maybeSingle() : Promise.resolve({ data: null }),
     // Only Linen Concierges who finished Stripe payout setup can take orders.
     supabase.from("runners").select("id, name, service_zips").eq("status", "approved").eq("stripe_ready", true).order("name"),
-    supabase.from("transfers").select("status, stripe_transfer_id, failure_reason, transferred_at").eq("order_id", id).maybeSingle(),
+    supabase.from("transfers").select("status, amount_cents, stripe_transfer_id, failure_reason, transferred_at, updated_at").eq("order_id", id).order("part"),
   ]);
+  // An order's share can go out in parts (one per customer charge); shown as one line.
+  const transfer = combineTransfers(transferParts);
+  const { data: payments } = await supabase.from("payments").select("*").eq("order_id", id).order("created_at");
+  const collected = netPaid(payments ?? []);
+  const balanceDue = invoice?.status === "unpaid" && (payments ?? []).length ? Math.max(0, invoice.amount_cents - collected) : 0;
 
   const actorIds = Array.from(new Set((events ?? []).map((e) => e.actor_id).filter((v): v is string => Boolean(v))));
   const { data: actors } = actorIds.length
@@ -104,6 +112,37 @@ export default async function AdminOrderDetail({
                 </span>
               ) : (
                 "Not issued yet"
+              )
+            }
+          />
+          {balanceDue > 0 ? (
+            <Row
+              label="Unpaid balance"
+              value={
+                <span className="text-red-800" data-testid="admin-balance-due">
+                  {formatCents(balanceDue)} due ({formatCents(collected)} collected so far). Card retries: {o.extra_charge_retries} of {EXTRA_CHARGE_RETRIES}
+                  {o.extra_charge_last_attempt_at ? `, last try ${formatDateTime(o.extra_charge_last_attempt_at)}` : ""}. The customer cannot book again until it is paid.
+                </span>
+              }
+            />
+          ) : null}
+          <Row
+            label="Card payments"
+            value={
+              payments?.length ? (
+                <ul className="space-y-1" data-testid="admin-payments">
+                  {payments.map((p) => (
+                    <li key={p.id}>
+                      {formatCents(p.amount_cents)} {p.kind.replace("_", " ")}: {p.status}
+                      {p.paid_at ? ` ${formatDateTime(p.paid_at)}` : ""}
+                      {p.card_last4 ? `, card ending ${p.card_last4}` : ""}
+                      {p.refunded_cents > 0 ? `, refunded ${formatCents(p.refunded_cents)}` : ""}
+                      {p.failure_message ? <span className="block text-xs text-red-800">{p.failure_message}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                "None"
               )
             }
           />
@@ -213,7 +252,7 @@ export default async function AdminOrderDetail({
         <ActionForm action="order-status" className="space-y-2">
           <input type="hidden" name="order_id" value={o.id} />
           <label className="block">
-            <span className="field-label">Correct the status (no email is sent to the customer)</span>
+            <span className="field-label">Correct the status (no email is sent to the customer, except the refund notice when it is set to canceled or no show)</span>
             <select name="status" className="field" defaultValue={o.status}>
               {STATUSES.map((s) => (
                 <option key={s} value={s}>

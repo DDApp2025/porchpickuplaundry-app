@@ -1,14 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
 import useSWR from "swr";
 import type { AvailableOrder } from "@/app/concierge/available-data";
 import { useLocale, useT } from "@/i18n/client";
 import { formatDate, windowLabel } from "@/lib/format";
 import { formatCents } from "@/lib/pricing";
 import { rushRunnerLine } from "@/lib/rush";
-import { acceptOrder } from "./actions";
+import { PostForm } from "@/components/action-form";
+import { SubmitButton } from "@/components/submit-button";
 
 const fetcher = async (url: string): Promise<{ orders: AvailableOrder[] }> => {
   const res = await fetch(url, { cache: "no-store" });
@@ -17,7 +16,6 @@ const fetcher = async (url: string): Promise<{ orders: AvailableOrder[] }> => {
 };
 
 export function AvailableOrders({ initial, canAccept = true, runnerPct }: { initial: AvailableOrder[]; canAccept?: boolean; runnerPct: number }) {
-  const router = useRouter();
   const t = useT("runner");
   const locale = useLocale();
   const { data, error, mutate, isValidating } = useSWR("/api/concierge/available", fetcher, {
@@ -25,36 +23,7 @@ export function AvailableOrders({ initial, canAccept = true, runnerPct }: { init
     fallbackData: { orders: initial },
     revalidateOnFocus: true,
   });
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
-  const [message, setMessage] = useState<string | null>(null);
-  const [pendingId, setPendingId] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
-
-  const orders = (data?.orders ?? []).filter((o) => !hidden.has(o.id));
-
-  function accept(id: string) {
-    setMessage(null);
-    setPendingId(id);
-    // Optimistic: take it off the list right away; put it back if the claim fails for a reason other than losing the race.
-    setHidden((prev) => new Set(prev).add(id));
-    startTransition(async () => {
-      const result = await acceptOrder(id);
-      setPendingId(null);
-      if (result.ok) {
-        router.push(`/concierge/order/${result.orderId}?notice=${encodeURIComponent(t("acceptedNotice"))}`);
-        return;
-      }
-      setMessage(result.message);
-      if (!result.taken && canAccept) {
-        setHidden((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        });
-      }
-      await mutate();
-    });
-  }
+  const orders = data?.orders ?? [];
 
   return (
     <div>
@@ -64,11 +33,6 @@ export function AvailableOrders({ initial, canAccept = true, runnerPct }: { init
           {isValidating ? t("checking") : t("refreshNow")}
         </button>
       </div>
-      {message ? (
-        <p className="mb-3 rounded-lg border border-gold bg-gold-light px-3 py-2 text-sm" role="alert">
-          {message}
-        </p>
-      ) : null}
       {error ? (
         <p className="mb-3 text-sm text-red-800" role="alert">
           {t("refreshError")}
@@ -111,14 +75,15 @@ export function AvailableOrders({ initial, canAccept = true, runnerPct }: { init
                 </p>
               ) : null}
               {canAccept ? (
-                <button
-                  type="button"
-                  className="btn btn-gold w-full mt-3"
-                  onClick={() => accept(o.id)}
-                  disabled={pendingId !== null}
-                >
-                  {pendingId === o.id ? t("accepting") : t("accept")}
-                </button>
+                // A plain form post, like every other Linen Concierge button (see /concierge/act): it works before
+                // the page's script has loaded, and the server answers with the order page (or this list with
+                // the reason). Accepting with a client-side server action lost clicks made before hydration.
+                <PostForm endpoint="/concierge/act" action="accept">
+                  <input type="hidden" name="order_id" value={o.id} />
+                  <SubmitButton className="btn btn-gold w-full mt-3" pendingLabel={t("accepting")}>
+                    {t("accept")}
+                  </SubmitButton>
+                </PostForm>
               ) : (
                 // Item 17: no Accept until the bank account is added; this goes straight to the secure form.
                 <a className="btn btn-outline w-full mt-3" href="/concierge/profile/stripe/start" data-testid="accept-needs-bank">

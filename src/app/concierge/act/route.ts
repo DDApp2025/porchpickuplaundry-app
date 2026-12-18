@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getT } from "@/i18n/server";
 import { env } from "@/lib/env";
-import { advanceAction, noShowAction, releaseAction } from "@/app/concierge/(portal)/order/[id]/actions";
+import { acceptAction, advanceAction, noShowAction, releaseAction } from "@/app/concierge/(portal)/order/[id]/actions";
 
 const ACTIONS: Record<string, (formData: FormData) => Promise<string>> = {
+  accept: acceptAction,
   advance: advanceAction,
   release: releaseAction,
   "no-show": noShowAction,

@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { alertAdminsLateRushOrders, alertAdminsUnacceptedOrders } from "@/lib/admin-alerts";
 import { isCronAuthorized } from "@/lib/cron";
+import { cancelUnpaidBookings, remindUnpaidBookings, retryDeclinedExtraCharges } from "@/lib/payments";
 import { remindRunnersBankAccount } from "@/lib/runners";
+import { sweepUnfinishedTransfers } from "@/lib/transfers";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +12,9 @@ export const dynamic = "force-dynamic";
  * GitHub Actions workflow .github/workflows/scheduled-alerts.yml (Vercel's free plan runs cron only once a
  * day, which is too slow for a 2 hour alert). Each order is alerted once per time it is open to Linen Concierges.
  * The same run emails admins once about each Rush order not delivered by 8 PM on its pickup day, and emails
- * approved Linen Concierges whose bank account is still missing (24 and 72 hours after approval, item 17).
+ * approved Linen Concierges whose bank account is still missing (24 and 72 hours after approval, item 17),
+ * reminds once (after 1 hour) and then cancels (after 24 hours) bookings whose card payment never went through,
+ * and retries the saved card once a day, up to 3 times, after it was declined for the extra at pickup.
  */
 async function run(request: NextRequest) {
   if (!isCronAuthorized(request.headers.get("authorization"))) {
@@ -28,8 +32,22 @@ async function run(request: NextRequest) {
       console.error("[cron:bank-reminders]", e);
       bankReminders = "failed";
     }
+    // Each step separate, so one problem never stops the others.
+    const step = async <T,>(name: string, fn: () => Promise<T[]>): Promise<number | string> => {
+      try {
+        return (await fn()).length;
+      } catch (e) {
+        console.error(`[cron:${name}]`, e);
+        return "failed";
+      }
+    };
+    const unpaidReminded = await step("unpaid-reminders", () => remindUnpaidBookings(now));
+    const unpaidCanceled = await step("unpaid-bookings", () => cancelUnpaidBookings(now));
+    const cardRetries = await step("card-retries", () => retryDeclinedExtraCharges(now));
+    // Last: a share left unsent (or partly sent) by an earlier call is sent now.
+    const transfersSwept = await step("transfers", () => sweepUnfinishedTransfers(now));
     return NextResponse.json(
-      { ok: true, checked: result.checked, alerted: result.alerted.length, rushLate: late.alerted.length, bankReminders },
+      { ok: true, checked: result.checked, alerted: result.alerted.length, rushLate: late.alerted.length, bankReminders, unpaidReminded, unpaidCanceled, cardRetries, transfersSwept },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (e) {

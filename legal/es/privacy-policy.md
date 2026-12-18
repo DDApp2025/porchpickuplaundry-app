@@ -11,7 +11,9 @@ Esta política explica qué información recopilamos cuando usted reserva una re
 
 ## 1. Información que recopilamos
 
-**Clientes:** nombre, número de teléfono, correo electrónico, dirección de recogida, fecha y horario de recogida, número de bolsas, notas del pedido, historial de pedidos, facturas y estado de pago. Los pagos con tarjeta y con cuenta bancaria los procesa Stripe, Inc.; nosotros no recopilamos ni guardamos el número de su tarjeta. Stripe comparte con nosotros el estado del pago y datos limitados de la tarjeta (como la marca de la tarjeta y los últimos 4 dígitos).
+**Clientes:** nombre, número de teléfono, correo electrónico, dirección de recogida, fecha y horario de recogida, número de bolsas, notas del pedido, historial de pedidos, facturas y estado de pago. Los pagos con tarjeta los procesa Stripe, Inc. Al hacer su reserva, Stripe guarda su tarjeta para que podamos cobrarle al recoger, como lo describen nuestros Términos de Servicio; nosotros no recopilamos ni guardamos el número de su tarjeta. Stripe comparte con nosotros el estado del pago, los identificadores que Stripe asigna a su registro de cliente y a su tarjeta guardada, datos limitados de la tarjeta (como la marca de la tarjeta y los últimos 4 dígitos) y un enlace al recibo de Stripe. **[REVISIÓN DEL ABOGADO]**
+
+**Personas fuera de nuestra área de servicio:** si su código postal está fuera de nuestra área de servicio, usted puede darnos su correo electrónico y su código postal para unirse a nuestra lista para cuando ampliemos el servicio. Los guardamos solo para avisarle cuando empecemos a dar servicio en su área, y no los usamos para nada más. Usted puede pedirnos que los eliminemos en cualquier momento escribiendo a info@nraai.com. **[REVISIÓN DEL ABOGADO]**
 
 **Linen Concierges:** nombre, correo electrónico, teléfono, domicilio, área de servicio, datos del vehículo, datos de la licencia de conducir, datos del seguro de auto, datos de la lavadora y la secadora, datos de contacto de la referencia, y documentos subidos (foto de la licencia de conducir, registro del vehículo, tarjeta del seguro, y foto de la lavadora y la secadora). Los Linen Concierges dan sus datos bancarios y fiscales directamente a Stripe, Inc. al configurar sus pagos; nosotros solo recibimos el estado de su cuenta de Stripe y el identificador que Stripe le asigna. También guardamos un registro de pedidos, ganancias y transferencias.
 
@@ -23,6 +25,7 @@ Esta política explica qué información recopilamos cuando usted reserva una re
 - para verificar que los Linen Concierges cumplan nuestros requisitos y para pagarles;
 - para enviar por correo electrónico actualizaciones de los pedidos, facturas, recordatorios de pago y enlaces para iniciar sesión;
 - para responder preguntas y atender reportes de artículos perdidos o dañados;
+- para avisar a las personas de nuestra lista de ampliación cuando empecemos a dar servicio en su área; **[REVISIÓN DEL ABOGADO]**
 - para mantener seguro el servicio y prevenir fraudes;
 - para cumplir con obligaciones legales y fiscales.
 
@@ -32,7 +35,7 @@ No vendemos información personal. No la usamos para publicidad de terceros.
 
 - **Los Linen Concierges** de su zona solo ven el código postal y la zona, la fecha y el horario de recogida, el número estimado de bolsas y si se eligió el servicio Rush, en los pedidos que pueden aceptar. No ven su nombre, su teléfono ni su dirección. El Linen Concierge que acepta su pedido ve entonces su nombre, su teléfono, la dirección de recogida, el horario de recogida, el número de bolsas y las notas del pedido. Los clientes ven el nombre de pila de su Linen Concierge.
 - **Nuestro personal** ve la información necesaria para operar el servicio.
-- **Los proveedores de servicios** que hospedan o prestan el servicio por nosotros: Vercel (hospedaje del sitio web), Supabase (base de datos, inicio de sesión y almacenamiento privado de archivos), Resend (envío de correos electrónicos) y Stripe (pagos con tarjeta y cuenta bancaria y pagos a los Linen Concierges, incluida la información de identidad y fiscal que los Linen Concierges le dan a Stripe). Ellos procesan la información solo según nuestras instrucciones, excepto que Stripe también procesa la información de pagos y depósitos conforme a su propia política de privacidad, según lo exigen los servicios financieros.
+- **Los proveedores de servicios** que hospedan o prestan el servicio por nosotros: Vercel (hospedaje del sitio web), Supabase (base de datos, inicio de sesión y almacenamiento privado de archivos), Resend (envío de correos electrónicos) y Stripe (pagos con tarjeta, tarjetas guardadas y pagos a los Linen Concierges, incluida la información de identidad y fiscal que los Linen Concierges le dan a Stripe). Ellos procesan la información solo según nuestras instrucciones, excepto que Stripe también procesa la información de pagos y depósitos conforme a su propia política de privacidad, según lo exigen los servicios financieros.
 - **Las autoridades**, cuando la ley lo exige.
 
 El Linen Concierge asignado a su pedido ve su nombre, su dirección de recogida, su número de teléfono y los detalles de su pedido únicamente para poder completar su pedido. Su contrato con nosotros le exige usar esta información solo para ese pedido, mantenerla en privado y borrar cualquier nota una vez que el pedido se entregue. **[REVISIÓN DEL ABOGADO]**

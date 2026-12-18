@@ -17,9 +17,12 @@ import { translator, type Translator } from "@/i18n/translate";
 import { saveOrderLanguage } from "@/lib/language";
 import { areaForZip, normalizeZip } from "@/lib/service-areas";
 import { countReadyRunners } from "@/lib/runners";
+import { bookingChargeCents, openCardCheckout, unpaidBalanceFor } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
+import { claimNotice } from "@/lib/throttle";
 import AdminOutOfArea from "@/emails/admin-out-of-area";
+import CustomerBalanceBeforeBooking from "@/emails/customer-balance-before-booking";
 import CustomerBookingConfirmation from "@/emails/customer-booking-confirmation";
 import RunnerOrderAvailable from "@/emails/runner-order-available";
 
@@ -63,9 +66,18 @@ function bookingSchema(t: Translator<"booking">) {
 export type BookingFieldError = { field: string; message: string };
 
 export type BookingResult =
-  | { ok: true; spam?: false; order: OrderRow }
+  /** checkoutUrl: Stripe Checkout for the 2-bag minimum; the booking is confirmed once that payment succeeds. */
+  | { ok: true; spam?: false; order: OrderRow; checkoutUrl: string }
   | { ok: true; spam: true }
-  | { ok: false; errors: BookingFieldError[] };
+  /** Form problems (one message per field). */
+  | { ok: false; errors: BookingFieldError[]; outOfArea?: undefined; blocked?: undefined }
+  /** The ZIP is outside the service area: nothing was created or charged; the waitlist is offered. */
+  | { ok: false; outOfArea: true; zip: string; message: string; errors?: undefined; blocked?: undefined }
+  /**
+   * The email has an unpaid balance on an earlier order: no new booking until it is paid. The answer says nothing
+   * about that order (anyone can type an email); the Pay link is emailed to that address instead.
+   */
+  | { ok: false; blocked: true; message: string; errors: BookingFieldError[]; outOfArea?: undefined };
 
 /**
  * Reads the same fields the porchpickuplaundry.com pickup form submits (plus an optional email).
@@ -96,10 +108,13 @@ export function readBookingFields(input: Record<string, unknown>) {
 }
 
 /**
- * Creates an order from a booking. Status:
- *   pending_out_of_area  if the ZIP is not in settings.service_area_zips (admin is emailed)
+ * Refuses a ZIP outside settings.service_area_zips (no order, no charge; the admins are emailed) and a customer
+ * with an unpaid balance on an earlier order. Otherwise creates an order from the booking and opens Stripe Checkout for the charge at booking (the 2-bag minimum,
+ * plus Rush; the card is saved). The order waits in awaiting_payment, unseen by Linen Concierges and with no
+ * emails sent, until that payment succeeds; then confirmPaidBooking sets its status:
  *   waiting_for_runners  if fewer than the launch threshold of Linen Concierges are approved and set up with Stripe
  *   pending              otherwise (approved Linen Concierges serving that ZIP are emailed)
+ * A booking that is never paid is canceled by the cron after 24 hours.
  */
 export async function createBooking(raw: ReturnType<typeof readBookingFields>): Promise<BookingResult> {
   // Spam bots fill the hidden honeypot field. Pretend success and store nothing.
@@ -129,10 +144,27 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
   const supabase = createServiceClient();
   const settings = await getSettings();
 
-  const inArea = settings.service_area_zips.includes(zip);
-  const launched = (await countReadyRunners()) >= settings.launch_runner_threshold;
-  const status = !inArea ? "pending_out_of_area" : !launched ? "waiting_for_runners" : "pending";
+  // Outside the service area: checked before anything is created or charged. The admins hear about each
+  // attempt (where demand is), and the customer is offered the waitlist.
+  if (!settings.service_area_zips.includes(zip)) {
+    // At most one admin email a day per person (email, else phone) and ZIP.
+    const who = input.email ?? input.phone.replace(/\D/g, "");
+    if (await claimNotice("out_of_area", `${who}:${zip}`, 24 * 3600_000)) await alertAdminsOutOfArea(settings.admin_emails, { ...input, zip });
+    return { ok: false, outOfArea: true, zip, message: t("outOfArea") };
+  }
 
+  // A customer with an unpaid balance on an earlier order cannot book again until it is paid.
+  if (input.email) {
+    const unpaid = await unpaidBalanceFor(input.email);
+    if (unpaid) {
+      // The Pay link goes to that address (at most once an hour), never into the answer.
+      if (await claimNotice("balance_before_booking", input.email, 3600_000)) await emailBalanceBeforeBooking(unpaid.order, unpaid.dueCents);
+      const message = t("blockedUnpaid");
+      return { ok: false, blocked: true, message, errors: [{ field: "form", message }] };
+    }
+  }
+
+  const status = "awaiting_payment" as const;
   const price = pricingFor(settings, bags, { rush: input.rush });
 
   // Find or create the customer record (guests allowed: profile_id stays null until they sign in).
@@ -196,12 +228,95 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
   await saveOrderLanguage(order.id, raw.language);
   order.language = raw.language;
 
-  await logOrderEvent({ orderId: order.id, eventType: "status_change", to: status, note: `Booked from ${order.source}` });
-  await sendBookingEmails(order, settings.admin_emails);
-  return { ok: true, order };
+  await logOrderEvent({ orderId: order.id, eventType: "status_change", to: status, note: `Booked from ${order.source}, waiting for the card payment` });
+
+  // The charge at booking: the 2-bag minimum at the booked price, plus Rush.
+  try {
+    const checkout = await openCardCheckout(order, "booking", bookingChargeCents(settings, order.rush, order.per_bag_cents), raw.language);
+    if (checkout.kind !== "redirect") throw new Error("A new booking cannot be paid already");
+    return { ok: true, order, checkoutUrl: checkout.url };
+  } catch (e) {
+    console.error(`[bookings] could not open Checkout for order ${order.id}:`, e instanceof Error ? e.message : e);
+    // Nothing could be paid: close the booking now (no reminder, no 24 hour wait); the customer simply tries again.
+    const { data: closed } = await supabase
+      .from("orders")
+      .update({ status: "canceled", canceled_at: new Date().toISOString(), canceled_reason: "Payment page could not be opened", total_cents: 0, platform_fee_cents: 0, runner_payout_cents: 0, rush_fee_cents: 0 })
+      .eq("id", order.id)
+      .eq("status", "awaiting_payment")
+      .select("id")
+      .maybeSingle();
+    if (closed) await logOrderEvent({ orderId: order.id, eventType: "status_change", from: "awaiting_payment", to: "canceled", note: "Payment page could not be opened" });
+    return { ok: false, errors: [{ field: "form", message: t("paymentFailed", { email: CONTACT_EMAIL }) }] };
+  }
 }
 
-async function sendBookingEmails(order: OrderRow, adminEmails: string[]) {
+/** The Pay link for an earlier order's unpaid balance, to that order's email (a booking with it was refused). */
+async function emailBalanceBeforeBooking(order: OrderRow, dueCents: number) {
+  if (!order.email) return;
+  const locale = toLocale(order.language);
+  const t = translator(locale, "email");
+  await sendEmail({
+    to: order.email,
+    subject: t("subjBalanceBeforeBooking", { order: orderNumber(order.id) }),
+    template: "customer-balance-before-booking",
+    relatedOrderId: order.id,
+    react: createElement(CustomerBalanceBeforeBooking, {
+      firstName: firstNameOf(order.name, t("there")),
+      orderNumber: orderNumber(order.id),
+      orderUrl: `${env.appUrl}/order/${order.id}`,
+      payUrl: `${env.appUrl}/order/${order.id}/pay`,
+      amountFormatted: formatCents(dueCents),
+      locale,
+    }),
+  });
+}
+
+/** Emails every admin about a booking attempt outside the service area (no order was created). */
+async function alertAdminsOutOfArea(adminEmails: string[], b: { name: string; email?: string; phone: string; street: string; city: string; zip: string; pickup_date: string }) {
+  for (const admin of adminEmails) {
+    await sendEmail({
+      to: admin,
+      subject: `Booking attempt outside the service area: ZIP ${b.zip}`,
+      template: "admin-out-of-area",
+      react: createElement(AdminOutOfArea, {
+        customerName: b.name,
+        email: b.email ?? null,
+        phone: b.phone,
+        street: b.street,
+        city: b.city,
+        zip: b.zip,
+        pickupDate: formatDate(b.pickup_date, "en"),
+      }),
+    });
+  }
+}
+
+/**
+ * The booking payment succeeded: the order leaves awaiting_payment (once: the update is conditional) for
+ * pending or waiting_for_runners, worked out now, and the booking emails go out. (The ZIP was checked before
+ * the payment, so a paid booking is never outside the service area.)
+ */
+export async function confirmPaidBooking(orderId: string): Promise<OrderRow | null> {
+  const supabase = createServiceClient();
+  const { data: order } = await supabase.from("orders").select("*").eq("id", orderId).maybeSingle();
+  if (!order || order.status !== "awaiting_payment") return null;
+  const settings = await getSettings();
+  const launched = (await countReadyRunners()) >= settings.launch_runner_threshold;
+  const status = !launched ? "waiting_for_runners" : "pending";
+  const { data: confirmed } = await supabase
+    .from("orders")
+    .update({ status })
+    .eq("id", orderId)
+    .eq("status", "awaiting_payment")
+    .select("*")
+    .maybeSingle();
+  if (!confirmed) return null;
+  await logOrderEvent({ orderId, eventType: "status_change", from: "awaiting_payment", to: status, note: "Booking paid" });
+  await sendBookingEmails(confirmed, settings.admin_emails, bookingChargeCents(settings, confirmed.rush, confirmed.per_bag_cents));
+  return confirmed;
+}
+
+async function sendBookingEmails(order: OrderRow, adminEmails: string[], paidCents: number) {
   const locale: Locale = toLocale(order.language);
   const t = translator(locale, "booking");
   const pickupDate = formatDate(order.pickup_date, locale);
@@ -219,10 +334,11 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[]) {
         orderNumber: orderNumber(order.id),
         pickupDate,
         windowLabel: win,
-        bags: order.estimated_bags === 1 ? t("under2") : t("bagsN", { n: order.estimated_bags }),
+        bags: order.estimated_bags === 1 ? t("bagsOne") : t("bagsN", { n: order.estimated_bags }),
         rush: order.rush,
         rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date(), locale) : null,
         estimatedTotal: formatCents(order.total_cents),
+        paidToday: formatCents(paidCents),
         statusUrl: link.url,
         ttlMinutes: LINK_TTL_MINUTES.customer,
         state: order.status as "pending" | "waiting_for_runners" | "pending_out_of_area",
@@ -231,29 +347,8 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[]) {
     });
   }
 
-  // Every booking alerts the admins. One outside the service area gets the out-of-area email instead,
-  // which asks the admin to act, so admins get one email per booking either way.
-  if (order.status !== "pending_out_of_area") await alertAdminsNewBooking(order, adminEmails);
-
-  if (order.status === "pending_out_of_area") {
-    for (const admin of adminEmails) {
-      await sendEmail({
-        to: admin,
-        subject: `Booking outside the service area: ZIP ${order.zip}`,
-        template: "admin-out-of-area",
-        relatedOrderId: order.id,
-        react: createElement(AdminOutOfArea, {
-          orderNumber: orderNumber(order.id),
-          customerName: order.name,
-          street: order.street,
-          city: order.city,
-          zip: order.zip,
-          pickupDate,
-          adminOrderUrl: `${env.appUrl}/admin/orders/${order.id}`,
-        }),
-      });
-    }
-  }
+  // Every booking alerts the admins.
+  await alertAdminsNewBooking(order, adminEmails);
 
   if (order.status === "pending") await notifyRunnersOfNewOrder(order);
 }

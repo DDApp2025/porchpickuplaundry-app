@@ -38,7 +38,7 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 
 - [x] Separate Porch Pickup Laundry Stripe account and sandbox under Robert's login
 - [x] Connect: Express, separate charges and transfers, Stripe-hosted signup, platform pays fees and covers losses (Robert approved the agreement and responsibilities)
-- [x] Cards and ACH Direct Debit on; branding (logo, navy, gold) on Checkout and Linen Concierge signup
+- [x] Cards and ACH Direct Debit on (the app is now card only, so customers no longer see ACH; see `docs/UPFRONT_PAYMENTS.md`); branding (logo, navy, gold) on Checkout and Linen Concierge signup
 - [x] Two webhooks to https://app.porchpickuplaundry.com/api/stripe/webhook; test keys in Vercel Production and Preview; a signed test event delivered with 200
 - [ ] Public business details and 1099 settings: at go-live (they need account activation)
 
@@ -48,7 +48,7 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 - [x] Fixed: the Available list refresh failed (route path left behind by the rename)
 - [x] Rush test booking made (order 578167D6, customer info+testcustomer@nraai.com)
 - [ ] Waiting on Robert: set "Linen Concierges needed to launch" to 1 in /admin/settings for the test (it holds bookings until 3 are ready), and set it back to 3 afterward
-- [ ] Accept, picked up with a specialty item, card payment, delivered and 86 percent payout, bank account payment, reply-to check, clean up test data
+- [ ] With upfront card payments: booking payment and receipt page, accept, picked up with a specialty item (automatic extra charge and receipt), a declined extra charge and the Pay link, a cancel refund, delivered and 86 percent payout, reply-to check, clean up test data
 
 ## Part E: Go live
 
@@ -83,6 +83,20 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
   - Privacy Policy 1: cookie sentence now points to Section 7
   - Privacy Policy 3: two new paragraphs (what the assigned Linen Concierge sees and may do with it; what we give Stripe for payouts)
   - Privacy Policy 3: first bullet corrected to match the app. Before accepting, Linen Concierges see only ZIP and area, date and window, estimated bags and Rush; name, phone and street only after they accept
+  - Upfront card payments, added 2026-12-17 (price $34.99 per bag, 2-bag minimum $69.98, Rush minimum $87.48, no under-2-bags fee), each marked [ATTORNEY REVIEW]:
+  - Terms of Service 1: the ZIP is checked before payment; outside the service area no booking is taken and nothing is charged; the customer may leave email and ZIP for when we expand
+  - Terms of Service 2.2: booking confirmed only after the booking payment succeeds
+  - Terms of Service 3.1 and 3.2: new prices, fewer than 2 bags billed as the 2-bag minimum, specialty items and Rush, the price never goes down
+  - Terms of Service 4.1 to 4.6 (replaces old 4.1 to 4.3): authorization to charge the card at booking (one reminder after 1 hour, unpaid bookings canceled after 24 hours), to save the card with Stripe, and to charge the saved card automatically at pickup for extra bags or specialty items; card payments only; a receipt after each charge; if the extra charge fails, the Linen Concierge still takes the laundry, we email a Pay link, retry the saved card once a day for 3 days with an email each time, the customer must pay within [PAYMENT TERMS] and cannot book again until it is paid. Look most closely at the automatic charge authorization in 4.3
+  - Terms of Service 5.1 to 5.6 (replaces old 5.1 to 5.3): full refund before a Linen Concierge accepts; after acceptance and before pickup, refund minus the $10 late cancel fee; no refund after pickup; no show keeps $10 and refunds the rest; our cancels follow the same rules; refunds per 9.2
+  - Terms of Service 9.2: refunds to the card paid with, newest charge first; 10.1: card only wording; 11.1 and 12.1: receipts added to electronic notices and transactional emails
+  - Contractor agreement 6.1: $34.99 per bag, fewer than 2 bags billed as the 2-bag minimum, under-minimum delivery fee removed
+  - Contractor agreement 6.2: the $10 late cancel or no show fee is kept from the customer's booking payment
+  - Contractor agreement 6.4: at delivery the Linen Concierge is paid 86 percent of the amount collected so far, and the rest when the customer pays a declined balance
+  - Contractor agreement 6.5: customers pay by card only, charged at booking and automatically at pickup; if the extra charge is declined the Linen Concierge still takes the bags
+  - Privacy Policy 1: Stripe saves the customer's card; what Stripe shares with us (customer and card identifiers, brand, last 4, receipt link); Privacy Policy 3: Stripe listed for card payments and saved cards, not bank accounts
+  - Privacy Policy 1 and 2: expansion email list (email and ZIP of people outside the service area, used only to tell them when we serve their area, removed on request). Question for the attorney: whether the "we now serve your area" email is a commercial message under CAN-SPAM (Privacy Policy 8 and Terms 12.2 say we send no marketing emails), and how long to keep the list
+  - Decided by Robert 2026-12-17 and now in the drafts: outside the service area nothing is charged (no booking, email list instead), and when the extra charge at pickup fails the Linen Concierge still takes the bags, the card is retried daily for 3 days, and the customer cannot book again until the balance is paid
   - Questions for the attorney the drafts leave open: partial refunds and what happens with no later payouts (6.9); whether withdrawing electronic consent may end the ability to accept orders (14.4); whether the application checkbox is enough E-SIGN consent or a separate checkbox is needed; separate IRS consent for electronic 1099s (Stripe collects it); Nevada 603A small-business exemption and opt-out deadline; whether the account-security and fraud clauses affect contractor status
   - Filled in 2026-12-17 from Robert: mailing address 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148 (legal pages and every email footer), contact email info@nraai.com, paper copies free of charge, no phone shown (the [PHONE] placeholders in the terms and liability disclaimer were removed)
   - Privacy Policy 7: Cookies and browser storage

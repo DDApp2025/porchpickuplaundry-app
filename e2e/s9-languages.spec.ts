@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedApprovedRunner } from "./admin-helpers";
 import { extractLink, latestEmail, openSignInLink, service, signInAsAdmin, signInAsRunner, uniqueEmail } from "./helpers";
+import { payOnCheckout } from "./payment-helpers";
+
+// Every test here opens many pages, several of them routes no earlier test opened. The dev server compiles a route
+// on its first visit (20 to 40 seconds apiece on this machine, more when memory is short), so these tests need
+// more than the default 90 seconds (as s7 does).
+test.describe.configure({ timeout: 240_000 });
 
 // LAUNCH_PLAN.md item 13: English and Spanish with a switch in the top bar.
 
@@ -29,7 +35,7 @@ test("Languages: the switch changes the page and the choice is remembered", asyn
   await sw.getByRole("button", { name: "Español" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(ES_HEADLINE);
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
-  await expect(page.getByTestId("runner-stat")).toHaveText(["$60.20", "86%", "$0"]);
+  await expect(page.getByTestId("runner-stat")).toHaveText(["$60.18", "86%", "$0"]);
 
   // Remembered after a reload and on other pages.
   await page.reload();
@@ -98,10 +104,16 @@ test("Languages: a Spanish booking gets Spanish messages, emails and order page"
   const email = uniqueEmail("s9-es-customer");
   const res = await request.post("/api/bookings", { multipart: { ...base, email }, headers: { Accept: "application/json" } });
   expect(res.status()).toBe(201);
-  const { orderId, statusUrl } = await res.json();
+  const { orderId, statusUrl, checkoutUrl } = await res.json();
   expect(statusUrl).toContain("?lang=es");
   const { data: order } = await service().from("orders").select("language").eq("id", orderId).single();
   expect(order?.language).toBe("es");
+
+  // Pay the 2-bag minimum: the receipt page Stripe returns to is in Spanish, then the emails go out.
+  await page.goto(checkoutUrl);
+  await payOnCheckout(page, orderId);
+  await expect(page.getByTestId("receipt-heading")).toHaveText("Pago recibido");
+  await expectFullyTranslated(page, "es receipt page");
 
   const mail = await latestEmail(email, { template: "customer-booking-confirmation" });
   expect(mail.subject).toContain("Recibimos su solicitud");

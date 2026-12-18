@@ -1,3 +1,4 @@
+import { combineTransfers } from "@/lib/stripe-logic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/status-badge";
@@ -69,14 +70,18 @@ export default async function RunnerOrderPage({
   const service = createServiceClient();
   const { data: o } = await service.from("orders").select("*").eq("id", id).eq("runner_id", runner.id).maybeSingle();
   if (!o) notFound();
-  const [{ data: events }, { data: invoice }, { data: transfer }] = await Promise.all([
+  const [{ data: events }, { data: invoice }, { data: transferParts }] = await Promise.all([
     service.from("order_events").select("*").eq("order_id", id).order("created_at", { ascending: false }),
-    service.from("invoices").select("status").eq("order_id", id).maybeSingle(),
-    service.from("transfers").select("status").eq("order_id", id).maybeSingle(),
+    service.from("invoices").select("status, amount_cents").eq("order_id", id).maybeSingle(),
+    service.from("transfers").select("status, amount_cents, stripe_transfer_id, failure_reason, transferred_at, updated_at").eq("order_id", id).order("part"),
   ]);
+  const transfer = combineTransfers(transferParts);
+  // The extra charge at pickup was declined and the balance is still open.
+  const { data: failedExtra } = await service.from("payments").select("amount_cents").eq("order_id", id).eq("kind", "pickup_extra").eq("status", "failed").order("created_at", { ascending: false }).limit(1);
+  const declined = invoice?.status === "unpaid" && failedExtra?.length ? failedExtra[0].amount_cents : 0;
 
   const step = RUNNER_NEXT_STEP[o.status];
-  const settings = step?.to === "picked_up" ? await getSettings() : null;
+  const settings = step?.to === "picked_up" || declined ? await getSettings() : null;
   const canAct = runner.status === "approved";
   const address = `${o.street}, ${o.city}, ${o.state} ${o.zip}`;
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
@@ -104,6 +109,11 @@ export default async function RunnerOrderPage({
           <strong className="block text-navy" data-testid="rush-deadline">{rushRunnerLine(o.pickup_date, new Date(), locale)}</strong>
           {t("rushOrderNote")}
         </p>
+      ) : null}
+      {declined ? (
+        <div className="rounded-lg border-2 border-red-400 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert" data-testid="charge-declined">
+          {t("chargeFailed", { amount: formatCents(declined), pct: settings ? runnerSharePct(settings) : 86 })}
+        </div>
       ) : null}
       {notice ? (
         <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status">
@@ -213,7 +223,13 @@ export default async function RunnerOrderPage({
         {earns > 0 ? (
           <Row label={t("yourTransfer")}>
             <span data-testid="order-transfer-status">
-              {transfer?.status === "transferred" ? t("transferSent") : transfer ? t("transferPending") : t("transferAfterDelivery")}
+              {transfer?.status === "transferred"
+                ? transfer.amount_cents < o.runner_payout_cents
+                  ? t("transferPartSent", { sent: formatCents(transfer.amount_cents), rest: formatCents(o.runner_payout_cents - transfer.amount_cents) })
+                  : t("transferSent")
+                : transfer
+                  ? t("transferPending")
+                  : t("transferAfterDelivery")}
             </span>
           </Row>
         ) : null}

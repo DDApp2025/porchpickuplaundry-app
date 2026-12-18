@@ -12,39 +12,51 @@ These terms apply when you book a laundry pickup through porchpickuplaundry.com 
 
 Porch Pickup Laundry is a marketplace. When you book, a local independent Linen Concierge accepts your order, picks up your laundry from your porch or door, washes, dries and folds it at the Linen Concierge's home using fragrance-free detergent, and returns it. Linen Concierges are independent contractors, not our employees. We vet Linen Concierges, coordinate orders, collect payment and pay Linen Concierges.
 
-We currently serve Las Vegas, Henderson, Summerlin and North Las Vegas, Nevada. If your address is outside our service area, we will contact you and may cancel the booking at no charge.
+We currently serve Las Vegas, Henderson, Summerlin and North Las Vegas, Nevada. We check your ZIP code before you pay. If it is outside our service area, we do not take the booking and do not charge you. You may leave your email address and ZIP code so that we can tell you when we start serving your area, as our Privacy Policy describes. **[ATTORNEY REVIEW]**
 
 ## 2. Booking
 
 2.1 You must give accurate contact details, a pickup address, a pickup date and window, and an estimated number of bags.
 
-2.2 Your booking is a request. It is confirmed when a Linen Concierge accepts it. Before we have enough Linen Concierges in your area, we may hold your booking until a Linen Concierge is available and will tell you.
+2.2 Your booking is confirmed only after the booking payment in Section 4.1 succeeds. A Linen Concierge then accepts your order. Before we have enough Linen Concierges in your area, we may hold your booking until a Linen Concierge is available and will tell you. **[ATTORNEY REVIEW]**
 
 2.3 Leave your laundry in closed bags at the pickup spot before your window starts. Use standard kitchen or laundry bags of about [BAG SIZE, for example 13 gallons]. Overstuffed or oversized bags may count as more than one bag.
 
 ## 3. Prices
 
-3.1 The price is $35 per bag. The minimum order is 2 bags ($70). Orders under 2 bags are charged a $10 delivery fee.
+3.1 The price is $34.99 per bag. The minimum order is 2 bags ($69.98). If you have fewer than 2 bags, your order is billed as the 2-bag minimum. Specialty items, such as comforters, dog beds and large blankets, are added at pickup at the posted prices. Rush service, if you choose it, adds 25 percent of the order subtotal (bags and specialty items). The 2-bag minimum with Rush is $87.48. **[ATTORNEY REVIEW]**
 
-3.2 The final price is based on the number of bags the Linen Concierge counts at pickup. We will email you the count.
+3.2 The final price is based on the number of bags and the specialty items the Linen Concierge counts at pickup. We will email you the count. The price never goes down: the final price is never less than the 2-bag minimum you paid at booking. **[ATTORNEY REVIEW]**
 
 3.3 Prices may change. The price shown when you book applies to that booking.
 
 ## 4. Payment
 
-4.1 When your Linen Concierge counts your bags at pickup, we email you an invoice for the final total with a secure payment link. You may pay any time from pickup on; payment is due after your laundry is delivered.
+4.1 When you book, you authorize us to charge your card for the 2-bag minimum ($69.98, or $87.48 with Rush). Your booking is confirmed only after this payment succeeds. If you have not paid 1 hour after booking, we email you one reminder. If the payment is not completed within 24 hours, we cancel the booking. Nothing was charged, so no refund is due. **[ATTORNEY REVIEW]**
 
-4.2 Pay Porch Pickup Laundry by card or US bank account through the payment link in the email or on your order page. Payments are processed by Stripe, Inc., which has its own terms and privacy policy. We do not see or store your full card number. Do not pay your Linen Concierge directly.
+4.2 You authorize us to save the card you pay with, with Stripe, Inc., so that we can make the charge in Section 4.3 without asking you again. Payments are processed by Stripe, which has its own terms and privacy policy. We do not see or store your full card number. **[ATTORNEY REVIEW]**
 
-4.3 Payment is due within [PAYMENT TERMS, for example 7 days] of the invoice. We may send reminders and may decline future bookings while an invoice is unpaid.
+4.3 If the final price under Section 3.2 is more than you have already paid, for example because you had more than 2 bags or specialty items were added, you authorize us to charge your saved card for the difference automatically at pickup. If the final price is the same as what you paid at booking, there is no extra charge. **[ATTORNEY REVIEW]**
+
+4.4 We accept card payments only. Pay Porch Pickup Laundry only through our booking and payment pages. Do not pay your Linen Concierge directly. **[ATTORNEY REVIEW]**
+
+4.5 We email you a receipt after each charge. Your receipts are also on your order page. **[ATTORNEY REVIEW]**
+
+4.6 If the extra charge at pickup fails, for example because your card is declined, your Linen Concierge still takes your laundry and we email you a secure link to pay the balance with a card. We also try your saved card again automatically once a day for 3 days, and email you each time. You must pay the balance within [PAYMENT TERMS, for example 7 days] of our first email. A card you pay with through that link is saved as described in Section 4.2. You cannot make new bookings until the balance is paid. **[ATTORNEY REVIEW]**
 
 ## 5. Canceling
 
-5.1 You may cancel for free until a Linen Concierge accepts your order.
+5.1 If you cancel before a Linen Concierge accepts your order, we refund your booking payment in full. **[ATTORNEY REVIEW]**
 
-5.2 If you cancel after a Linen Concierge accepts and before pickup, a $10 late cancel fee applies. If the Linen Concierge arrives during your window and the laundry is not out, the order is marked a no show and the same $10 fee applies.
+5.2 If you cancel after a Linen Concierge accepts and before pickup, we keep a $10 late cancel fee and refund the rest of your booking payment. **[ATTORNEY REVIEW]**
 
-5.3 Once your laundry is picked up, the order cannot be canceled online. Contact us.
+5.3 If the Linen Concierge arrives during your window and the laundry is not out, the order is marked a no show. We keep the same $10 fee and refund the rest of your booking payment. **[ATTORNEY REVIEW]**
+
+5.4 Once your laundry is picked up, the order cannot be canceled and no refund is given for canceling. If something went wrong with your order, see Section 7 and Section 9. **[ATTORNEY REVIEW]**
+
+5.5 If we cancel your booking, the same refunds apply based on where your order stands. **[ATTORNEY REVIEW]**
+
+5.6 Refunds under this Section 5 are sent as described in Section 9.2. **[ATTORNEY REVIEW]**
 
 ## 6. What we do not accept
 
@@ -68,19 +80,19 @@ Sign-in links are for you alone. Do not share them or let anyone else use your a
 
 9.1 If you think you were charged the wrong amount, or your order was not done as described in these terms, email us at info@nraai.com. We will review it with the Linen Concierge and tell you what we decide. Reports of missing or damaged items are handled under Section 7.
 
-9.2 If we approve a refund, we send it to the card or bank account you paid with, through Stripe. Processing times are set by Stripe and your bank or card issuer.
+9.2 If we approve a refund, or a refund is due under Section 5, we send it to the card you paid with, through Stripe. If you paid with more than one card, we refund the most recent charge first. Processing times are set by Stripe and your card issuer. **[ATTORNEY REVIEW]**
 
 9.3 Please contact us before you dispute a charge with your bank or card issuer (a chargeback), so we can try to fix the problem first. If you dispute a charge, we may give Stripe and your bank or card issuer our records of the order, such as the bag count, pickup and delivery times and our emails with you, to respond to the dispute. **[ATTORNEY REVIEW: PRIORITY]**
 
 ## 10. Fraud and misuse
 
-10.1 Do not make fake or fraudulent bookings, pay with a card or bank account you are not allowed to use, or dispute a charge for an order you booked and received in order to avoid paying for it (chargeback abuse).
+10.1 Do not make fake or fraudulent bookings, pay with a card you are not allowed to use, or dispute a charge for an order you booked and received in order to avoid paying for it (chargeback abuse). **[ATTORNEY REVIEW]**
 
 10.2 If we reasonably believe you have done any of these things, we may cancel your bookings, decline future bookings and close your account. We may also report it to Stripe and, where the law requires, to the authorities. **[ATTORNEY REVIEW]**
 
 ## 11. Electronic signatures and notices
 
-11.1 By booking or using our service, you agree to accept these terms electronically, and to receive these terms, booking confirmations, invoices, payment reminders and other notices about your orders electronically, by email or on your order page, instead of on paper. You give this consent under the federal Electronic Signatures in Global and National Commerce Act (E-SIGN Act) and Nevada's Uniform Electronic Transactions Act (NRS Chapter 719).
+11.1 By booking or using our service, you agree to accept these terms electronically, and to receive these terms, booking confirmations, receipts, invoices, payment reminders and other notices about your orders electronically, by email or on your order page, instead of on paper. You give this consent under the federal Electronic Signatures in Global and National Commerce Act (E-SIGN Act) and Nevada's Uniform Electronic Transactions Act (NRS Chapter 719). **[ATTORNEY REVIEW]**
 
 11.2 To receive them you need a device with internet access, a current web browser and an email account you can open.
 
@@ -90,7 +102,7 @@ Sign-in links are for you alone. Do not share them or let anyone else use your a
 
 ## 12. Emails, not text messages
 
-12.1 We send transactional emails about your bookings and orders, such as booking confirmations, bag counts, invoices, payment reminders and sign-in links. These emails are part of the service.
+12.1 We send transactional emails about your bookings and orders, such as booking confirmations, receipts, bag counts, invoices, payment reminders and sign-in links. These emails are part of the service. **[ATTORNEY REVIEW]**
 
 12.2 We do not currently send marketing emails. If we ever do, each one will include a working unsubscribe link and our postal mailing address, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148, as the federal CAN-SPAM Act requires.
 

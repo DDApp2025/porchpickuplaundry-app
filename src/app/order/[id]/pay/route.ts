@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getLocale } from "@/i18n/server";
 import { translator } from "@/i18n/translate";
-import { checkoutTargetForOrder } from "@/lib/checkout";
+import { payTargetForOrder } from "@/lib/checkout";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const back = (query: string) => NextResponse.redirect(new URL(`/order/${id}${query}`, request.nextUrl.origin), 303);
   const locale = await getLocale();
   try {
-    const target = await checkoutTargetForOrder(id, locale);
+    const target = await payTargetForOrder(id, locale);
     if (target.kind === "redirect") return NextResponse.redirect(target.url, 303);
     if (target.kind === "already_paid") return back("?paid=1");
     return back(`?error=${encodeURIComponent(target.message)}`);

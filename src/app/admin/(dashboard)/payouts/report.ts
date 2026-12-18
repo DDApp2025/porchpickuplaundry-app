@@ -1,3 +1,4 @@
+import { combineTransfers } from "@/lib/stripe-logic";
 import "server-only";
 import { STALE_PROCESSING_MS } from "@/lib/stripe-logic";
 import type { PayoutPeriod } from "@/lib/payouts";
@@ -9,6 +10,8 @@ type TransferRow = Database["public"]["Tables"]["transfers"]["Row"];
 /** What the admin sees for one order's Linen Concierge share. */
 export type TransferState =
   | "transferred"
+  /** Some of the share was sent (for example 86 percent of what was collected after a declined card); the rest is due when the balance is paid. */
+  | "partly_transferred"
   | "processing"
   | "waiting_payment"
   | "waiting_runner"
@@ -35,6 +38,7 @@ export type TransferLine = {
 
 export const STATE_LABEL: Record<TransferState, string> = {
   transferred: "Transferred",
+  partly_transferred: "Partly transferred",
   processing: "Sending to Stripe",
   waiting_payment: "Waiting for customer payment",
   waiting_runner: "Waiting for the Linen Concierge's Stripe setup",
@@ -43,8 +47,8 @@ export const STATE_LABEL: Record<TransferState, string> = {
   not_started: "Not sent yet",
 };
 
-function stateOf(invoiceStatus: string | null, t: TransferRow | undefined, now: number): TransferState {
-  if (t?.status === "transferred") return "transferred";
+function stateOf(invoiceStatus: string | null, t: TransferRow | undefined, now: number, payoutCents: number): TransferState {
+  if (t?.status === "transferred") return t.amount_cents < payoutCents ? "partly_transferred" : "transferred";
   if (t?.status === "processing") return now - new Date(t.updated_at).getTime() < STALE_PROCESSING_MS ? "processing" : "failed";
   if (t?.status === "failed") return "failed";
   if (t?.status === "pending") return "waiting_runner";
@@ -72,7 +76,10 @@ async function linesFor(orders: EarnedOrder[]): Promise<TransferLine[]> {
     supabase.from("invoices").select("order_id, status").in("order_id", ids),
     supabase.from("runners").select("id, name, email").in("id", Array.from(new Set(list.map((o) => o.runner_id)))),
   ]);
-  const tByOrder = new Map((transfers ?? []).map((t) => [t.order_id, t]));
+  // An order's share can go out in parts (one per customer charge); each order is one line.
+  const partsByOrder = new Map<string, TransferRow[]>();
+  for (const t of transfers ?? []) partsByOrder.set(t.order_id, [...(partsByOrder.get(t.order_id) ?? []), t]);
+  const tByOrder = new Map([...partsByOrder].map(([orderId, parts]) => [orderId, combineTransfers(parts)!]));
   const invByOrder = new Map((invoices ?? []).map((i) => [i.order_id, i.status]));
   const runnerById = new Map((runners ?? []).map((r) => [r.id, r]));
   const now = Date.now();
@@ -81,7 +88,7 @@ async function linesFor(orders: EarnedOrder[]): Promise<TransferLine[]> {
     .map((o) => {
       const t = tByOrder.get(o.id);
       const invoiceStatus = invByOrder.get(o.id) ?? null;
-      const state = stateOf(invoiceStatus, t, now);
+      const state = stateOf(invoiceStatus, t, now, o.runner_payout_cents);
       const r = runnerById.get(o.runner_id);
       return {
         orderId: o.id,
@@ -96,7 +103,7 @@ async function linesFor(orders: EarnedOrder[]): Promise<TransferLine[]> {
         stripeTransferId: t?.stripe_transfer_id ?? null,
         reason: t?.failure_reason ?? null,
         transferredAt: t?.transferred_at ?? null,
-        canRetry: state === "failed" || state === "waiting_runner" || state === "not_started" || state === "waived",
+        canRetry: (state === "partly_transferred" && invoiceStatus === "paid") || state === "failed" || state === "waiting_runner" || state === "not_started" || state === "waived",
       };
     })
     .sort((a, b) => a.runnerName.localeCompare(b.runnerName) || String(a.earnedAt).localeCompare(String(b.earnedAt)));

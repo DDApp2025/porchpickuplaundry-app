@@ -4,6 +4,7 @@ import { useLocale } from "@/i18n/client";
 import { statusLabel } from "@/lib/format";
 
 const tone: Record<string, string> = {
+  awaiting_payment: "bg-stone text-muted border-stone",
   pending: "bg-gold-light text-navy border-gold",
   needs_info: "bg-gold-light text-navy border-gold",
   waiting_for_runners: "bg-gold-light text-navy border-gold",

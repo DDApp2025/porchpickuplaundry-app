@@ -100,7 +100,16 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   });
   expect(res.status()).toBe(201);
   const booking = await res.json();
-  expect(booking.status).toBe("pending");
+  // 4a. Not confirmed until the 2-bag minimum is paid by card: the customer pays and lands on the receipt page.
+  expect(booking.status).toBe("awaiting_payment");
+  await customer.goto(booking.checkoutUrl);
+  await expect(customer.getByTestId("mock-checkout-amount")).toHaveText("$69.98");
+  await customer.getByRole("button", { name: "Pay (test)" }).click();
+  await expect(customer).toHaveURL(new RegExp(`/order/${booking.orderId}/receipt\\?session_id=cs_mock_`));
+  await expect(customer.getByTestId("receipt-heading")).toHaveText("Payment received");
+  await expect(customer.getByTestId("receipt-amount")).toHaveText("$69.98");
+  const { data: confirmed } = await db.from("orders").select("status").eq("id", booking.orderId).single();
+  expect(confirmed?.status).toBe("pending");
 
   // 5. Linen Concierge accepts and confirms the bag count at pickup.
   await runner.goto("/concierge");
@@ -112,18 +121,13 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await runner.getByRole("button", { name: "Mark picked up" }).click();
   await expect(runner.getByTestId("order-status")).toContainText("Picked up");
 
-  // 6. The customer is emailed the final total and a Stripe Pay link, and pays straight from the email
-  //    (mock Stripe Checkout). The payment event marks the invoice paid.
+  // 6. 2 bags: the booking payment covers the final total, so nothing more is charged and the invoice is paid.
+  await expect(runner.getByRole("status")).toContainText("Nothing more to charge");
   const pickedUp = await latestEmail(customerEmail, { template: "customer-order-picked-up" });
-  expect(pickedUp.body_text).toContain("$70.00");
-  expect(pickedUp.body_text).toContain(`/order/${booking.orderId}/pay`);
-  await customer.goto(`/order/${booking.orderId}/pay`);
-  await expect(customer).toHaveURL(/\/dev\/stripe-checkout\/cs_mock_/);
-  await expect(customer.getByTestId("mock-checkout-amount")).toHaveText("$70.00");
-  await customer.getByRole("button", { name: "Pay (test)" }).click();
-  await expect(customer).toHaveURL(new RegExp(`/order/${booking.orderId}\\?paid=1$`));
+  expect(pickedUp.body_text).toContain("$69.98");
+  expect(pickedUp.body_text).not.toContain(`/order/${booking.orderId}/pay`);
   const { data: paidInvoice } = await db.from("invoices").select("status, method, amount_cents").eq("order_id", booking.orderId).single();
-  expect(paidInvoice).toMatchObject({ status: "paid", method: "stripe", amount_cents: 7000 });
+  expect(paidInvoice).toMatchObject({ status: "paid", method: "stripe", amount_cents: 6998 });
   // Paid but not delivered yet: nothing is transferred to the Linen Concierge yet.
   const { count: early } = await db.from("transfers").select("id", { count: "exact", head: true }).eq("order_id", booking.orderId);
   expect(early).toBe(0);
@@ -139,7 +143,8 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await expect(runner.getByTestId("order-status")).toContainText("Completed");
   await expect(runner.getByTestId("order-transfer-status")).toHaveText("Sent");
   const { data: transfer } = await db.from("transfers").select("status, amount_cents, stripe_transfer_id, runner_id").eq("order_id", booking.orderId).single();
-  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 6020, runner_id: runnerRow!.id });
+  // 86 percent of $69.98 = 6998 - round(979.72) = 6018.
+  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 6018, runner_id: runnerRow!.id });
 
   // Customer got every status email; the delivered email says the invoice is paid.
   for (const t of ["customer-order-accepted", "customer-order-picked-up", "customer-order-out-for-delivery"]) {
@@ -156,8 +161,9 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   const receipt = customer.getByTestId("payment-receipt");
   await expect(receipt).toBeVisible();
   await expect(customer.getByTestId("invoice-paid")).toHaveText("Payment received");
-  await expect(receipt.getByTestId("receipt-amount")).toHaveText("$70.00");
-  await expect(receipt.getByTestId("receipt-lines")).toContainText("$70.00");
+  await expect(receipt.getByTestId("receipt-amount")).toHaveText("$69.98");
+  await expect(receipt.getByTestId("receipt-lines")).toContainText("$69.98");
+  await expect(customer.getByTestId("step-paid")).toContainText("Payment received: $69.98 paid");
   await expect(receipt.getByTestId("receipt-method")).toHaveText("Visa ending in 4242");
   await expect(receipt.getByTestId("receipt-link")).toHaveAttribute("href", /\/dev\/stripe-receipt\/ch_mock_/);
   await expect(receipt.getByTestId("receipt-back")).toContainText("Your laundry was delivered");
@@ -165,14 +171,14 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
   await expect(customer.getByTestId("pay-button")).toHaveCount(0);
   await expect(customer.getByText("Taylor").first()).toBeVisible();
 
-  // 9. Admin payouts shows the Stripe transfer of 86 percent of $70.00.
+  // 9. Admin payouts shows the Stripe transfer of 86 percent of $69.98.
   await admin.goto(`/admin/payouts?period=${thisWeekSunday()}`);
   const line = admin.getByTestId(`transfer-${booking.orderId}`);
-  await expect(line.getByTestId("transfer-amount")).toHaveText("$60.20");
+  await expect(line.getByTestId("transfer-amount")).toHaveText("$60.18");
   await expect(line.getByTestId("transfer-state")).toHaveText("Transferred");
   await expect(line).toContainText(transfer!.stripe_transfer_id!);
 
   // 10. The Linen Concierge sees the transfer on their earnings page.
   await runner.goto("/concierge/earnings");
-  await expect(runner.getByTestId("runner-transfers")).toContainText("$60.20");
+  await expect(runner.getByTestId("runner-transfers")).toContainText("$60.18");
 });

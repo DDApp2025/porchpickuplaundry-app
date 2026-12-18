@@ -25,10 +25,21 @@ export type StripeLike = {
     sessions: {
       create(params: Stripe.Checkout.SessionCreateParams, options?: Stripe.RequestOptions): Promise<Stripe.Checkout.Session>;
       retrieve(id: string, params?: Stripe.Checkout.SessionRetrieveParams): Promise<Stripe.Checkout.Session>;
+      expire(id: string): Promise<Stripe.Checkout.Session>;
     };
   };
   charges: {
     retrieve(id: string): Promise<Stripe.Charge>;
+  };
+  customers: {
+    create(params: Stripe.CustomerCreateParams, options?: Stripe.RequestOptions): Promise<Stripe.Customer>;
+  };
+  paymentIntents: {
+    create(params: Stripe.PaymentIntentCreateParams, options?: Stripe.RequestOptions): Promise<Stripe.PaymentIntent>;
+    list(params: Stripe.PaymentIntentListParams): Promise<{ data: Stripe.PaymentIntent[] }>;
+  };
+  refunds: {
+    create(params: Stripe.RefundCreateParams, options?: Stripe.RequestOptions): Promise<Stripe.Refund>;
   };
   transfers: {
     create(params: Stripe.TransferCreateParams, options?: Stripe.RequestOptions): Promise<Stripe.Transfer>;
@@ -78,6 +89,9 @@ export function webhookSecrets(): string[] {
 export function isDefiniteStripeRefusal(e: unknown): boolean {
   if (!(e instanceof Stripe.errors.StripeError)) return false;
   return (
+    // An idempotency error means Stripe refused this key (for example the same key with other parameters):
+    // nothing was done, and the next try needs a new key.
+    e instanceof Stripe.errors.StripeIdempotencyError ||
     e instanceof Stripe.errors.StripeInvalidRequestError ||
     e instanceof Stripe.errors.StripeCardError ||
     e instanceof Stripe.errors.StripePermissionError ||
@@ -106,7 +120,16 @@ type MockSession = {
   locale?: string | null;
   /** A US bank account (ACH) payment: processing until settleBankPayment, then succeeded or failed. */
   bank?: "processing" | "succeeded" | "failed";
+  /** The Stripe Customer the session charges (and saves the card to). */
+  customer?: string | null;
+  /** Payment methods the session allows (Stripe's payment_method_types). */
+  methods?: string[];
+  /** Expired by checkout.sessions.expire. */
+  expired?: boolean;
 };
+type MockCustomer = { id: string; email: string | null };
+/** A charge made off-session with a saved card (PaymentIntent pi_mock_<x>, charge ch_mock_<x>). */
+type MockCharge = { id: string; paymentIntent: string; amount: number; customer: string | null };
 type MockState = {
   accounts: Map<string, MockAccount>;
   sessions: Map<string, MockSession>;
@@ -114,6 +137,16 @@ type MockState = {
   transfersByKey: Map<string, string>;
   /** Accounts whose next transfer the fake refuses (tests of the failure path). */
   failNextTransfer: Set<string>;
+  customers: Map<string, MockCustomer>;
+  charges: Map<string, MockCharge>;
+  /** Refunded cents per PaymentIntent. */
+  refunded: Map<string, number>;
+  refundsByKey: Map<string, Stripe.Refund>;
+  intentsByKey: Map<string, Stripe.PaymentIntent>;
+  /** Orders (transfer groups) whose first transfer answer the fake already lost (MOCK_LOSE_FIRST_TRANSFER_TAG). */
+  lostTransferGroups: Set<string>;
+  /** Off-session PaymentIntents by id, newest last (paymentIntents.list). */
+  intents: Map<string, Stripe.PaymentIntent>;
   counter: number;
 };
 
@@ -126,8 +159,24 @@ function mockState(): MockState {
     transfers: new Map(),
     transfersByKey: new Map(),
     failNextTransfer: new Set(),
+    customers: new Map(),
+    charges: new Map(),
+    refunded: new Map(),
+    refundsByKey: new Map(),
+    intentsByKey: new Map(),
+    intents: new Map(),
+    lostTransferGroups: new Set(),
     counter: 0,
   };
+  // A dev server that was running before these maps existed keeps its old state object.
+  const m = g.__pplStripeMock;
+  m.customers ??= new Map();
+  m.charges ??= new Map();
+  m.refunded ??= new Map();
+  m.refundsByKey ??= new Map();
+  m.intentsByKey ??= new Map();
+  m.intents ??= new Map();
+  m.lostTransferGroups ??= new Set();
   return g.__pplStripeMock;
 }
 
@@ -162,10 +211,18 @@ function mockAccountObject(a: MockAccount): Stripe.Account {
 function mockSessionObject(s: MockSession, expandPaymentIntent = false): Stripe.Checkout.Session {
   const suffix = s.id.replace(/^cs_mock_/, "");
   const now = Math.floor(Date.now() / 1000);
-  const status = s.paid || s.bank ? "complete" : s.expires_at <= now ? "expired" : "open";
+  const status = s.paid || s.bank ? "complete" : s.expired || s.expires_at <= now ? "expired" : "open";
   const paymentIntent = s.paid || s.bank
     ? expandPaymentIntent
-      ? { id: `pi_mock_${suffix}`, object: "payment_intent", latest_charge: `ch_mock_${suffix}`, amount: s.amount, status: s.paid ? "succeeded" : s.bank === "failed" ? "requires_payment_method" : "processing" }
+      ? {
+          id: `pi_mock_${suffix}`,
+          object: "payment_intent",
+          latest_charge: `ch_mock_${suffix}`,
+          amount: s.amount,
+          customer: s.customer ?? null,
+          payment_method: `pm_mock_${suffix}`,
+          status: s.paid ? "succeeded" : s.bank === "failed" ? "requires_payment_method" : "processing",
+        }
       : `pi_mock_${suffix}`
     : null;
   return {
@@ -175,6 +232,8 @@ function mockSessionObject(s: MockSession, expandPaymentIntent = false): Stripe.
     amount_total: s.amount,
     currency: "usd",
     customer_email: s.email,
+    customer: s.customer ?? null,
+    payment_method_types: s.methods ?? ["card"],
     metadata: s.metadata,
     client_reference_id: s.metadata.invoice_id ?? null,
     payment_status: s.paid ? "paid" : "unpaid",
@@ -251,6 +310,34 @@ function mockEvent(type: string, object: unknown, account?: string): Stripe.Even
   } as unknown as Stripe.Event;
 }
 
+/** Emails containing this make the fake decline off-session charges (the extra charge at pickup). */
+export const MOCK_DECLINE_EMAIL_TAG = "card-declines";
+/** A saved payment method starting with this is always charged (tests of a retry that goes through). */
+export const MOCK_GOOD_PAYMENT_METHOD = "pm_mock_ok";
+/**
+ * Emails containing this make the fake charge an off-session payment but lose the answer (a network error after
+ * Stripe did the work): tests of the unclear outcome, which must be looked up, never charged again.
+ */
+export const MOCK_LOST_RESPONSE_EMAIL_TAG = "stripe-timeout";
+/**
+ * A destination account id containing this makes the fake make the first transfer of each order but lose the
+ * answer (tests of a transfer whose outcome is unclear, which must be looked up, never paid twice).
+ */
+export const MOCK_LOSE_FIRST_TRANSFER_TAG = "losefirst";
+
+function mockChargeAmount(st: MockState, chargeId: string): number | null {
+  const c = st.charges.get(chargeId);
+  if (c) return c.amount;
+  const s = st.sessions.get(`cs_mock_${chargeId.replace(/^ch_mock_/, "")}`);
+  return s ? s.amount : null;
+}
+
+function mockIntentAmount(st: MockState, pi: string): number | null {
+  for (const c of st.charges.values()) if (c.paymentIntent === pi) return c.amount;
+  const s = st.sessions.get(`cs_mock_${pi.replace(/^pi_mock_/, "")}`);
+  return s && (s.paid || s.bank === "succeeded") ? s.amount : null;
+}
+
 let mockSigner: Stripe | null = null;
 
 function mockStripe(): StripeLike {
@@ -300,6 +387,8 @@ function mockStripe(): StripeLike {
             expires_at: params.expires_at ?? Math.floor(Date.now() / 1000) + 24 * 3600,
             paid: false,
             locale: params.locale ?? null,
+            customer: typeof params.customer === "string" ? params.customer : null,
+            methods: params.allowed_payment_method_types ?? ["card"],
           };
           st.sessions.set(s.id, s);
           return mockSessionObject(s);
@@ -313,11 +402,32 @@ function mockStripe(): StripeLike {
           }
           return mockSessionObject(s, Boolean(params?.expand?.includes("payment_intent")));
         },
+        async expire(id) {
+          const s = st.sessions.get(id);
+          if (!s) throw new Stripe.errors.StripeInvalidRequestError({ message: `No such checkout.session: ${id}`, type: "invalid_request_error" });
+          if (s.paid || s.bank) {
+            throw new Stripe.errors.StripeInvalidRequestError({ message: "Only Checkout Sessions with a status of open can be expired.", type: "invalid_request_error" });
+          }
+          s.expired = true;
+          return mockSessionObject(s);
+        },
       },
     },
     charges: {
       /** The charge behind a finished mock session (ch_mock_<suffix> pairs with cs_mock_<suffix>). */
       async retrieve(id) {
+        const offSession = st.charges.get(id);
+        if (offSession) {
+          return {
+            id,
+            object: "charge",
+            amount: offSession.amount,
+            paid: true,
+            payment_intent: offSession.paymentIntent,
+            receipt_url: `${env.appUrl}/dev/stripe-receipt/${id}`,
+            payment_method_details: { type: "card", card: { last4: "4242", brand: "visa" } },
+          } as unknown as Stripe.Charge;
+        }
         const suffix = id.replace(/^ch_mock_/, "");
         const s = st.sessions.get(`cs_mock_${suffix}`);
         if (!s || !(s.paid || s.bank)) {
@@ -336,10 +446,95 @@ function mockStripe(): StripeLike {
         } as unknown as Stripe.Charge;
       },
     },
+    customers: {
+      async create(params) {
+        const c: MockCustomer = { id: mockId("cus"), email: params.email ?? null };
+        st.customers.set(c.id, c);
+        return { id: c.id, object: "customer", email: c.email, name: params.name ?? null } as unknown as Stripe.Customer;
+      },
+    },
+    paymentIntents: {
+      /**
+       * Off-session charge of a saved card. The fake declines when the customer's email contains
+       * MOCK_DECLINE_EMAIL_TAG (tests of the failed extra charge at pickup), like Stripe's decline test cards,
+       * unless the payment method starts with MOCK_GOOD_PAYMENT_METHOD.
+       */
+      async create(params, options) {
+        const key = options?.idempotencyKey;
+        if (key && st.intentsByKey.has(key)) return st.intentsByKey.get(key)!;
+        const customer = typeof params.customer === "string" ? params.customer : null;
+        const email = customer ? (st.customers.get(customer)?.email ?? "") : "";
+        if (email.includes(MOCK_DECLINE_EMAIL_TAG) && !String(params.payment_method ?? "").startsWith(MOCK_GOOD_PAYMENT_METHOD)) {
+          throw new Stripe.errors.StripeCardError({ message: "Your card was declined.", type: "card_error", code: "card_declined", decline_code: "generic_decline" });
+        }
+        const suffix = mockId("x").replace(/^x_mock_/, "");
+        const charge: MockCharge = { id: `ch_mock_${suffix}`, paymentIntent: `pi_mock_${suffix}`, amount: params.amount, customer };
+        st.charges.set(charge.id, charge);
+        const pi = {
+          id: charge.paymentIntent,
+          object: "payment_intent",
+          amount: params.amount,
+          currency: params.currency,
+          customer,
+          payment_method: params.payment_method ?? null,
+          latest_charge: charge.id,
+          status: "succeeded",
+          metadata: params.metadata ?? {},
+        } as unknown as Stripe.PaymentIntent;
+        if (key) st.intentsByKey.set(key, pi);
+        st.intents.set(pi.id, pi);
+        if (email.includes(MOCK_LOST_RESPONSE_EMAIL_TAG)) {
+          throw new Stripe.errors.StripeConnectionError({ message: "An error occurred with our connection to Stripe (test: answer lost).", type: "api_error" });
+        }
+        return pi;
+      },
+      async list(params) {
+        const customer = typeof params.customer === "string" ? params.customer : null;
+        const data = [...st.intents.values()].filter((pi) => !customer || pi.customer === customer).reverse();
+        return { data: data.slice(0, params.limit ?? 10) };
+      },
+    },
+    refunds: {
+      async create(params, options) {
+        const key = options?.idempotencyKey;
+        if (key && st.refundsByKey.has(key)) return st.refundsByKey.get(key)!;
+        const pi = String(params.payment_intent ?? "");
+        const paidAmount = mockIntentAmount(st, pi);
+        if (paidAmount === null) {
+          throw new Stripe.errors.StripeInvalidRequestError({ message: `No such payment_intent: '${pi}'`, type: "invalid_request_error" });
+        }
+        const already = st.refunded.get(pi) ?? 0;
+        const amount = params.amount ?? paidAmount - already;
+        if (amount <= 0 || already + amount > paidAmount) {
+          throw new Stripe.errors.StripeInvalidRequestError({ message: "Refund amount is greater than the unrefunded amount on the charge.", type: "invalid_request_error" });
+        }
+        st.refunded.set(pi, already + amount);
+        const r = { id: mockId("re"), object: "refund", amount, payment_intent: pi, status: "succeeded" } as unknown as Stripe.Refund;
+        if (key) st.refundsByKey.set(key, r);
+        return r;
+      },
+    },
     transfers: {
       async create(params, options) {
         const key = options?.idempotencyKey;
-        if (key && st.transfersByKey.has(key)) return st.transfers.get(st.transfersByKey.get(key)!)!;
+        if (key && st.transfersByKey.has(key)) {
+          const earlier = st.transfers.get(st.transfersByKey.get(key)!)!;
+          // Like Stripe: the same key with other parameters is refused.
+          if (earlier.amount !== params.amount) {
+            throw new Stripe.errors.StripeIdempotencyError({ message: "Keys for idempotent requests can only be used with the same parameters they were first used with.", type: "idempotency_error" });
+          }
+          return earlier;
+        }
+        // Like Stripe: a transfer from a charge cannot be larger than that charge.
+        if (params.source_transaction) {
+          const chargeAmount = mockChargeAmount(st, params.source_transaction);
+          if (chargeAmount !== null && (params.amount ?? 0) > chargeAmount) {
+            throw new Stripe.errors.StripeInvalidRequestError({
+              message: "The transfer amount exceeds the amount of the source transaction.",
+              type: "invalid_request_error",
+            });
+          }
+        }
         const destination = String(params.destination);
         const account = st.accounts.get(destination) ?? { id: destination, email: null, ready: true };
         if (st.failNextTransfer.delete(destination) || !account.ready) {
@@ -362,6 +557,11 @@ function mockStripe(): StripeLike {
         } as unknown as Stripe.Transfer;
         st.transfers.set(t.id, t);
         if (key) st.transfersByKey.set(key, t.id);
+        const group = String(params.transfer_group ?? "");
+        if (destination.includes(MOCK_LOSE_FIRST_TRANSFER_TAG) && group && !st.lostTransferGroups.has(group)) {
+          st.lostTransferGroups.add(group);
+          throw new Stripe.errors.StripeConnectionError({ message: "An error occurred with our connection to Stripe (test: answer lost).", type: "api_error" });
+        }
         return t;
       },
       async list(params) {

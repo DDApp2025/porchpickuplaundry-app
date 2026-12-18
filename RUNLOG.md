@@ -529,3 +529,24 @@ Robert: after paying, the order page had only a small green banner.
   - s5 covers the card receipt, the bank receipt, and a Rush order paid in Spanish ("Pago recibido", "Visa terminada en 4242", "Su ropa estará de vuelta ... 8 PM", "Ver recibo").
   - s7 checks the receipt after delivery.
   - Full suite 47/47.
+
+## 2026-12-17: Upfront card payments (Robert's 11 payment changes and changed defaults)
+
+- **Price:** $34.99 per bag, $69.98 two-bag minimum. The under-2-bags option and its $10 delivery fee are gone.
+- **At booking:** the card is charged the 2-bag minimum (plus Rush) through Stripe Checkout, card only, and saved for later. The booking is confirmed only after payment. Unpaid bookings get a reminder after 1 hour and are canceled at 24 hours.
+- **At pickup:** anything above what was paid is charged to the saved card automatically. If the card is declined, the Linen Concierge still takes the bags, the customer gets an update-your-card link, and the card is retried once a day for 3 days. While a picked-up balance is unpaid, the customer cannot book again.
+- **Cancellation refunds:**
+  - Before a Linen Concierge accepts: full refund.
+  - After acceptance, before pickup: refund minus the $10 fee.
+  - After pickup: no refund.
+  - No-show: keep $10.
+- **Outside the service area:** the ZIP is checked before any payment. The customer is offered a waitlist and the admins are emailed.
+- **Receipts:** emailed after every charge, with a receipt page and a downloadable PDF. A "Payment received" step was added to the order tracker. English and Spanish.
+- **Linen Concierge pay:** transfers in parts. They get their share of what was collected at delivery, and the remainder when the balance is paid.
+- **Reviews:** two independent money reviews found 18 problems in total (double collection, unclear Stripe outcomes, saved card not stored, transfer paid twice after a lost response, refund edge cases, and others). All are fixed, with tests in s13 and s14.
+- **Tests:**
+  - Full suite 71/71 (the worker's run).
+  - My own rerun of s12 to s14: 24/24.
+  - tsc, eslint and the em-dash check are clean.
+- **Database update 4:** 4 items, `20261217000006` to `20261217000009`.
+- **Robert in Stripe:** add `payment_intent.succeeded` and `payment_intent.payment_failed` to the app-payments webhook.

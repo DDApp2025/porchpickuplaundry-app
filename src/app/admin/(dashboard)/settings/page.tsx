@@ -51,7 +51,6 @@ export default async function SettingsPage() {
             <Field label="Price per bag" name="per_bag" prefix="$" defaultValue={dollars(s.per_bag_cents)} />
             <Field label="Platform fee percent" name="platform_fee_pct" defaultValue={String(s.platform_fee_pct)} hint="The Linen Concierge keeps the rest of each order." />
             <Field label="Minimum bags" name="min_bags" defaultValue={String(s.min_bags)} />
-            <Field label="Under minimum delivery fee" name="under_minimum_fee" prefix="$" defaultValue={dollars(s.under_minimum_fee_cents)} />
             <Field label="Late cancel fee" name="late_cancel_fee" prefix="$" defaultValue={dollars(s.late_cancel_fee_cents)} />
             <Field label="Linen Concierge share of the late cancel fee" name="late_cancel_runner" prefix="$" defaultValue={dollars(s.late_cancel_runner_cents)} />
           </div>

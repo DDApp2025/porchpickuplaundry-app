@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { adminSetOrderStatus, cancelOrder, logOrderEvent, type OrderStatus } from "@/lib/orders";
 
 const STATUSES: OrderStatus[] = [
+  // Not awaiting_payment: only a booking that has not been paid is in it, never a manual target.
   "pending", "pending_out_of_area", "waiting_for_runners", "accepted", "picked_up", "washing",
   "out_for_delivery", "delivered", "completed", "canceled", "no_show",
 ];

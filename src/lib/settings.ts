@@ -6,7 +6,6 @@ export type AppSettings = {
   platform_fee_pct: number;
   per_bag_cents: number;
   min_bags: number;
-  under_minimum_fee_cents: number;
   late_cancel_fee_cents: number;
   late_cancel_runner_cents: number;
   comforter_cents: number;
@@ -20,9 +19,8 @@ export type AppSettings = {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   platform_fee_pct: 14,
-  per_bag_cents: 3500,
+  per_bag_cents: 3499,
   min_bags: 2,
-  under_minimum_fee_cents: 1000,
   late_cancel_fee_cents: 1000,
   late_cancel_runner_cents: 700,
   comforter_cents: 3000,

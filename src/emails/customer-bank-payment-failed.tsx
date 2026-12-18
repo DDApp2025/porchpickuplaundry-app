@@ -42,5 +42,5 @@ CustomerBankPaymentFailed.PreviewProps = {
   orderUrl: "https://app.porchpickuplaundry.com/order/example",
   payUrl: "https://app.porchpickuplaundry.com/order/example/pay",
   invoiceNumber: "PPL-1A2B3C4D",
-  totalFormatted: "$70.00",
+  totalFormatted: "$69.98",
 } satisfies CustomerBankPaymentFailedProps;

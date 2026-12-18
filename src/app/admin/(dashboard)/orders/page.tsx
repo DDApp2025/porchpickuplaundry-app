@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 type OrderStatus = Database["public"]["Enums"]["order_status"];
 const ALL_STATUSES: OrderStatus[] = [
-  "pending", "pending_out_of_area", "waiting_for_runners", "accepted", "picked_up", "washing",
+  "awaiting_payment", "pending", "pending_out_of_area", "waiting_for_runners", "accepted", "picked_up", "washing",
   "out_for_delivery", "delivered", "completed", "canceled", "no_show",
 ];
 
@@ -61,6 +61,21 @@ export default async function OrdersPage({
   ]);
   const runnerName = new Map((runners ?? []).map((r) => [r.id, r.name]));
   const now = new Date();
+  // Unpaid balances after a declined card (unpaid invoice with card payments on it): what is still due.
+  const ids = (orders ?? []).map((o) => o.id);
+  const [{ data: unpaidInvoices }, { data: paid }] = ids.length
+    ? await Promise.all([
+        supabase.from("invoices").select("order_id, amount_cents").eq("status", "unpaid").in("order_id", ids),
+        supabase.from("payments").select("order_id, amount_cents, refunded_cents").eq("status", "succeeded").in("order_id", ids),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const balanceDue = new Map<string, number>();
+  for (const inv of unpaidInvoices ?? []) {
+    const rows = (paid ?? []).filter((p) => p.order_id === inv.order_id);
+    if (!rows.length) continue;
+    const due = inv.amount_cents - rows.reduce((sum, p) => sum + p.amount_cents - p.refunded_cents, 0);
+    if (due > 0) balanceDue.set(inv.order_id, due);
+  }
 
   return (
     <div className="space-y-5">
@@ -149,6 +164,11 @@ export default async function OrdersPage({
                     {isRushLate(o, now) ? (
                       <span className="mt-1 block text-xs font-semibold text-red-800" data-testid="rush-late">
                         Late: not delivered by 8 PM
+                      </span>
+                    ) : null}
+                    {balanceDue.has(o.id) ? (
+                      <span className="mt-1 block text-xs font-semibold text-red-800" data-testid="balance-due">
+                        Balance due {formatCents(balanceDue.get(o.id)!)} (card declined)
                       </span>
                     ) : null}
                   </td>

@@ -11,7 +11,8 @@ import { firstNameOf, invoiceNumber } from "@/lib/order-notifications";
 import { estimatedReturn } from "@/lib/estimated-return";
 import { cancelQuote, orderNumber, type OrderRow } from "@/lib/orders";
 import { formatCents, invoiceLineItems, RUSH_PCT } from "@/lib/pricing";
-import { brandName, paymentDetails } from "@/lib/receipt";
+import { loadPayments, netPaid, receiptPdfUrl, bookingChargeCents } from "@/lib/payments";
+import { buildReceipt, cardLabel, returnLine } from "@/lib/receipt";
 import { getSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -28,24 +29,27 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type OrderT = Translator<"order">;
 
-const STEPS: { status: OrderRow["status"]; label: Parameters<OrderT>[0] }[] = [
+const STEPS: { status: OrderRow["status"] | "paid"; label: Parameters<OrderT>[0] }[] = [
   { status: "pending", label: "stepPending" },
+  { status: "paid", label: "stepPaid" },
   { status: "accepted", label: "stepAccepted" },
   { status: "picked_up", label: "stepPickedUp" },
   { status: "washing", label: "stepWashing" },
   { status: "out_for_delivery", label: "stepOutForDelivery" },
   { status: "delivered", label: "stepDelivered" },
 ];
+/** The last step done for each status. Step 1 ("Payment received") is done once the booking is paid. */
 const STEP_INDEX: Record<string, number> = {
-  pending: 0,
-  pending_out_of_area: 0,
-  waiting_for_runners: 0,
-  accepted: 1,
-  picked_up: 2,
-  washing: 3,
-  out_for_delivery: 4,
-  delivered: 5,
-  completed: 5,
+  awaiting_payment: 0,
+  pending: 1,
+  pending_out_of_area: 1,
+  waiting_for_runners: 1,
+  accepted: 2,
+  picked_up: 3,
+  washing: 4,
+  out_for_delivery: 5,
+  delivered: 6,
+  completed: 6,
 };
 
 function maskEmail(email: string | null) {
@@ -117,26 +121,17 @@ export default async function OrderPage({
   const ret = estimatedReturn(order, new Date(), locale);
   const message = stateMessage(order, t);
   const bags = order.actual_bags ?? order.estimated_bags;
+  const payments = await loadPayments(order.id);
+  const succeeded = payments.filter((p) => p.status === "succeeded");
+  const paidSoFar = netPaid(payments);
+  const latest = succeeded[succeeded.length - 1] ?? null;
+  const receipt = latest ? await buildReceipt(order, latest, locale, payments) : null;
   const isPaid = invoice?.status === "paid";
-  const payment = isPaid ? await paymentDetails(invoice.stripe_charge_id) : null;
-  const paidWith = payment?.last4
-    ? payment.method === "bank"
-      ? t("receiptBank", { last4: payment.last4 })
-      : payment.brand
-        ? t("receiptCard", { brand: brandName(payment.brand) ?? "", last4: payment.last4 })
-        : t("receiptCardGeneric", { last4: payment.last4 })
-    : null;
-  // One line on when the laundry is back: delivered already, Rush same day, or about 24 hours after pickup.
-  const backLine =
-    order.status === "delivered" || order.status === "completed"
-      ? order.delivered_at
-        ? t("receiptDelivered", { when: formatDate(order.delivered_at, locale) })
-        : null
-      : ret
-        ? order.rush
-          ? t("receiptBackRush", { when: ret })
-          : t("receiptBackBy", { when: ret })
-        : null;
+  // Paid upfront and something is still due (the extra at pickup was declined): pay it with another card.
+  const due = invoice && invoice.status === "unpaid" ? Math.max(0, invoice.amount_cents - paidSoFar) : 0;
+  const awaiting = order.status === "awaiting_payment";
+  const bookingCents = awaiting ? bookingChargeCents(settings, order.rush, order.per_bag_cents) : 0;
+  const backLine = returnLine(order, locale);
 
   return (
     <BrandShell>
@@ -159,7 +154,15 @@ export default async function OrderPage({
             {error}
           </div>
         ) : null}
-        {invoice && isPaid ? (
+        {awaiting ? (
+          <div className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm space-y-2" data-testid="awaiting-payment">
+            <p>{t("awaitingPayment", { amount: formatCents(bookingCents) })}</p>
+            <a className="btn btn-gold" href={`/order/${order.id}/pay`} data-testid="pay-button">
+              {t("checkoutCanceledPay")}
+            </a>
+          </div>
+        ) : null}
+        {receipt && latest ? (
           <section className="card border-2 border-green-300" data-testid="payment-receipt" aria-labelledby="receipt-title">
             <div className="flex items-start gap-3 mb-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-800 text-lg" aria-hidden="true">
@@ -176,70 +179,97 @@ export default async function OrderPage({
                 ) : null}
               </div>
               <span className="ml-auto text-2xl font-semibold text-navy" data-testid="receipt-amount">
-                {formatCents(invoice.amount_cents)}
+                {receipt.amount}
               </span>
             </div>
             <p className="text-sm text-muted">
-              <span data-testid="receipt-date">{t("receiptPaidOn", { when: formatDateTime(invoice.paid_at, locale) })}</span>
-              {paidWith ? (
+              <span data-testid="receipt-date">{t("receiptPaidOn", { when: receipt.paidAt })}</span>
+              {receipt.card ? (
                 <>
                   {" · "}
-                  <span data-testid="receipt-method">{paidWith}</span>
+                  <span data-testid="receipt-method">{receipt.card}</span>
                 </>
               ) : null}
             </p>
-            <p className="text-xs text-muted mb-3">{t("invoiceTitle", { number: invoiceNumber(order.id) })}</p>
+            <p className="text-xs text-muted mb-3">
+              {t("invoiceTitle", { number: invoiceNumber(order.id) })} · {receipt.kindLabel}
+            </p>
             <ul className="text-sm space-y-1 mb-3" data-testid="receipt-lines">
-              {invoiceLineItems(order, locale).map((l) => (
-                <li key={l.label} className="flex justify-between gap-4">
+              {receipt.lines.map((l, i) => (
+                <li key={`${l.label}-${i}`} className={`flex justify-between gap-4 ${l.strong ? "font-semibold border-t border-stone pt-2" : ""}`}>
                   <span>{l.label}</span>
-                  <span>{formatCents(l.cents)}</span>
+                  <span>{l.amount}</span>
                 </li>
               ))}
-              <li className="flex justify-between gap-4 border-t border-stone pt-2 font-semibold">
-                <span>{t("total")}</span>
-                <span>{formatCents(invoice.amount_cents)}</span>
-              </li>
             </ul>
             {backLine ? (
               <p className="rounded-lg bg-cream-2 px-4 py-3 text-sm font-medium text-navy mb-3" data-testid="receipt-back">
                 {backLine}
               </p>
             ) : null}
-            {payment?.receiptUrl ? (
-              <a className="btn btn-outline" href={payment.receiptUrl} target="_blank" rel="noopener noreferrer" data-testid="receipt-link">
-                {t("receiptView")}
+            <div className="flex flex-wrap gap-3">
+              <a className="btn btn-gold" href={receiptPdfUrl(order.id, latest.id)} data-testid="receipt-download">
+                {t("receiptDownload")}
               </a>
+              {latest.receipt_url ? (
+                <a className="btn btn-outline" href={latest.receipt_url} target="_blank" rel="noopener noreferrer" data-testid="receipt-link">
+                  {t("receiptView")}
+                </a>
+              ) : null}
+            </div>
+            {succeeded.length > 1 || payments.some((p) => p.refunded_cents > 0) ? (
+              <div className="mt-4 border-t border-stone pt-3">
+                <h3 className="text-sm font-semibold text-navy mb-2">{t("receiptsTitle")}</h3>
+                <ul className="text-sm space-y-2" data-testid="payments-list">
+                  {succeeded.map((p) => (
+                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2" data-testid={`payment-${p.kind}`}>
+                      <span>
+                        {formatCents(p.amount_cents)} · {formatDateTime(p.paid_at ?? p.created_at, locale)}
+                        {cardLabel(p, locale) ? ` · ${cardLabel(p, locale)}` : ""}
+                        {p.refunded_cents > 0 ? <span className="block text-muted">{t("receiptRefunded", { amount: formatCents(p.refunded_cents) })}</span> : null}
+                      </span>
+                      <a className="underline text-navy" href={receiptPdfUrl(order.id, p.id)}>
+                        {t("receiptDownload")}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-sm font-semibold mt-2" data-testid="paid-so-far">
+                  {t("paidSoFar")}: {formatCents(paidSoFar)}
+                </p>
+              </div>
             ) : null}
           </section>
         ) : null}
-        {paid && invoice && !isPaid ? (
+        {paid && invoice && !isPaid && !receipt ? (
           <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-900" role="status" data-testid="payment-notice">
-            {invoice.bank_payment_pending_since
-                ? t("paidBankPending")
-                : t("paidConfirming")}
+            {invoice.bank_payment_pending_since ? t("paidBankPending") : t("paidConfirming")}
           </div>
         ) : null}
         {message ? <div className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm">{message}</div> : null}
 
         {!ended && stepIndex !== undefined ? (
           <ol className="card space-y-3" aria-label={t("progressAria")}>
-            {STEPS.map((s, i) => (
-              <li key={s.status} className="flex items-center gap-3">
+            {STEPS.map((s, i) => {
+              // "Payment received" is done only once something was paid (orders booked before upfront payments pay later).
+              const done = i <= stepIndex && (s.status !== "paid" || paidSoFar > 0 || isPaid);
+              return (
+              <li key={s.status} className="flex items-center gap-3" data-done={done ? "yes" : "no"}>
                 <span
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                    i <= stepIndex ? "bg-navy text-cream" : "border border-stone text-muted"
+                    done ? "bg-navy text-cream" : "border border-stone text-muted"
                   }`}
                   aria-hidden="true"
                 >
                   {i + 1}
                 </span>
-                <span className={i <= stepIndex ? "text-navy font-medium" : "text-muted"}>
-                  {t(s.label)}
-                  {i === 1 && runner ? `: ${firstNameOf(runner.name)}` : ""}
+                <span className={done ? "text-navy font-medium" : "text-muted"} data-testid={`step-${s.status}`}>
+                  {s.status === "paid" && paidSoFar > 0 ? t("stepPaidAmount", { amount: formatCents(paidSoFar) }) : t(s.label)}
+                  {s.status === "accepted" && runner ? `: ${firstNameOf(runner.name)}` : ""}
                 </span>
               </li>
-            ))}
+              );
+            })}
           </ol>
         ) : null}
 
@@ -284,14 +314,14 @@ export default async function OrderPage({
           </div>
         </div>
 
-        {invoice && !isPaid ? (
+        {invoice && (!isPaid || !receipt) ? (
           <div className="card" data-testid="invoice">
             <div className="flex items-center justify-between gap-3 mb-3">
               <h2 className="text-xl text-navy">{t("invoiceTitle", { number: invoiceNumber(order.id) })}</h2>
               <StatusBadge status={invoice.status} />
             </div>
             <ul className="text-sm space-y-1 mb-3">
-              {invoiceLineItems(order, locale).map((l) => (
+              {invoiceLineItems(order, locale, settings.min_bags).map((l) => (
                 <li key={l.label} className="flex justify-between gap-4">
                   <span>{l.label}</span>
                   <span>{formatCents(l.cents)}</span>
@@ -306,6 +336,14 @@ export default async function OrderPage({
               <p className="rounded-lg bg-cream-2 px-4 py-3 text-sm" data-testid="bank-payment-processing">
                 {t("bankProcessing", { when: formatDateTime(invoice.bank_payment_pending_since, locale) })}
               </p>
+            ) : invoice.status === "unpaid" && paidSoFar > 0 ? (
+              <div className="rounded-lg bg-gold-light border-l-4 border-gold px-4 py-3 text-sm space-y-2" data-testid="balance-due">
+                <p>{t("paidSoFar")}: {formatCents(paidSoFar)}</p>
+                <p className="text-red-900">{t("balanceDue", { amount: formatCents(due) })}</p>
+                <a className="btn btn-gold" href={`/order/${order.id}/pay`} data-testid="pay-button">
+                  {t("balanceButton", { amount: formatCents(due) })}
+                </a>
+              </div>
             ) : invoice.status === "unpaid" ? (
               <div className="rounded-lg bg-gold-light border-l-4 border-gold px-4 py-3 text-sm space-y-2">
                 {invoice.bank_payment_failed_at ? (
@@ -319,6 +357,10 @@ export default async function OrderPage({
                   {t("payButton", { amount: formatCents(invoice.amount_cents) })}
                 </a>
               </div>
+            ) : invoice.status === "paid" ? (
+              <p className="text-sm text-green-900" data-testid="invoice-paid">
+                {t("receiptPaidOn", { when: formatDateTime(invoice.paid_at, locale) })}
+              </p>
             ) : null}
           </div>
         ) : null}

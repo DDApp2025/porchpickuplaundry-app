@@ -5,7 +5,6 @@ export type PitchSettings = {
   platform_fee_pct: number;
   per_bag_cents: number;
   min_bags: number;
-  under_minimum_fee_cents: number;
 };
 
 /** The Linen Concierge's share of each order, in percent. */
@@ -22,7 +21,6 @@ export function runnerPitchNumbers(settings: PitchSettings) {
     bags: settings.min_bags,
     perBagCents: settings.per_bag_cents,
     minBags: settings.min_bags,
-    underMinimumFeeCents: settings.under_minimum_fee_cents,
     platformFeePct: settings.platform_fee_pct,
   });
   return {

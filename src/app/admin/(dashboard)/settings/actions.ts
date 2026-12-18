@@ -37,7 +37,6 @@ export async function saveSettingsAction(_prev: ActionResult | null, formData: F
     const platformFeePct = wholeNumber("Platform fee percent", formData.get("platform_fee_pct"), 0, 50);
     const perBag = dollarsToCents("Price per bag", formData.get("per_bag"), { min: 100 });
     const minBags = wholeNumber("Minimum bags", formData.get("min_bags"), 1, 10);
-    const underMin = dollarsToCents("Under minimum delivery fee", formData.get("under_minimum_fee"));
     const lateFee = dollarsToCents("Late cancel fee", formData.get("late_cancel_fee"));
     const lateRunner = dollarsToCents("Linen Concierge share of the late cancel fee", formData.get("late_cancel_runner"));
     if (lateRunner > lateFee) fail("The Linen Concierge share of the late cancel fee cannot be more than the fee.");
@@ -64,7 +63,6 @@ export async function saveSettingsAction(_prev: ActionResult | null, formData: F
       platform_fee_pct: platformFeePct,
       per_bag_cents: perBag,
       min_bags: minBags,
-      under_minimum_fee_cents: underMin,
       late_cancel_fee_cents: lateFee,
       late_cancel_runner_cents: lateRunner,
       comforter_cents: comforter,

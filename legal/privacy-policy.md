@@ -10,7 +10,9 @@ This policy explains what information we collect when you book a pickup or apply
 
 ## 1. Information we collect
 
-**Customers:** name, phone number, email address, pickup address, pickup date and window, number of bags, order notes, order history, invoices and payment status. Card and bank account payments are processed by Stripe, Inc.; we do not collect or store your card number. Stripe shares with us the payment status and limited card details (such as card brand and last 4 digits).
+**Customers:** name, phone number, email address, pickup address, pickup date and window, number of bags, order notes, order history, invoices and payment status. Card payments are processed by Stripe, Inc. When you book, Stripe saves your card so that we can charge it at pickup as our Terms of Service describe; we do not collect or store your card number. Stripe shares with us the payment status, the identifiers Stripe gives your customer record and saved card, limited card details (such as card brand and last 4 digits) and a link to Stripe's receipt. **[ATTORNEY REVIEW]**
+
+**People outside our service area:** if your ZIP code is outside our service area, you may give us your email address and ZIP code to join our list for when we expand. We keep them only to tell you when we start serving your area, and we use them for nothing else. You can ask us to remove them at any time by emailing info@nraai.com. **[ATTORNEY REVIEW]**
 
 **Linen Concierges:** name, email, phone, home address, service area, vehicle details, driver's license details, auto insurance details, washer and dryer details, reference contact details, and uploaded documents (driver's license photo, vehicle registration, insurance card, and washer and dryer photo). Linen Concierges give their bank account and tax details directly to Stripe, Inc. when they set up payouts; we receive only the status of their Stripe account and the identifier Stripe gives it. We also keep a record of orders, earnings and transfers.
 
@@ -22,6 +24,7 @@ This policy explains what information we collect when you book a pickup or apply
 - to verify that Linen Concierges meet our requirements and to pay them;
 - to send order updates, invoices, payment reminders and sign-in links by email;
 - to answer questions and handle reports of lost or damaged items;
+- to tell people on our expansion list when we start serving their area; **[ATTORNEY REVIEW]**
 - to keep the service secure and prevent fraud;
 - to meet legal and tax obligations.
 
@@ -31,7 +34,7 @@ We do not sell personal information. We do not use it for third-party advertisin
 
 - **Linen Concierges** in your area see only the ZIP code and area, pickup date and window, estimated bag count and whether Rush was chosen for orders they can accept. They do not see your name, phone or street address. The Linen Concierge who accepts your order then sees your name, phone, pickup address, pickup window, bag count and order notes. Customers see their Linen Concierge's first name.
 - **Our staff** see information needed to run the service.
-- **Service providers** that host or deliver the service for us: Vercel (website hosting), Supabase (database, sign-in and private file storage), Resend (email delivery) and Stripe (card and bank account payments and Linen Concierge payouts, including identity and tax information Linen Concierges give Stripe). They process information only on our instructions, except that Stripe also processes payment and payout information under its own privacy policy as required for financial services.
+- **Service providers** that host or deliver the service for us: Vercel (website hosting), Supabase (database, sign-in and private file storage), Resend (email delivery) and Stripe (card payments, saved cards and Linen Concierge payouts, including identity and tax information Linen Concierges give Stripe). They process information only on our instructions, except that Stripe also processes payment and payout information under its own privacy policy as required for financial services.
 - **Authorities** when the law requires it.
 
 The Linen Concierge assigned to your order sees your name, pickup address, phone number and order details only so they can complete your order. Their agreement with us requires them to use this information only for that order, keep it private, and delete any notes once the order is delivered. **[ATTORNEY REVIEW]**

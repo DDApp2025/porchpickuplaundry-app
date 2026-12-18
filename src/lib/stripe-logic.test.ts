@@ -8,6 +8,9 @@ import {
   storedSessionUsable,
   stripeBadge,
   transferIdempotencyKey,
+  planTransferParts,
+  shareOfCollected,
+  combineTransfers,
   type TransferInputs,
 } from "./stripe-logic";
 
@@ -151,6 +154,23 @@ describe("transfer decision", () => {
     expect(decideTransfer({ ...base, order: { ...fee, status: "canceled", late_cancel_fee_cents: 0 } })).toMatchObject({ action: "skip" });
   });
 
+  it("card declined at pickup: after delivery pays 86 percent of what was collected, the rest once the balance is paid", () => {
+    // 3 bags: $104.97 total, payout 9027. Collected $69.98 at booking; the $34.99 extra was declined.
+    const order = { ...base.order, runner_payout_cents: 9027 };
+    const unpaid = { ...base, order, invoice: { ...base.invoice!, status: "unpaid" }, collectedCents: 6998, platformFeePct: 14 };
+    // 6998 - round(979.72) = 6018
+    expect(shareOfCollected(6998, 14, 9027)).toBe(6018);
+    expect(decideTransfer(unpaid)).toMatchObject({ action: "transfer", amountCents: 6018 });
+    // That part sent: nothing more until the balance is paid.
+    const sentPart = { status: "transferred", updated_at: "2026-12-16T11:00:00Z", amount_cents: 6018 };
+    expect(decideTransfer({ ...unpaid, existing: sentPart })).toMatchObject({ action: "skip" });
+    // Balance paid: the whole share is due (the transfer code sends the 3009 still owed).
+    expect(decideTransfer({ ...unpaid, invoice: base.invoice, existing: sentPart, collectedCents: 10497 })).toMatchObject({ action: "transfer", amountCents: 9027 });
+    // Not delivered yet: nothing.
+    expect(decideTransfer({ ...unpaid, order: { ...order, status: "washing" } })).toMatchObject({ action: "skip" });
+    expect(shareOfCollected(0, 14, 9027)).toBe(0);
+  });
+
   it("never transfers twice", () => {
     expect(decideTransfer({ ...base, existing: { status: "transferred", updated_at: "2026-12-16T11:00:00Z" } })).toMatchObject({ action: "skip", reason: "already transferred" });
   });
@@ -190,5 +210,44 @@ describe("transfer idempotency key", () => {
   it("is transfer-<order id> first, and a new key only after a definite refusal", () => {
     expect(transferIdempotencyKey("order-1", 0)).toBe("transfer-order-1");
     expect(transferIdempotencyKey("order-1", 2)).toBe("transfer-order-1-retry-2");
+    expect(transferIdempotencyKey("order-1", 0, 2)).toBe("transfer-order-1-p2");
+    expect(transferIdempotencyKey("order-1", 1, 2)).toBe("transfer-order-1-p2-retry-1");
+  });
+});
+
+describe("transfer parts", () => {
+  it("sends the share from one charge when it fits", () => {
+    expect(planTransferParts(6018, [{ chargeId: "ch_1", netCents: 6998 }], [])).toEqual([{ sourceTransaction: "ch_1", amountCents: 6018 }]);
+  });
+
+  it("splits the share across the booking charge and the extra charge at pickup", () => {
+    // 4 bags: $139.96 total, $69.98 at booking + $69.98 at pickup; Linen Concierge 86 percent = $120.37.
+    const parts = planTransferParts(12037, [{ chargeId: "ch_booking", netCents: 6998 }, { chargeId: "ch_extra", netCents: 6998 }], []);
+    expect(parts).toEqual([
+      { sourceTransaction: "ch_booking", amountCents: 6998 },
+      { sourceTransaction: "ch_extra", amountCents: 5039 },
+    ]);
+  });
+
+  it("only sends what is left after parts already sent", () => {
+    const parts = planTransferParts(12037, [{ chargeId: "ch_booking", netCents: 6998 }, { chargeId: "ch_extra", netCents: 6998 }], [{ amountCents: 6998, sourceTransaction: "ch_booking" }]);
+    expect(parts).toEqual([{ sourceTransaction: "ch_extra", amountCents: 5039 }]);
+    expect(planTransferParts(700, [{ chargeId: "ch_1", netCents: 1000 }], [{ amountCents: 700, sourceTransaction: "ch_1" }])).toEqual([]);
+  });
+
+  it("after a part payment, the rest is one transfer from the balance charge", () => {
+    const parts = planTransferParts(9027, [{ chargeId: "ch_booking", netCents: 6998 }, { chargeId: "ch_balance", netCents: 3499 }], [{ amountCents: 6018, sourceTransaction: "ch_booking" }]);
+    expect(parts).toEqual([{ sourceTransaction: "ch_balance", amountCents: 3009 }]);
+  });
+
+  it("sends what no charge covers without a source (an invoice paid outside Stripe)", () => {
+    expect(planTransferParts(6018, [], [])).toEqual([{ sourceTransaction: null, amountCents: 6018 }]);
+  });
+
+  it("reads the parts as one line", () => {
+    const row = (status: string, amount: number, id: string | null) => ({ status, amount_cents: amount, stripe_transfer_id: id, failure_reason: null, transferred_at: id ? "2026-12-17T10:00:00Z" : null, updated_at: "2026-12-17T10:00:00Z" });
+    expect(combineTransfers([row("transferred", 6998, "tr_1"), row("transferred", 5039, "tr_2")])).toMatchObject({ status: "transferred", amount_cents: 12037, stripe_transfer_id: "tr_1, tr_2" });
+    expect(combineTransfers([row("transferred", 6998, "tr_1"), row("failed", 5039, null)])).toMatchObject({ status: "failed", amount_cents: 12037 });
+    expect(combineTransfers([])).toBeNull();
   });
 });

@@ -42,6 +42,6 @@ CustomerPaymentReminder.PreviewProps = {
   orderUrl: "https://app.porchpickuplaundry.com/order/example",
   payUrl: "https://app.porchpickuplaundry.com/order/example/pay",
   invoiceNumber: "PPL-A1B2C3D4",
-  totalFormatted: "$105.00",
+  totalFormatted: "$34.99",
   daysOutstanding: 5,
 } satisfies CustomerPaymentReminderProps;

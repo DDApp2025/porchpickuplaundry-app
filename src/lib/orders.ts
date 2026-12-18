@@ -4,7 +4,9 @@ import { getSettings, specialtyPrices, type AppSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
 import { prepareCheckout } from "@/lib/checkout";
-import { notifyLateFee, notifyOrderStatus } from "@/lib/order-notifications";
+import { firstNameOf, notifyLateFee, notifyOrderStatus } from "@/lib/order-notifications";
+import { chargeExtraAtPickup, expireOpenSessions, EXTRA_CHARGE_RETRIES, loadPayments, netPaid, refundAbove, settleInvoice, type ExtraChargeOutcome } from "@/lib/payments";
+import { notifyCanceledRefund, notifyCardDeclined } from "@/lib/payment-notifications";
 import { transferForOrder } from "@/lib/transfers";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import type { Locale } from "@/i18n/config";
@@ -66,7 +68,6 @@ export function pricingFor(
     bags,
     perBagCents: opts.perBagCents ?? settings.per_bag_cents,
     minBags: settings.min_bags,
-    underMinimumFeeCents: settings.under_minimum_fee_cents,
     platformFeePct: settings.platform_fee_pct,
     rush: opts.rush ?? false,
     specialtyItems: opts.specialtyItems ?? [],
@@ -136,14 +137,17 @@ async function completeIfPaid(order: OrderRow, actorId: string | null): Promise<
   return result;
 }
 
-export type TransitionResult = { ok: true; order: OrderRow } | { ok: false; message: string };
+export type TransitionResult = { ok: true; order: OrderRow; charge?: ExtraChargeOutcome } | { ok: false; message: string };
 
 /**
  * Moves an order forward one step as its Linen Concierge. Only the step in RUNNER_NEXT_STEP is allowed.
  * Picked up requires the real bag count and takes the specialty item counts (comforters, dog beds, large
  * blankets, priced from settings at that moment), reprices the order (keeping the booked per-bag price and
- * the rush choice) and creates the invoice with a Stripe Checkout session (the customer is emailed the Pay link). Delivered completes the order and pays the Linen Concierge through
- * Stripe when the invoice is already paid.
+ * the rush choice; fewer than the minimum bags are billed as the minimum, so the price never goes down) and
+ * creates the invoice for the final total. Anything above what was paid at booking is charged to the saved
+ * card right away (result.charge), so the Linen Concierge sees a decline before leaving; the customer is then
+ * emailed the Pay link. Delivered completes the order and pays the Linen Concierge through Stripe when the
+ * invoice is paid.
  * The status update is conditional on the current status, so two taps cannot double-apply.
  */
 export async function runnerAdvanceOrder(opts: {
@@ -204,17 +208,37 @@ export async function runnerAdvanceOrder(opts: {
   await logOrderEvent({ orderId: order.id, eventType: "status_change", from: order.status, to: opts.to, actorId: opts.actorId });
   if (bagNote) await logOrderEvent({ orderId: order.id, eventType: "bag_count_adjusted", note: bagNote, actorId: opts.actorId });
   let result = updated;
+  let charge: ExtraChargeOutcome | undefined;
   if (opts.to === "picked_up") {
     const invoice = await ensureInvoice(updated);
-    if (invoice) await prepareCheckout(invoice);
+    const paidBefore = netPaid(await loadPayments(order.id));
+    if (paidBefore > 0) {
+      // Upfront payments: charge the difference to the saved card now.
+      charge = await chargeExtraAtPickup(updated);
+      await settleInvoice(order.id);
+    } else if (invoice) {
+      // An order booked before upfront payments: the customer pays the whole invoice through the Pay link.
+      await prepareCheckout(invoice);
+    }
   }
   if (opts.to === "delivered") {
     await ensureInvoice(updated);
+    await settleInvoice(order.id);
     result = await completeIfPaid(updated, opts.actorId);
   }
 
-  await notifyOrderStatus(result, opts.to);
-  return { ok: true, order: result };
+  if (charge?.status === "failed") {
+    // The webhook may have recorded the decline and emailed first (alreadyHandled): one email only.
+    if (!charge.alreadyHandled) {
+      const { data: runnerRow } = await supabase.from("runners").select("name").eq("id", opts.runnerId).maybeSingle();
+      await notifyCardDeclined(result, charge.amountCents, firstNameOf(runnerRow?.name), EXTRA_CHARGE_RETRIES);
+    }
+  } else {
+    // An order with nothing paid upfront (booked before upfront payments) still gets the Pay link at pickup.
+    // An unclear charge (Stripe's answer lost) is looked up by the cron; the pickup email says nothing extra was charged yet.
+    await notifyOrderStatus(result, opts.to, { extraCents: charge?.status === "charged" ? charge.amountCents : 0, payLink: opts.to === "picked_up" && !charge });
+  }
+  return { ok: true, order: result, charge };
 }
 
 /**
@@ -286,7 +310,15 @@ async function applyLateFee(order: OrderRow, to: "canceled" | "no_show", actorId
   if (!updated) return { ok: false, message: translator(locale, "order")("orderChanged") };
   await logOrderEvent({ orderId: order.id, eventType: "status_change", from: order.status, to, note, actorId });
   const invoice = await ensureInvoice(updated);
-  if (invoice) {
+  const paid = netPaid(await loadPayments(order.id));
+  if (paid > 0) {
+    // Paid upfront: keep the fee and refund the rest to the card. The fee invoice is then paid from the
+    // booking payment, which sends the Linen Concierge their share.
+    const refunded = await refundAbove(order.id, fee.totalCents, to === "no_show" ? "no_show" : "late_cancel", actorId);
+    await settleInvoice(order.id);
+    await notifyCanceledRefund(updated, to === "no_show" ? "no_show" : "late_cancel", refunded, fee.totalCents);
+  } else if (invoice) {
+    // An order booked before upfront payments: the customer pays the fee through the Pay link.
     await prepareCheckout(invoice);
     await notifyLateFee(updated, to);
   }
@@ -301,7 +333,7 @@ export type CancelQuote = { allowed: boolean; feeCents: number; reason?: string 
  * `locale` is the customer's language for the reason text (default English).
  */
 export function cancelQuote(order: Pick<OrderRow, "status">, settings: Pick<AppSettings, "late_cancel_fee_cents">, locale: Locale = "en"): CancelQuote {
-  if (OPEN_STATUSES.includes(order.status)) return { allowed: true, feeCents: 0 };
+  if (order.status === "awaiting_payment" || OPEN_STATUSES.includes(order.status)) return { allowed: true, feeCents: 0 };
   if (order.status === "accepted") return { allowed: true, feeCents: settings.late_cancel_fee_cents };
   const t = translator(locale, "order");
   if (order.status === "canceled" || order.status === "no_show") return { allowed: false, feeCents: 0, reason: t("alreadyCanceled") };
@@ -325,7 +357,8 @@ export async function cancelOrder(opts: {
   const label = opts.by === "customer" ? "Canceled by customer" : "Canceled by admin";
   const note = opts.reason ? `${label}: ${opts.reason}` : label;
 
-  if (order.status === "accepted" && opts.by === "customer") {
+  // After a Linen Concierge accepts and before pickup, the late cancel fee is kept (customer or admin cancel).
+  if (order.status === "accepted") {
     return applyLateFee(order, "canceled", opts.actorId, `${note} (late cancel fee)`, locale);
   }
 
@@ -353,16 +386,37 @@ export async function cancelOrder(opts: {
   if (error) return { ok: false, message: error.message };
   if (!updated) return { ok: false, message: translator(locale, "order")("orderChanged") };
   await logOrderEvent({ orderId: order.id, eventType: "status_change", from: order.status, to: "canceled", note, actorId: opts.actorId });
+  // Before a Linen Concierge accepts: a full refund. (After pickup only an admin can cancel; any refund is
+  // then the admin's call, in the Stripe dashboard.)
+  if (order.status === "awaiting_payment" || OPEN_STATUSES.includes(order.status)) {
+    // Close any open payment page; one found paid is recorded (and, the order being canceled, refunded).
+    if (order.status === "awaiting_payment") await expireOpenSessions(order.id);
+    const refunded = await refundAbove(order.id, 0, "canceled_before_accept", opts.actorId);
+    if (refunded > 0) await notifyCanceledRefund(updated, "free", refunded, null);
+  }
   return { ok: true, order: updated };
 }
 
 /**
- * Admin override: set any status (for corrections). Keeps timestamps and invoices consistent but sends
- * no customer email, since the admin is fixing records, not moving the order.
+ * Admin override: set a status (for corrections). Keeps timestamps and invoices consistent but sends
+ * no customer email, since the admin is fixing records, not moving the order. Canceled and no show go through
+ * the same refund rules as everywhere else (cancelOrder, the no-show fee), and awaiting_payment is never a
+ * manual target (it means the booking was not paid).
  */
 export async function adminSetOrderStatus(opts: { orderId: string; actorId: string; to: OrderStatus; note?: string | null }): Promise<TransitionResult> {
   const order = await loadOrder(opts.orderId);
   if (order.status === opts.to) return { ok: true, order };
+  if (opts.to === "awaiting_payment") return { ok: false, message: "Awaiting payment cannot be set by hand: it means the booking was not paid." };
+  // Reopening would keep the cancel's invoice and refunds while the order earns again (refunds and payouts would
+  // no longer add up). The customer books again instead.
+  if (order.status === "canceled" || order.status === "no_show") {
+    return { ok: false, message: "A canceled or no-show order cannot be reopened: its refund and fee are final. Ask the customer to book again." };
+  }
+  if (opts.to === "canceled") return cancelOrder({ orderId: order.id, actorId: opts.actorId, reason: opts.note ?? "status override", by: "admin" });
+  if (opts.to === "no_show") {
+    if (order.status !== "accepted") return { ok: false, message: "No show applies only to an accepted order before pickup. Use Cancel for other orders." };
+    return applyLateFee(order, "no_show", opts.actorId, opts.note ? `No show (admin): ${opts.note}` : "No show set by admin");
+  }
   const supabase = createServiceClient();
   const patch: Database["public"]["Tables"]["orders"]["Update"] = { status: opts.to };
   const ts = TIMESTAMP_FOR[opts.to];
@@ -370,16 +424,6 @@ export async function adminSetOrderStatus(opts: { orderId: string; actorId: stri
   if (OPEN_STATUSES.includes(opts.to)) {
     patch.runner_id = null;
     patch.accepted_at = null;
-  }
-  // Admin cancel or no show without a late fee: nothing is owed, so clear the booking estimate.
-  if ((opts.to === "canceled" || opts.to === "no_show") && order.late_cancel_fee_cents === 0) {
-    patch.delivery_fee_cents = 0;
-    patch.rush_fee_cents = 0;
-    patch.specialty_items = [];
-    patch.specialty_cents = 0;
-    patch.total_cents = 0;
-    patch.platform_fee_cents = 0;
-    patch.runner_payout_cents = 0;
   }
   const { data: updated, error } = await supabase.from("orders").update(patch).eq("id", order.id).select("*").single();
   if (error || !updated) return { ok: false, message: error?.message ?? "Update failed" };
@@ -400,7 +444,7 @@ export async function markInvoicePaid(opts: {
   actorId: string | null;
   method: Database["public"]["Enums"]["invoice_method"];
   reference?: string | null;
-  stripe?: { sessionId: string; paymentIntentId: string | null; chargeId: string | null };
+  stripe?: { sessionId: string | null; paymentIntentId: string | null; chargeId: string | null };
 }) {
   const supabase = createServiceClient();
   const { data: invoice, error } = await supabase
@@ -412,7 +456,7 @@ export async function markInvoicePaid(opts: {
       paid_at: new Date().toISOString(),
       ...(opts.stripe
         ? {
-            stripe_checkout_session_id: opts.stripe.sessionId,
+            ...(opts.stripe.sessionId ? { stripe_checkout_session_id: opts.stripe.sessionId } : {}),
             stripe_payment_intent_id: opts.stripe.paymentIntentId,
             stripe_charge_id: opts.stripe.chargeId,
           }

@@ -189,11 +189,28 @@ export type TransferInputs = {
   };
   invoice: { status: string; method: string | null; stripe_charge_id: string | null } | null;
   runner: { stripe_account_id: string | null; stripe_payouts_enabled: boolean; stripe_transfers_active: boolean } | null;
-  existing: { status: string; updated_at: string } | null;
+  /** The parts already recorded, read as one (combineTransfers): amount_cents is what they add up to. */
+  existing: { status: string; updated_at: string; amount_cents?: number } | null;
   /** An admin pressed the button: also pays out an order whose invoice was waived (from the platform balance). */
   adminOverride?: boolean;
+  /**
+   * Card payments collected on the order (net of refunds) and the platform percent. A delivered order whose
+   * balance is still unpaid (the saved card was declined at pickup) pays the Linen Concierge their percent of
+   * what was collected now; the rest goes once the balance is paid.
+   */
+  collectedCents?: number;
+  platformFeePct?: number;
   now?: Date;
 };
+
+/**
+ * The Linen Concierge's share of what was collected so far: collected minus the platform's percent of it
+ * (rounded to the nearest cent), never more than the order's whole share.
+ */
+export function shareOfCollected(collectedCents: number, platformFeePct: number, runnerPayoutCents: number): number {
+  if (collectedCents <= 0) return 0;
+  return Math.min(runnerPayoutCents, collectedCents - Math.round((collectedCents * platformFeePct) / 100));
+}
 
 export type TransferDecision =
   /** Nothing to do now and nothing to record (not earned yet, or already done). */
@@ -217,7 +234,10 @@ export function decideTransfer(i: TransferInputs): TransferDecision {
   const { order, invoice, runner, existing } = i;
   const now = i.now ?? new Date();
 
-  if (existing?.status === "transferred") return { action: "skip", reason: "already transferred" };
+  // Every part sent and they cover the whole share: done. (After a part payment the parts sent are less than
+  // the share, and the rest goes when the balance is paid.)
+  const sentAll = existing?.status === "transferred" && (existing.amount_cents === undefined || existing.amount_cents >= order.runner_payout_cents);
+  if (sentAll) return { action: "skip", reason: "already transferred" };
   if (existing?.status === "processing" && now.getTime() - new Date(existing.updated_at).getTime() < STALE_PROCESSING_MS) {
     return { action: "skip", reason: "a transfer is already in progress" };
   }
@@ -230,8 +250,18 @@ export function decideTransfer(i: TransferInputs): TransferDecision {
 
   if (!invoice) return { action: "skip", reason: "no invoice yet" };
   const waivedOverride = invoice.status === "waived" && i.adminOverride;
-  if (invoice.status !== "paid" && !waivedOverride) {
+  // Delivered with the balance still unpaid (the card was declined at pickup): the Linen Concierge is paid their
+  // percent of what was collected now.
+  const partShare =
+    delivered && invoice.status === "unpaid" && i.collectedCents !== undefined && i.platformFeePct !== undefined
+      ? shareOfCollected(i.collectedCents, i.platformFeePct, order.runner_payout_cents)
+      : 0;
+  if (invoice.status !== "paid" && !waivedOverride && partShare <= 0) {
     return { action: "skip", reason: invoice.status === "waived" ? "the invoice was waived" : "waiting for the customer to pay" };
+  }
+  const amountCents = invoice.status === "paid" || waivedOverride ? order.runner_payout_cents : partShare;
+  if (existing?.status === "transferred" && existing.amount_cents !== undefined && existing.amount_cents >= amountCents) {
+    return { action: "skip", reason: "already transferred (the rest is sent when the customer pays the balance)" };
   }
 
   if (!runner?.stripe_account_id) return { action: "wait", reason: "The Linen Concierge has not started Stripe payout setup." };
@@ -239,7 +269,7 @@ export function decideTransfer(i: TransferInputs): TransferDecision {
 
   return {
     action: "transfer",
-    amountCents: order.runner_payout_cents,
+    amountCents,
     destination: runner.stripe_account_id,
     sourceTransaction: invoice.status === "paid" && invoice.method === "stripe" ? invoice.stripe_charge_id : null,
   };
@@ -250,6 +280,60 @@ export function decideTransfer(i: TransferInputs): TransferDecision {
  * result of a key (including a refusal), so after a definite refusal the retry needs a new key; after an
  * unclear outcome (network error) the same key is reused, so a transfer can never be sent twice.
  */
-export function transferIdempotencyKey(orderId: string, attempt: number): string {
-  return attempt <= 0 ? `transfer-${orderId}` : `transfer-${orderId}-retry-${attempt}`;
+export function transferIdempotencyKey(orderId: string, attempt: number, part = 1): string {
+  const base = part <= 1 ? `transfer-${orderId}` : `transfer-${orderId}-p${part}`;
+  return attempt <= 0 ? base : `${base}-retry-${attempt}`;
+}
+
+/** A customer charge a transfer can be sent from, with what is left of it after refunds. */
+export type TransferSource = { chargeId: string; netCents: number };
+/** One Stripe transfer of an order's Linen Concierge share. */
+export type TransferPart = { sourceTransaction: string | null; amountCents: number };
+
+/**
+ * Splits what is still owed to the Linen Concierge into transfers of at most one charge each (Stripe refuses a
+ * transfer from a charge that is larger than the charge). `done` are the parts already sent. With nothing sent
+ * yet, oldest charge first; after a part payment (the share of what was collected), newest charge first, so the
+ * rest is one transfer from the balance payment. Whatever no charge can cover (for example an invoice paid
+ * outside Stripe) goes out without a source.
+ */
+export function planTransferParts(
+  shareCents: number,
+  sources: TransferSource[],
+  done: { amountCents: number; sourceTransaction: string | null }[],
+): TransferPart[] {
+  let remaining = shareCents - done.reduce((sum, d) => sum + d.amountCents, 0);
+  const plan: TransferPart[] = [];
+  for (const src of done.length ? [...sources].reverse() : sources) {
+    if (remaining <= 0) break;
+    const used = done.filter((d) => d.sourceTransaction === src.chargeId).reduce((sum, d) => sum + d.amountCents, 0);
+    const take = Math.min(remaining, Math.max(0, src.netCents - used));
+    if (take > 0) {
+      plan.push({ sourceTransaction: src.chargeId, amountCents: take });
+      remaining -= take;
+    }
+  }
+  if (remaining > 0) plan.push({ sourceTransaction: null, amountCents: remaining });
+  return plan;
+}
+
+type TransferRowLike = { status: string; amount_cents: number; stripe_transfer_id: string | null; failure_reason: string | null; transferred_at: string | null; updated_at: string };
+
+/**
+ * An order's transfer parts read as one: the total amount, "transferred" only when every part is, otherwise the
+ * part that needs attention (failed, then pending, then processing). Null when there are no parts.
+ */
+export function combineTransfers<T extends TransferRowLike>(rows: T[] | null | undefined): (T & { stripe_transfer_ids: string[] }) | null {
+  if (!rows?.length) return null;
+  const rank = (st: string) => (st === "failed" ? 0 : st === "pending" ? 1 : st === "processing" ? 2 : 3);
+  const lead = [...rows].sort((a, b) => rank(a.status) - rank(b.status))[0];
+  const ids = rows.map((r) => r.stripe_transfer_id).filter((x): x is string => Boolean(x));
+  const times = rows.map((r) => r.transferred_at).filter((x): x is string => Boolean(x)).sort();
+  return {
+    ...lead,
+    amount_cents: rows.reduce((sum, r) => sum + r.amount_cents, 0),
+    stripe_transfer_id: ids.join(", ") || null,
+    stripe_transfer_ids: ids,
+    transferred_at: times.length ? times[times.length - 1] : null,
+  };
 }

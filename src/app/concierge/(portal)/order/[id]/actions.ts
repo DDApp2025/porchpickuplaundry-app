@@ -1,8 +1,9 @@
 import "server-only";
 import { getLocale, getT } from "@/i18n/server";
 import { requireApprovedRunner } from "@/lib/auth/session";
+import { acceptOrder } from "@/app/concierge/(portal)/actions";
 import { runnerAdvanceOrder, runnerReleaseOrder, runnerReportNoShow, type OrderStatus } from "@/lib/orders";
-import { SPECIALTY_KINDS, type SpecialtyKind } from "@/lib/pricing";
+import { formatCents, SPECIALTY_KINDS, type SpecialtyKind } from "@/lib/pricing";
 
 const STEPS: OrderStatus[] = ["picked_up", "washing", "out_for_delivery", "delivered"];
 /** Translation key (namespace runner) of the message shown after each step. */
@@ -40,7 +41,31 @@ export async function advanceAction(formData: FormData): Promise<string> {
     specialtyCounts,
     locale: await getLocale(),
   });
-  return back(orderId, result.ok ? { notice: t(DONE[to]) } : { error: result.message });
+  if (!result.ok) return back(orderId, { error: result.message });
+  if (to === "picked_up" && result.charge) {
+    // The extra charge at pickup, shown before the Linen Concierge leaves (a decline also shows on the page).
+    const total = formatCents(result.order.total_cents);
+    const c = result.charge;
+    // A decline shows as the red warning on the order page (it stays until the balance is paid).
+    if (c.status === "failed") return back(orderId, { notice: t(DONE[to]) });
+    const line =
+      c.status === "charged"
+        ? t("chargeOk", { amount: formatCents(c.amountCents), total })
+        : c.status === "unclear"
+          ? t("chargeUnclear", { amount: formatCents(c.amountCents) })
+          : t("chargeNone", { total });
+    return back(orderId, { notice: `${t(DONE[to])} ${line}` });
+  }
+  return back(orderId, { notice: t(DONE[to]) });
+}
+
+/** Accept from the Available list (first accept wins, see acceptOrder): the order page, or the list with the reason. */
+export async function acceptAction(formData: FormData): Promise<string> {
+  const orderId = String(formData.get("order_id") ?? "");
+  const t = await getT("runner");
+  const result = await acceptOrder(orderId);
+  if (result.ok) return back(result.orderId, { notice: t("acceptedNotice") });
+  return `/concierge?error=${encodeURIComponent(result.message)}`;
 }
 
 export async function releaseAction(formData: FormData): Promise<string> {

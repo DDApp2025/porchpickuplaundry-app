@@ -13,6 +13,8 @@ export type CustomerBookingConfirmationProps = {
   /** For a Rush order, when it comes back, like "by 8 PM on Fri, Dec 18, 2026". */
   rushReturn?: string | null;
   estimatedTotal: string;
+  /** Charged at booking: the 2-bag minimum, plus Rush. */
+  paidToday: string;
   statusUrl: string;
   ttlMinutes: number;
   state: "pending" | "waiting_for_runners" | "pending_out_of_area";
@@ -35,6 +37,7 @@ export default function CustomerBookingConfirmation({
   rush,
   rushReturn,
   estimatedTotal,
+  paidToday,
   statusUrl,
   ttlMinutes,
   state,
@@ -54,6 +57,7 @@ export default function CustomerBookingConfirmation({
           [t("rowRushService"), rush ? t("bkRushYes") : t("no")],
           ...(rush && rushReturn ? [[t("rowEstimatedReturn"), rushReturn] as [string, string]] : []),
           [t("rowEstimatedTotal"), estimatedTotal],
+          [t("rowPaidToday"), paidToday],
         ]}
       />
       <Callout>
@@ -61,7 +65,7 @@ export default function CustomerBookingConfirmation({
       </Callout>
       <CTA href={statusUrl}>{t("bkCta")}</CTA>
       <Muted>{t("bkLink", { minutes: ttlMinutes })}</Muted>
-      <Muted>{t("bkFinal")}</Muted>
+      <Muted>{t("bkFinal", { paid: paidToday })}</Muted>
       <Muted>{t("bkChange", { email: CONTACT_EMAIL })}</Muted>
     </EmailLayout>
   );
@@ -75,7 +79,8 @@ CustomerBookingConfirmation.PreviewProps = {
   bags: "3 bags",
   rush: false,
   rushReturn: null,
-  estimatedTotal: "$105.00",
+  estimatedTotal: "$104.97",
+  paidToday: "$69.98",
   statusUrl: "https://app.porchpickuplaundry.com/auth/verify?token=example",
   ttlMinutes: 30,
   state: "pending",

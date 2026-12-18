@@ -70,7 +70,7 @@ export async function alertAdminsNewApplication(a: { runnerId: string; name: str
 
 /** A customer booked (bookings outside the service area get their own admin email instead). */
 export async function alertAdminsNewBooking(order: OrderRow, adminEmails?: string[]) {
-  const bags = order.estimated_bags === 1 ? "Under 2 bags" : `${order.estimated_bags} bags`;
+  const bags = order.estimated_bags === 1 ? "1 bag (billed as the 2 bag minimum)" : `${order.estimated_bags} bags`;
   await emailAdmins({
     adminEmails,
     subject: `New booking ${shortOrderNumber(order.id)}: ${order.name}, ${formatDate(order.pickup_date)}${order.rush ? " (Rush)" : ""}`,

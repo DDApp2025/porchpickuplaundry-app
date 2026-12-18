@@ -13,39 +13,51 @@ Estos términos se aplican cuando usted reserva una recogida de ropa a través d
 
 Porch Pickup Laundry es un mercado en línea. Cuando usted hace una reserva, un Linen Concierge local independiente (la persona que recoge, lava, dobla y devuelve la ropa del cliente) acepta su pedido, recoge su ropa en su porche o puerta, la lava, la seca y la dobla en la casa del Linen Concierge con detergente sin fragancia, y se la devuelve. Los Linen Concierges son contratistas independientes, no nuestros empleados. Nosotros verificamos a los Linen Concierges, coordinamos los pedidos, cobramos los pagos y les pagamos a los Linen Concierges.
 
-Actualmente damos servicio en Las Vegas, Henderson, Summerlin y North Las Vegas, Nevada. Si su dirección está fuera de nuestra área de servicio, nos comunicaremos con usted y podemos cancelar la reserva sin costo.
+Actualmente damos servicio en Las Vegas, Henderson, Summerlin y North Las Vegas, Nevada. Revisamos su código postal antes de que usted pague. Si está fuera de nuestra área de servicio, no aceptamos la reserva y no le cobramos nada. Usted puede dejarnos su correo electrónico y su código postal para que le avisemos cuando empecemos a dar servicio en su área, como lo describe nuestra Política de Privacidad. **[REVISIÓN DEL ABOGADO]**
 
 ## 2. Reservas
 
 2.1 Usted debe proporcionar datos de contacto correctos, una dirección de recogida, una fecha y un horario de recogida, y un número estimado de bolsas.
 
-2.2 Su reserva es una solicitud. Queda confirmada cuando un Linen Concierge la acepta. Mientras no tengamos suficientes Linen Concierges en su área, podemos mantener su reserva en espera hasta que haya un Linen Concierge disponible, y se lo informaremos.
+2.2 Su reserva queda confirmada solo después de que el pago de reserva de la Sección 4.1 se realiza con éxito. Luego un Linen Concierge acepta su pedido. Mientras no tengamos suficientes Linen Concierges en su área, podemos mantener su reserva en espera hasta que haya un Linen Concierge disponible, y se lo informaremos. **[REVISIÓN DEL ABOGADO]**
 
 2.3 Deje su ropa en bolsas cerradas en el lugar de recogida antes de que empiece su horario. Use bolsas estándar de cocina o de ropa de aproximadamente [BAG SIZE, por ejemplo 13 galones]. Las bolsas demasiado llenas o demasiado grandes pueden contar como más de una bolsa.
 
 ## 3. Precios
 
-3.1 El precio es de $35 por bolsa. El pedido mínimo es de 2 bolsas ($70). A los pedidos de menos de 2 bolsas se les cobra un cargo de entrega de $10.
+3.1 El precio es de $34.99 por bolsa. El pedido mínimo es de 2 bolsas ($69.98). Si usted tiene menos de 2 bolsas, su pedido se cobra como el mínimo de 2 bolsas. Los artículos especiales, como edredones, camas para perro y cobijas grandes, se agregan al recoger a los precios publicados. El servicio Rush, si usted lo elige, agrega el 25 por ciento del subtotal del pedido (bolsas y artículos especiales). El mínimo de 2 bolsas con Rush es de $87.48. **[REVISIÓN DEL ABOGADO]**
 
-3.2 El precio final se basa en el número de bolsas que el Linen Concierge cuenta al recoger. Le enviaremos el conteo por correo electrónico.
+3.2 El precio final se basa en el número de bolsas y en los artículos especiales que el Linen Concierge cuenta al recoger. Le enviaremos el conteo por correo electrónico. El precio nunca baja: el precio final nunca es menor que el mínimo de 2 bolsas que usted pagó al reservar. **[REVISIÓN DEL ABOGADO]**
 
 3.3 Los precios pueden cambiar. El precio que se muestra al momento de reservar se aplica a esa reserva.
 
 ## 4. Pago
 
-4.1 Cuando su Linen Concierge cuenta sus bolsas al recoger, le enviamos por correo electrónico una factura por el total final con un enlace de pago seguro. Usted puede pagar en cualquier momento a partir de la recogida; el pago vence después de que se entrega su ropa.
+4.1 Al hacer su reserva, usted nos autoriza a cobrar a su tarjeta el mínimo de 2 bolsas ($69.98, o $87.48 con Rush). Su reserva queda confirmada solo después de que este pago se realiza con éxito. Si usted no ha pagado 1 hora después de reservar, le enviamos un solo recordatorio por correo electrónico. Si el pago no se completa dentro de las 24 horas, cancelamos la reserva. No se cobró nada, así que no corresponde ningún reembolso. **[REVISIÓN DEL ABOGADO]**
 
-4.2 Pague a Porch Pickup Laundry con tarjeta o con una cuenta bancaria de EE. UU. mediante el enlace de pago del correo electrónico o de la página de su pedido. Los pagos los procesa Stripe, Inc., que tiene sus propios términos y su propia política de privacidad. Nosotros no vemos ni guardamos el número completo de su tarjeta. No le pague directamente a su Linen Concierge.
+4.2 Usted nos autoriza a guardar la tarjeta con la que paga, con Stripe, Inc., para que podamos hacer el cargo de la Sección 4.3 sin volver a pedirle permiso. Los pagos los procesa Stripe, que tiene sus propios términos y su propia política de privacidad. Nosotros no vemos ni guardamos el número completo de su tarjeta. **[REVISIÓN DEL ABOGADO]**
 
-4.3 El pago vence dentro de [PAYMENT TERMS, por ejemplo 7 días] a partir de la factura. Podemos enviarle recordatorios y podemos rechazar reservas futuras mientras una factura esté sin pagar.
+4.3 Si el precio final conforme a la Sección 3.2 es mayor que lo que usted ya pagó, por ejemplo porque tenía más de 2 bolsas o se agregaron artículos especiales, usted nos autoriza a cobrar automáticamente la diferencia a su tarjeta guardada al momento de la recogida. Si el precio final es igual a lo que usted pagó al reservar, no hay ningún cargo adicional. **[REVISIÓN DEL ABOGADO]**
+
+4.4 Solo aceptamos pagos con tarjeta. Pague a Porch Pickup Laundry únicamente a través de nuestras páginas de reserva y de pago. No le pague directamente a su Linen Concierge. **[REVISIÓN DEL ABOGADO]**
+
+4.5 Le enviamos un recibo por correo electrónico después de cada cargo. Sus recibos también aparecen en la página de su pedido. **[REVISIÓN DEL ABOGADO]**
+
+4.6 Si el cargo adicional al recoger no se puede hacer, por ejemplo porque su tarjeta es rechazada, su Linen Concierge de todos modos se lleva su ropa y le enviamos por correo electrónico un enlace seguro para pagar el saldo con una tarjeta. Además, volvemos a intentar el cargo a su tarjeta guardada automáticamente una vez al día durante 3 días, y le enviamos un correo electrónico cada vez. Usted debe pagar el saldo dentro de [PAYMENT TERMS, por ejemplo 7 días] a partir de nuestro primer correo electrónico. La tarjeta con la que pague mediante ese enlace se guarda como se describe en la Sección 4.2. Usted no puede hacer nuevas reservas hasta que el saldo esté pagado. **[REVISIÓN DEL ABOGADO]**
 
 ## 5. Cancelaciones
 
-5.1 Usted puede cancelar gratis hasta que un Linen Concierge acepte su pedido.
+5.1 Si usted cancela antes de que un Linen Concierge acepte su pedido, le reembolsamos su pago de reserva completo. **[REVISIÓN DEL ABOGADO]**
 
-5.2 Si usted cancela después de que un Linen Concierge acepta y antes de la recogida, se aplica un cargo de $10 por cancelación tardía. Si el Linen Concierge llega durante su horario y la ropa no está afuera, el pedido se marca como ausencia (no show) y se aplica el mismo cargo de $10.
+5.2 Si usted cancela después de que un Linen Concierge acepta y antes de la recogida, nos quedamos con un cargo de $10 por cancelación tardía y le reembolsamos el resto de su pago de reserva. **[REVISIÓN DEL ABOGADO]**
 
-5.3 Una vez que se recoge su ropa, el pedido no se puede cancelar en línea. Comuníquese con nosotros.
+5.3 Si el Linen Concierge llega durante su horario y la ropa no está afuera, el pedido se marca como ausencia (no show). Nos quedamos con el mismo cargo de $10 y le reembolsamos el resto de su pago de reserva. **[REVISIÓN DEL ABOGADO]**
+
+5.4 Una vez que se recoge su ropa, el pedido no se puede cancelar y no se da ningún reembolso por cancelación. Si algo salió mal con su pedido, consulte la Sección 7 y la Sección 9. **[REVISIÓN DEL ABOGADO]**
+
+5.5 Si nosotros cancelamos su reserva, se aplican los mismos reembolsos según la etapa en que esté su pedido. **[REVISIÓN DEL ABOGADO]**
+
+5.6 Los reembolsos conforme a esta Sección 5 se envían como se describe en la Sección 9.2. **[REVISIÓN DEL ABOGADO]**
 
 ## 6. Lo que no aceptamos
 
@@ -69,19 +81,19 @@ Los enlaces para iniciar sesión son solo para usted. No los comparta ni deje qu
 
 9.1 Si usted cree que se le cobró una cantidad incorrecta, o que su pedido no se realizó como se describe en estos términos, escríbanos a info@nraai.com. Lo revisaremos con el Linen Concierge y le diremos lo que decidamos. Los reportes de artículos faltantes o dañados se atienden conforme a la Sección 7.
 
-9.2 Si aprobamos un reembolso, lo enviamos a la tarjeta o cuenta bancaria con la que usted pagó, a través de Stripe. Los tiempos de procesamiento los fijan Stripe y su banco o el emisor de su tarjeta.
+9.2 Si aprobamos un reembolso, o si corresponde un reembolso conforme a la Sección 5, lo enviamos a la tarjeta con la que usted pagó, a través de Stripe. Si usted pagó con más de una tarjeta, reembolsamos primero el cargo más reciente. Los tiempos de procesamiento los fijan Stripe y el emisor de su tarjeta. **[REVISIÓN DEL ABOGADO]**
 
 9.3 Por favor, comuníquese con nosotros antes de disputar un cargo con su banco o con el emisor de su tarjeta (un contracargo), para que podamos intentar resolver el problema primero. Si usted disputa un cargo, podemos darles a Stripe y a su banco o al emisor de su tarjeta nuestros registros del pedido, como el número de bolsas, las horas de recogida y de entrega y nuestros correos electrónicos con usted, para responder a la disputa. **[REVISIÓN DEL ABOGADO: PRIORIDAD]**
 
 ## 10. Fraude y mal uso
 
-10.1 No haga reservas falsas o fraudulentas, no pague con una tarjeta o cuenta bancaria que no tenga permiso de usar, y no dispute un cargo por un pedido que usted reservó y recibió con el fin de no pagarlo (abuso de contracargos).
+10.1 No haga reservas falsas o fraudulentas, no pague con una tarjeta que no tenga permiso de usar, y no dispute un cargo por un pedido que usted reservó y recibió con el fin de no pagarlo (abuso de contracargos). **[REVISIÓN DEL ABOGADO]**
 
 10.2 Si tenemos motivos razonables para creer que usted hizo alguna de estas cosas, podemos cancelar sus reservas, rechazar reservas futuras y cerrar su cuenta. También podemos reportarlo a Stripe y, cuando la ley lo exija, a las autoridades. **[REVISIÓN DEL ABOGADO]**
 
 ## 11. Firmas y avisos electrónicos
 
-11.1 Al hacer una reserva o usar nuestro servicio, usted acepta estos términos de forma electrónica, y acepta recibir electrónicamente, por correo electrónico o en la página de su pedido, en lugar de en papel, estos términos, las confirmaciones de reserva, las facturas, los recordatorios de pago y otros avisos sobre sus pedidos. Usted da este consentimiento conforme a la ley federal de Firmas Electrónicas en el Comercio Global y Nacional (E-SIGN Act) y la Ley Uniforme de Transacciones Electrónicas de Nevada (NRS Capítulo 719).
+11.1 Al hacer una reserva o usar nuestro servicio, usted acepta estos términos de forma electrónica, y acepta recibir electrónicamente, por correo electrónico o en la página de su pedido, en lugar de en papel, estos términos, las confirmaciones de reserva, los recibos, las facturas, los recordatorios de pago y otros avisos sobre sus pedidos. Usted da este consentimiento conforme a la ley federal de Firmas Electrónicas en el Comercio Global y Nacional (E-SIGN Act) y la Ley Uniforme de Transacciones Electrónicas de Nevada (NRS Capítulo 719). **[REVISIÓN DEL ABOGADO]**
 
 11.2 Para recibirlos, usted necesita un dispositivo con acceso a internet, un navegador web actualizado y una cuenta de correo electrónico que pueda abrir.
 
@@ -91,7 +103,7 @@ Los enlaces para iniciar sesión son solo para usted. No los comparta ni deje qu
 
 ## 12. Correos electrónicos, no mensajes de texto
 
-12.1 Enviamos correos electrónicos transaccionales sobre sus reservas y pedidos, como confirmaciones de reserva, conteos de bolsas, facturas, recordatorios de pago y enlaces para iniciar sesión. Estos correos son parte del servicio.
+12.1 Enviamos correos electrónicos transaccionales sobre sus reservas y pedidos, como confirmaciones de reserva, recibos, conteos de bolsas, facturas, recordatorios de pago y enlaces para iniciar sesión. Estos correos son parte del servicio. **[REVISIÓN DEL ABOGADO]**
 
 12.2 Actualmente no enviamos correos electrónicos de mercadeo. Si algún día lo hacemos, cada uno incluirá un enlace que funcione para cancelar la suscripción y nuestra dirección postal, 6415 S. Ft. Apache Rd, Suite 185, Las Vegas, NV 89148, como lo exige la ley federal CAN-SPAM Act.
 

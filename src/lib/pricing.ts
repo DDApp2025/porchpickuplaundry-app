@@ -24,8 +24,8 @@ export const MAX_SPECIALTY_COUNT = 20;
 export type PricingInput = {
   bags: number;
   perBagCents: number;
+  /** Fewer bags than this are billed as this many (the 2-bag minimum). */
   minBags: number;
-  underMinimumFeeCents: number;
   platformFeePct: number;
   /** Rush service: adds RUSH_PCT percent of the subtotal. */
   rush?: boolean;
@@ -53,16 +53,21 @@ export function rushFee(subtotalCents: number): number {
   return Math.round((subtotalCents * RUSH_PCT) / 100);
 }
 
+/** Bags billed: the real count, but never fewer than the minimum (the price never goes below the 2-bag minimum). */
+export function billedBags(bags: number, minBags: number): number {
+  return Math.max(Math.max(1, Math.floor(bags)), Math.max(1, Math.floor(minBags)));
+}
+
 /**
- * Subtotal = bags x per-bag price, plus the under-minimum delivery fee when fewer than the minimum bags,
- * plus specialty items. Rush adds RUSH_PCT percent of that subtotal. Total = subtotal + rush fee.
+ * Subtotal = billed bags x per-bag price (fewer than the minimum are billed as the minimum; there is no
+ * under-minimum fee any more), plus specialty items. Rush adds RUSH_PCT percent of that subtotal, rounded to
+ * the nearest cent. Total = subtotal + rush fee.
  * Platform keeps platform_fee_pct of the total (rounded to the nearest cent); the Linen Concierge gets the rest,
  * so the Linen Concierge's share includes the rush fee and the specialty items.
  */
 export function priceOrder(input: PricingInput): OrderPricing {
-  const bags = Math.max(1, Math.floor(input.bags));
-  const bagsCents = bags * input.perBagCents;
-  const deliveryFeeCents = bags < input.minBags ? input.underMinimumFeeCents : 0;
+  const bagsCents = billedBags(input.bags, input.minBags) * input.perBagCents;
+  const deliveryFeeCents = 0;
   const specialtyCents = specialtyTotal(input.specialtyItems);
   const subtotal = bagsCents + deliveryFeeCents + specialtyCents;
   const rushFeeCents = input.rush ? rushFee(subtotal) : 0;
@@ -141,16 +146,26 @@ export type InvoiceLineOrder = {
   rush_fee_cents: number;
 };
 
+/** The 2-bag minimum, when a caller has no settings at hand. */
+export const DEFAULT_MIN_BAGS = 2;
+
 /**
- * Invoice line items from an order's stored prices: bags, under-minimum delivery fee, each specialty item,
- * and the rush fee. A late cancel or no show invoice is the fee alone. The lines add up to the order total.
+ * Invoice line items from an order's stored prices: bags (fewer than the minimum read "2 bags (minimum)"),
+ * each specialty item, and the rush fee. Orders booked before the minimum replaced the under-minimum fee keep
+ * their fee line. A late cancel or no show invoice is the fee alone. The lines add up to the order total.
  */
-export function invoiceLineItems(order: InvoiceLineOrder, locale: Locale = "en"): { label: string; cents: number }[] {
+export function invoiceLineItems(order: InvoiceLineOrder, locale: Locale = "en", minBags = DEFAULT_MIN_BAGS): { label: string; cents: number }[] {
   const t = translator(locale, "order");
   if (order.late_cancel_fee_cents > 0) return [{ label: t("lineLateCancel"), cents: order.late_cancel_fee_cents }];
   const bags = order.actual_bags ?? order.estimated_bags;
+  // Legacy orders (with an under-minimum fee) billed the real count; every other order bills at least the minimum.
+  const billed = order.delivery_fee_cents > 0 ? bags : billedBags(bags, minBags);
+  const price = formatCents(order.per_bag_cents);
   const lines = [
-    { label: t(bags === 1 ? "lineBagsOne" : "lineBagsMany", { count: bags, price: formatCents(order.per_bag_cents) }), cents: bags * order.per_bag_cents },
+    {
+      label: billed > bags ? t("lineBagsMinimum", { count: billed, price }) : t(billed === 1 ? "lineBagsOne" : "lineBagsMany", { count: billed, price }),
+      cents: billed * order.per_bag_cents,
+    },
   ];
   if (order.delivery_fee_cents > 0) lines.push({ label: t("lineUnderMinimum"), cents: order.delivery_fee_cents });
   for (const item of readSpecialtyItems(order.specialty_items)) {
@@ -176,8 +191,9 @@ export function priceLateCancel(feeCents: number, runnerCents: number) {
 }
 
 /**
- * Parses the marketing-site bag selection ("2 bags", "5 or more bags", "Under 2 bags ($10 delivery fee)")
- * or a plain number. Returns the estimated bag count.
+ * Parses the marketing-site bag selection ("2 bags", "5 or more bags") or a plain number. Returns the estimated
+ * bag count. An old "Under 2 bags" choice (from a page cached before that option was removed) reads as 1 bag,
+ * which is billed as the 2-bag minimum.
  */
 export function parseBags(value: string | number | null | undefined): number | null {
   if (typeof value === "number") return Number.isFinite(value) && value >= 1 ? Math.floor(value) : null;

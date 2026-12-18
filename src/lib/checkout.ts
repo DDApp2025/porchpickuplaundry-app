@@ -22,8 +22,8 @@ export function payUrl(orderId: string) {
 }
 
 /**
- * Creates a Stripe Checkout session for an unpaid invoice (full amount, paid to the platform account by card or
- * US bank account (ACH); a bank payment is confirmed by Stripe a few business days later)
+ * Creates a Stripe Checkout session for an unpaid invoice of an order booked before upfront payments (full
+ * amount, paid to the platform account by card)
  * and stores its id, URL and expiry on the invoice. Metadata carries order_id and invoice_id so the webhook
  * can mark the right invoice paid; the PaymentIntent gets transfer_group = order id for the Linen Concierge transfer.
  * The page opens in `locale` (the language of the person pressing Pay), or else the language stored on the order.
@@ -41,9 +41,8 @@ export async function createCheckoutSession(
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     locale: stripeCheckoutLocale(lang),
-    // Card and US bank account (ACH). This filters the payment methods turned on in the Stripe Dashboard
-    // (Settings, Payment methods), so both must also be on there (DEPLOYMENT.md step 2b).
-    allowed_payment_method_types: ["card", "us_bank_account"],
+    // Card only (Robert, 2026-12-17: customers no longer pay by bank account).
+    allowed_payment_method_types: ["card"],
     line_items: [
       {
         quantity: 1,
@@ -97,6 +96,44 @@ export type CheckoutTarget =
   | { kind: "redirect"; url: string }
   | { kind: "already_paid" }
   | { kind: "not_payable"; message: string };
+
+/**
+ * Where the Pay link sends the customer (docs/UPFRONT_PAYMENTS.md):
+ *   a booking waiting for its payment: Checkout for the charge at booking;
+ *   an order paid upfront with a balance left (the extra at pickup was declined): Checkout for the balance;
+ *   an order booked before upfront payments: its invoice, as before (checkoutTargetForOrder).
+ */
+export async function payTargetForOrder(orderId: string, locale: Locale = "en"): Promise<CheckoutTarget> {
+  const t = translator(locale, "order");
+  const supabase = createServiceClient();
+  const { data: order } = await supabase.from("orders").select("*").eq("id", orderId).maybeSingle();
+  if (!order) return { kind: "not_payable", message: t("nothingToPay") };
+  const { bookingChargeCents, loadPayments, netPaid, openCardCheckout } = await import("@/lib/payments");
+  const payments = await loadPayments(orderId);
+  // Already paid: the order page (signing in there), never a receipt link, since anyone may hold the Pay link.
+  const toTarget = (r: Awaited<ReturnType<typeof openCardCheckout>>): CheckoutTarget =>
+    r.kind === "redirect" ? r : r.kind === "expired" ? { kind: "not_payable", message: t("bookingExpired") } : { kind: "already_paid" };
+
+  if (order.status === "awaiting_payment") {
+    if (!isStripeConfigured()) return { kind: "not_payable", message: t("payUnavailable") };
+    const { getSettings } = await import("@/lib/settings");
+    return toTarget(await openCardCheckout(order, "booking", bookingChargeCents(await getSettings(), order.rush, order.per_bag_cents), locale));
+  }
+  // A canceled order paid upfront: whatever the cancel kept or refunded is final, nothing more is taken.
+  // (Orders booked before upfront payments still pay a late fee through their invoice, below.)
+  if (payments.length && (order.status === "canceled" || order.status === "no_show")) return { kind: "not_payable", message: t("canceledNothingToPay") };
+  if (payments.length) {
+    const { data: invoice } = await supabase.from("invoices").select("status, amount_cents").eq("order_id", orderId).maybeSingle();
+    if (!invoice) return { kind: "not_payable", message: t("nothingToPay") };
+    if (invoice.status === "paid") return { kind: "already_paid" };
+    if (invoice.status !== "unpaid") return { kind: "not_payable", message: t("noNeedToPay") };
+    const due = invoice.amount_cents - netPaid(payments);
+    if (due <= 0) return { kind: "already_paid" };
+    if (!isStripeConfigured()) return { kind: "not_payable", message: t("payUnavailable") };
+    return toTarget(await openCardCheckout(order, "balance", due, locale));
+  }
+  return checkoutTargetForOrder(orderId, locale);
+}
 
 /**
  * Where the Pay button should send the customer: the stored Checkout session while it is still open,

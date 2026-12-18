@@ -75,8 +75,8 @@ export async function middleware(request: NextRequest) {
   return remember(response);
 }
 
-// /api/bookings (public, cross-origin), /api/stripe/webhook (signed by Stripe, needs the raw request) and /api/cron/*
+// /api/bookings and /api/waitlist (public, cross-origin), /api/stripe/webhook (signed by Stripe, needs the raw request) and /api/cron/*
 // (scheduled jobs, checked with CRON_SECRET) need no session.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/bookings|api/stripe/webhook|api/cron|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/bookings|api/waitlist|api/stripe/webhook|api/cron|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

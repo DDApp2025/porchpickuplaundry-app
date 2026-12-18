@@ -11,6 +11,7 @@ import { daysBetween } from "@/lib/payouts";
 import { formatCents } from "@/lib/pricing";
 import { createServiceClient } from "@/lib/supabase/service";
 import CustomerPaymentReminder from "@/emails/customer-payment-reminder";
+import { netPaidCents } from "@/lib/payments";
 import { toLocale } from "@/i18n/config";
 import { translator } from "@/i18n/translate";
 
@@ -82,7 +83,8 @@ export async function sendReminderAction(_prev: ActionResult | null, formData: F
         orderUrl: orderUrl(order.id),
         payUrl: payUrl(order.id),
         invoiceNumber: invoiceNumber(order.id),
-        totalFormatted: formatCents(invoice.amount_cents),
+        // What is still due: the invoice less any card payments already made (upfront payments).
+        totalFormatted: formatCents(Math.max(0, invoice.amount_cents - (await netPaidCents(order.id)))),
         daysOutstanding: daysBetween(new Date(invoice.created_at), new Date()),
         locale,
       }),

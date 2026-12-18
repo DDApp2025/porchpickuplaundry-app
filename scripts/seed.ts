@@ -29,14 +29,17 @@ if (!isLocal && !process.argv.includes("--allow-remote")) {
 
 const db = createClient<Database>(url, key, { auth: { persistSession: false } });
 
-const PER_BAG = 3500;
+const PER_BAG = 3499;
+const MIN_BAGS = 2;
 const FEE_PCT = 14;
+/** Charged at booking: the 2-bag minimum. */
+const BOOKING_CENTS = MIN_BAGS * PER_BAG;
 
+/** Fewer than 2 bags are billed as the 2-bag minimum; there is no delivery fee. */
 function price(bags: number) {
-  const delivery = bags < 2 ? 1000 : 0;
-  const total = bags * PER_BAG + delivery;
+  const total = Math.max(bags, MIN_BAGS) * PER_BAG;
   const fee = Math.round((total * FEE_PCT) / 100);
-  return { delivery_fee_cents: delivery, total_cents: total, platform_fee_cents: fee, runner_payout_cents: total - fee };
+  return { delivery_fee_cents: 0, total_cents: total, platform_fee_cents: fee, runner_payout_cents: total - fee };
 }
 
 function dayOffset(days: number) {
@@ -112,7 +115,8 @@ async function main() {
     { ...base, name: "Dana Pending", email: "demo-customer-1@example.com", street: "200 Fremont St", city: "Las Vegas", zip: "89101", pickup_date: dayOffset(1), window: "am" as const, estimated_bags: 2, status: "pending" as const, ...price(2) },
     { ...base, name: "Eli Accepted", email: "demo-customer-2@example.com", street: "55 Water St", city: "Henderson", zip: "89014", pickup_date: dayOffset(1), window: "pm" as const, estimated_bags: 3, status: "accepted" as const, runner_id: runnerIds[1], accepted_at: hoursAgo(2), ...price(3) },
     { ...base, name: "Fran Washing", email: "demo-customer-3@example.com", street: "10 Summerlin Pkwy", city: "Las Vegas", zip: "89135", pickup_date: dayOffset(0), window: "am" as const, estimated_bags: 3, actual_bags: 4, status: "washing" as const, runner_id: runnerIds[2], accepted_at: hoursAgo(20), picked_up_at: hoursAgo(6), ...price(4) },
-    { ...base, name: "Gus Delivered", email: "demo-customer-4@example.com", street: "400 Main St", city: "Las Vegas", zip: "89101", pickup_date: dayOffset(-2), window: "pm" as const, estimated_bags: 2, actual_bags: 2, status: "delivered" as const, runner_id: runnerIds[0], accepted_at: hoursAgo(60), picked_up_at: hoursAgo(50), delivered_at: hoursAgo(4), ...price(2) },
+    // Delivered with 3 bags; the extra charge at pickup was declined, so the balance is still due.
+    { ...base, name: "Gus Delivered", email: "demo-customer-4@example.com", street: "400 Main St", city: "Las Vegas", zip: "89101", pickup_date: dayOffset(-2), window: "pm" as const, estimated_bags: 2, actual_bags: 3, status: "delivered" as const, runner_id: runnerIds[0], accepted_at: hoursAgo(60), picked_up_at: hoursAgo(50), delivered_at: hoursAgo(4), ...price(3) },
     { ...base, name: "Hana Completed", email: "demo-customer-5@example.com", street: "900 Charleston Blvd", city: "Las Vegas", zip: "89104", pickup_date: dayOffset(-6), window: "am" as const, estimated_bags: 5, actual_bags: 5, status: "completed" as const, runner_id: runnerIds[0], accepted_at: hoursAgo(150), picked_up_at: hoursAgo(144), delivered_at: hoursAgo(100), completed_at: hoursAgo(90), ...price(5) },
   ];
   const { data: inserted, error } = await db.from("orders").insert(orders).select("id, status, total_cents, runner_id, runner_payout_cents, delivered_at");
@@ -120,15 +124,42 @@ async function main() {
 
   for (const o of inserted) {
     await db.from("order_events").insert({ order_id: o.id, event_type: "status_change", to_status: o.status, note: "Seeded demo order" });
+    const suffix = o.id.replace(/-/g, "").slice(0, 12);
+    const card = { status: "succeeded" as const, card_brand: "visa", card_last4: "4242" };
+    // Every booking is paid upfront: the 2-bag minimum, by card.
+    await db.from("payments").insert({
+      ...card,
+      order_id: o.id,
+      kind: "booking",
+      amount_cents: BOOKING_CENTS,
+      stripe_payment_intent_id: `pi_demo_${suffix}`,
+      stripe_charge_id: `ch_demo_${suffix}`,
+      paid_at: hoursAgo(160),
+    });
+    const extra = o.total_cents - BOOKING_CENTS;
     if (o.status === "delivered") {
+      // The extra charge at pickup was declined: the customer has the Pay link for the balance.
+      await db.from("payments").insert({ order_id: o.id, kind: "pickup_extra", amount_cents: extra, status: "failed", failure_message: "Your card was declined." });
       await db.from("invoices").insert({ order_id: o.id, amount_cents: o.total_cents, status: "unpaid" });
+    }
+    if (o.status === "washing" || o.status === "completed") {
+      // The difference was charged to the saved card at pickup, so the invoice is paid.
+      if (extra > 0) {
+        await db.from("payments").insert({
+          ...card,
+          order_id: o.id,
+          kind: "pickup_extra",
+          amount_cents: extra,
+          stripe_payment_intent_id: `pi_demo_x_${suffix}`,
+          stripe_charge_id: `ch_demo_x_${suffix}`,
+          paid_at: hoursAgo(o.status === "washing" ? 6 : 144),
+        });
+      }
     }
     if (o.status === "washing") {
-      // Invoices are created at pickup; this customer has not paid yet.
-      await db.from("invoices").insert({ order_id: o.id, amount_cents: o.total_cents, status: "unpaid" });
+      await db.from("invoices").insert({ order_id: o.id, amount_cents: o.total_cents, status: "paid", method: "stripe", stripe_charge_id: `ch_demo_x_${suffix}`, paid_at: hoursAgo(6) });
     }
     if (o.status === "completed") {
-      const suffix = o.id.replace(/-/g, "").slice(0, 12);
       await db.from("invoices").insert({
         order_id: o.id,
         amount_cents: o.total_cents,
@@ -139,16 +170,14 @@ async function main() {
         stripe_charge_id: `ch_demo_${suffix}`,
         paid_at: hoursAgo(90),
       });
-      await db.from("transfers").insert({
-        order_id: o.id,
-        runner_id: o.runner_id!,
-        amount_cents: o.runner_payout_cents,
-        stripe_account_id: "acct_demo_1",
-        stripe_transfer_id: `tr_demo_${suffix}`,
-        source_charge_id: `ch_demo_${suffix}`,
-        status: "transferred",
-        transferred_at: hoursAgo(89),
-      });
+      // The Linen Concierge's 86 percent, in two parts: no part can be more than the charge it comes from.
+      const first = Math.min(o.runner_payout_cents, BOOKING_CENTS);
+      await db.from("transfers").insert([
+        { order_id: o.id, part: 1, runner_id: o.runner_id!, amount_cents: first, stripe_account_id: "acct_demo_1", stripe_transfer_id: `tr_demo_${suffix}`, source_charge_id: `ch_demo_${suffix}`, status: "transferred", transferred_at: hoursAgo(89) },
+        ...(o.runner_payout_cents > first
+          ? [{ order_id: o.id, part: 2, runner_id: o.runner_id!, amount_cents: o.runner_payout_cents - first, stripe_account_id: "acct_demo_1", stripe_transfer_id: `tr_demo_x_${suffix}`, source_charge_id: `ch_demo_x_${suffix}`, status: "transferred" as const, transferred_at: hoursAgo(89) }]
+          : []),
+      ]);
     }
   }
 

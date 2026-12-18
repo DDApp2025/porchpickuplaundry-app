@@ -45,11 +45,12 @@ async function runnerFirstName(runnerId: string | null, locale: Locale) {
 }
 
 /**
- * Customer emails on status changes: ACCEPTED, PICKED_UP (final total and the Stripe Pay link),
+ * Customer emails on status changes: ACCEPTED, PICKED_UP (final total, paid by the booking payment and any
+ * extra charged to the saved card),
  * OUT_FOR_DELIVERY, DELIVERED (invoice, marked paid or with the Pay link).
  * Orders without an email address are skipped.
  */
-export async function notifyOrderStatus(order: OrderRow, to: OrderStatus) {
+export async function notifyOrderStatus(order: OrderRow, to: OrderStatus, opts: { extraCents?: number; payLink?: boolean } = {}) {
   if (!order.email) return;
   // Each customer email goes out in the language the order was booked in.
   const locale = toLocale(order.language);
@@ -77,12 +78,13 @@ export async function notifyOrderStatus(order: OrderRow, to: OrderStatus) {
       relatedOrderId: order.id,
       react: createElement(CustomerOrderPickedUp, {
         ...common,
-        payUrl: payUrl(order.id),
         invoiceNumber: invoiceNumber(order.id),
         runnerFirstName: await runnerFirstName(order.runner_id, locale),
         bags: order.actual_bags ?? order.estimated_bags,
         lines: invoiceLines(order, locale),
         totalFormatted: formatCents(order.total_cents),
+        extraFormatted: opts.extraCents && opts.extraCents > 0 ? formatCents(opts.extraCents) : null,
+        payUrl: opts.payLink ? payUrl(order.id) : null,
         rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date(), locale) : null,
       }),
     });

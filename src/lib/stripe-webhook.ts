@@ -9,6 +9,7 @@ import { sendEmail } from "@/lib/email/send";
 import { firstNameOf, invoiceNumber, orderUrl } from "@/lib/order-notifications";
 import { formatCents } from "@/lib/pricing";
 import { logOrderEvent, markInvoicePaid } from "@/lib/orders";
+import { handlePaymentIntentEvent, isPaymentSessionEvent, recordLegacyInvoicePayment, syncPaymentSession } from "@/lib/payments";
 import { getStripe } from "@/lib/stripe";
 import { applyAccountStatus } from "@/lib/stripe-connect";
 import { eventAction, type StripeEventLike } from "@/lib/stripe-logic";
@@ -21,6 +22,13 @@ import { createServiceClient } from "@/lib/supabase/service";
  * Throws when the event could not be processed, so the webhook answers 500 and Stripe retries it.
  */
 export async function handleStripeEvent(event: StripeEventLike): Promise<string> {
+  // Card payments made through openCardCheckout (booking, balance) carry payment_id in their metadata.
+  const paymentSession = isPaymentSessionEvent(event);
+  if (paymentSession) return `payment ${await syncPaymentSession(paymentSession)}`;
+  // payment_intent.succeeded / payment_failed for our payments (the backup for an off-session charge whose
+  // answer was lost). Other PaymentIntents (old invoice Checkout) fall through and are ignored as before.
+  const intent = await handlePaymentIntentEvent(event);
+  if (intent) return intent;
   const action = eventAction(event);
   if (action.kind === "ignore") return `ignored: ${action.reason}`;
   if (action.kind === "account_updated") {
@@ -155,6 +163,7 @@ async function recordCheckoutPayment(sessionId: string, invoiceId: string, payme
     reference: pi ?? sessionId,
     stripe: { sessionId, paymentIntentId: pi, chargeId },
   });
+  if (result.ok) await recordLegacyInvoicePayment(invoice, { sessionId, paymentIntentId: pi, chargeId });
   return result.ok ? "invoice paid" : result.message;
 }
 

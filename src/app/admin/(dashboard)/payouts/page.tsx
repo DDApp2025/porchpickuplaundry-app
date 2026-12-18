@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 
 const TONE: Record<TransferState, string> = {
   transferred: "bg-green-50 text-green-900 border-green-300",
+  partly_transferred: "bg-gold-light text-navy border-gold",
   processing: "bg-blue-50 text-navy border-navy-mid",
   waiting_payment: "bg-gold-light text-navy border-gold",
   waiting_runner: "bg-gold-light text-navy border-gold",

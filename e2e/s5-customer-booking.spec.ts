@@ -5,6 +5,12 @@ import { expect, test } from "@playwright/test";
 import { seedApprovedRunner } from "./admin-helpers";
 import { extractLink, latestEmail, openSignInLink, service, uniqueEmail } from "./helpers";
 
+async function adminEmails(): Promise<string[]> {
+  const { data } = await service().from("settings").select("value").eq("key", "admin_emails").single();
+  return (data?.value as string[]) ?? [];
+}
+import { payOnCheckout, paymentsOf } from "./payment-helpers";
+
 const MARKETING_ORIGIN = "http://marketing.test";
 const MARKETING_REPO = path.resolve(__dirname, "../../porchpickuplaundry.com");
 const MARKETING_INDEX = path.join(MARKETING_REPO, "index.html");
@@ -55,35 +61,89 @@ function bookingForm(overrides: Record<string, string> = {}) {
   };
 }
 
-test("Session 5: booking API accepts the marketing form fields with CORS", async ({ request }) => {
+test("Session 5: booking API accepts the marketing form fields with CORS and returns the payment page", async ({ page, request }) => {
   const form = bookingForm();
   const res = await request.post("/api/bookings", { multipart: form, headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" } });
   expect(res.status()).toBe(201);
   expect(res.headers()["access-control-allow-origin"]).toBe(MARKETING_ORIGIN);
   const json = await res.json();
   expect(json.statusUrl).toContain(`/order/${json.orderId}`);
+  expect(json.status).toBe("awaiting_payment");
+  expect(json.checkoutUrl).toMatch(/\/dev\/stripe-checkout\/cs_mock_/);
 
   const { data: order } = await service().from("orders").select("*").eq("id", json.orderId).single();
-  expect(["pending", "waiting_for_runners"]).toContain(order?.status);
+  expect(order?.status).toBe("awaiting_payment");
   expect(order?.estimated_bags).toBe(3);
   expect(order?.window).toBe("am");
-  expect(order?.total_cents).toBe(10500);
-  expect(order?.runner_payout_cents).toBe(9030);
+  // 3 bags x $34.99 = $104.97 (estimate); Linen Concierge 86 percent = 10497 - round(1469.58) = 9027.
+  expect(order?.total_cents).toBe(10497);
+  expect(order?.runner_payout_cents).toBe(9027);
+  // Charged now: the 2-bag minimum, $69.98.
+  expect((await paymentsOf(json.orderId))[0]).toMatchObject({ kind: "booking", amount_cents: 6998, status: "pending" });
 
+  // A form post without JSON goes straight to the payment page.
+  const plain = await request.post("/api/bookings", { multipart: bookingForm(), headers: { Origin: MARKETING_ORIGIN }, maxRedirects: 0 });
+  expect(plain.status()).toBe(303);
+  expect(plain.headers()["location"]).toMatch(/\/dev\/stripe-checkout\/cs_mock_/);
+
+  await page.goto(json.checkoutUrl);
+  await payOnCheckout(page, json.orderId);
   const mail = await latestEmail(form.email, { template: "customer-booking-confirmation" });
   expect(extractLink(mail.body_text)).toContain("/auth/verify?token=");
+  const { data: paid } = await service().from("orders").select("status").eq("id", json.orderId).single();
+  expect(["pending", "waiting_for_runners"]).toContain(paid?.status);
 });
 
-test("Session 5: out of area ZIP is flagged and admin is emailed", async ({ request }) => {
-  const res = await request.post("/api/bookings", {
-    multipart: bookingForm({ zip: "90210", city: "Beverly Hills", state: "CA" }),
-    headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" },
-  });
-  expect(res.status()).toBe(201);
-  const json = await res.json();
-  expect(json.status).toBe("pending_out_of_area");
-  const { data } = await service().from("email_log").select("template").eq("related_order_id", json.orderId).eq("template", "admin-out-of-area");
-  expect(data?.length).toBeGreaterThan(0);
+test("Session 5: an out of area ZIP is refused before any payment; admins are emailed; the waitlist takes the email", async ({ page, request }) => {
+  const db = service();
+  const form = bookingForm({ zip: "90210", city: "Beverly Hills", state: "CA", name: "Olive Outside" });
+  const res = await request.post("/api/bookings", { multipart: form, headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" } });
+  expect(res.status()).toBe(200);
+  expect(res.headers()["access-control-allow-origin"]).toBe(MARKETING_ORIGIN);
+  expect(await res.json()).toEqual({ ok: false, outOfArea: true, zip: "90210", message: "We don't serve your area yet", waitlistUrl: expect.stringMatching(/\/api\/waitlist$/) });
+  // No order and no payment.
+  const { data: orders } = await db.from("orders").select("id").eq("email", form.email);
+  expect(orders ?? []).toHaveLength(0);
+  // Each admin hears about the attempt: name, ZIP, email and phone.
+  const { data: alerts } = await db.from("email_log").select("to_email, body_text").eq("template", "admin-out-of-area").ilike("body_text", `%${form.email}%`);
+  expect(alerts?.length).toBeGreaterThan(0);
+  expect(alerts![0].body_text).toContain("Olive Outside");
+  expect(alerts![0].body_text).toContain("90210");
+  expect(alerts![0].body_text).toContain("(702) 555-0142");
+
+  // Spanish message.
+  const es = await request.post("/api/bookings", { multipart: { ...bookingForm({ zip: "90210" }), language: "es" }, headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" } });
+  expect((await es.json()).message).toBe("Todavía no damos servicio en su zona");
+
+  // The waitlist (form fields, like the site's button): added once, the admins are emailed once.
+  const join = () => request.post("/api/waitlist", { multipart: { email: form.email.toUpperCase(), zip: "90210", language: "en" }, headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" } });
+  const first = await join();
+  expect(first.status()).toBe(201);
+  expect(first.headers()["access-control-allow-origin"]).toBe(MARKETING_ORIGIN);
+  expect(await first.json()).toMatchObject({ ok: true, alreadyJoined: false });
+  const second = await join();
+  expect(second.status()).toBe(200);
+  expect(await second.json()).toMatchObject({ ok: true, alreadyJoined: true });
+  const { data: rows } = await db.from("waitlist").select("email, zip, language").eq("email", form.email);
+  expect(rows).toEqual([{ email: form.email, zip: "90210", language: "en" }]);
+  const { count } = await db.from("email_log").select("id", { count: "exact", head: true }).eq("template", "admin-waitlist-join").ilike("body_text", `%${form.email}%`);
+  expect(count).toBe((await adminEmails()).length);
+  // JSON body works too; bad input is refused with field errors.
+  const bad = await request.post("/api/waitlist", { data: { email: "nope", zip: "12", language: "es" }, headers: { Origin: MARKETING_ORIGIN } });
+  expect(bad.status()).toBe(422);
+  expect((await bad.json()).errors.map((e: { field: string }) => e.field).sort()).toEqual(["email", "zip"]);
+  const evil = await request.post("/api/waitlist", { multipart: { email: form.email, zip: "90210" }, headers: { Origin: "https://evil.example", Accept: "application/json" } });
+  expect(evil.status()).toBe(403);
+
+  // Without JavaScript: the booking post lands on the app's page, whose small form joins the waitlist.
+  const plain = await request.post("/api/bookings", { multipart: bookingForm({ zip: "90210" }), headers: { Origin: MARKETING_ORIGIN }, maxRedirects: 0 });
+  expect(plain.status()).toBe(303);
+  await page.goto(new URL(plain.headers()["location"]).pathname + new URL(plain.headers()["location"]).search);
+  await expect(page.getByTestId("out-of-area")).toContainText("We don't serve your area yet");
+  await expect(page.getByTestId("out-of-area")).toContainText("90210");
+  await page.getByLabel("Email").fill(uniqueEmail("s5-waitlist-page"));
+  await page.getByRole("button", { name: "Tell me when you serve my area" }).click();
+  await expect(page.getByTestId("waitlist-joined")).toBeVisible();
 });
 
 test("Session 5: bad input and unknown origins are refused", async ({ request }) => {
@@ -99,10 +159,12 @@ test("Session 5: bad input and unknown origins are refused", async ({ request })
   expect(evil.status()).toBe(403);
 });
 
-test("Session 5: customer opens the status link, sees the order, and cancels for free", async ({ page, request }) => {
+test("Session 5: customer opens the status link, sees the order, and cancels for a full refund", async ({ page, request }) => {
   const form = bookingForm();
   const res = await request.post("/api/bookings", { multipart: form, headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" } });
-  const { orderId, statusUrl } = await res.json();
+  const { orderId, statusUrl, checkoutUrl } = await res.json();
+  await page.goto(checkoutUrl);
+  await payOnCheckout(page, orderId);
 
   // Without signing in, the page shows only the confirmation and the email-me-a-link button.
   await page.goto(new URL(statusUrl).pathname);
@@ -120,31 +182,55 @@ test("Session 5: customer opens the status link, sees the order, and cancels for
   await expect(page.getByText("Your order is canceled.")).toBeVisible();
   const { data } = await service().from("orders").select("status, total_cents").eq("id", orderId).single();
   expect(data?.status).toBe("canceled");
+  expect((await paymentsOf(orderId))[0]).toMatchObject({ amount_cents: 6998, refunded_cents: 6998 });
 });
 
-test("Session 5 (Stripe): a late cancel fee is paid by Stripe link and the Linen Concierge gets their share", async ({ page, request }) => {
-  const form = bookingForm();
-  const res = await request.post("/api/bookings", { multipart: form, headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" } });
-  const { orderId } = await res.json();
+/** An order booked before upfront payments (no card payment on file), straight into the database. */
+async function legacyOrder(email: string, fields: Record<string, unknown> = {}) {
+  const { data, error } = await service()
+    .from("orders")
+    .insert({
+      name: "Lee Legacy", phone: "7025550142", email, street: "200 Fremont St", city: "Las Vegas", state: "NV", zip: "89101",
+      pickup_date: tomorrow(), window: "am", estimated_bags: 2, status: "pending", per_bag_cents: 3500,
+      total_cents: 7000, platform_fee_cents: 980, runner_payout_cents: 6020, source: "e2e",
+      ...fields,
+    })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error(`legacy order insert failed: ${error?.message}`);
+  return data.id as string;
+}
 
-  // A Linen Concierge (set up with Stripe) has accepted the pickup.
-  const runner = await seedApprovedRunner("s5-runner", ["89101"]);
-  const db = service();
-  await db.from("orders").update({ status: "accepted", runner_id: runner.id, accepted_at: new Date().toISOString() }).eq("id", orderId);
-
-  const mail = await latestEmail(form.email, { template: "customer-booking-confirmation" });
+async function signInAsCustomer(page: import("@playwright/test").Page, email: string, orderId: string) {
+  const since = new Date(Date.now() - 1000);
+  await page.goto(`/order/${orderId}`);
+  await page.getByRole("button", { name: "Check status: email me a link" }).click();
+  await expect(page.getByTestId("order-link-sent")).toBeVisible();
+  const mail = await latestEmail(email, { template: "sign-in-link", since });
   await openSignInLink(page, extractLink(mail.body_text));
+}
+
+test("Session 5 (Stripe, order booked before upfront payments): a late cancel fee is paid by Stripe link (card only) and the Linen Concierge gets their share", async ({ page }) => {
+  const email = uniqueEmail("s5-legacy");
+  const runner = await seedApprovedRunner("s5-runner", ["89101"]);
+  const orderId = await legacyOrder(email, { status: "accepted", runner_id: runner.id, accepted_at: new Date().toISOString() });
+  const db = service();
+
+  await signInAsCustomer(page, email, orderId);
   await expect(page).toHaveURL(new RegExp(`/order/${orderId}$`));
-  await page.getByRole("button", { name: "Cancel and pay $10.00 fee" }).click();
+  await page.getByRole("button", { name: "Cancel ($10.00 fee, rest refunded)" }).click();
   await expect(page.getByText("Your order is canceled.")).toBeVisible();
 
-  // The customer is emailed the fee with the Stripe Pay link, and the order page shows the same Pay button.
-  const fee = await latestEmail(form.email, { template: "customer-late-fee" });
+  // Nothing was paid upfront, so the customer is emailed the fee with the Stripe Pay link.
+  const fee = await latestEmail(email, { template: "customer-late-fee" });
   expect(fee.body_text).toContain(`/order/${orderId}/pay`);
   expect(fee.body_text).toContain("$10.00");
+  await expect(page.getByText("Pay securely by card.")).toBeVisible();
   await page.getByTestId("pay-button").click();
   await expect(page).toHaveURL(/\/dev\/stripe-checkout\/cs_mock_/);
   await expect(page.getByTestId("mock-checkout-amount")).toHaveText("$10.00");
+  // Card only: no bank account button.
+  await expect(page.getByRole("button", { name: "Pay by bank account (test)" })).toHaveCount(0);
   await page.getByRole("button", { name: "Pay (test)" }).click();
   await expect(page).toHaveURL(new RegExp(`/order/${orderId}\\?paid=1$`));
   await expect(page.getByTestId("payment-notice")).toContainText("payment went through");
@@ -154,8 +240,12 @@ test("Session 5 (Stripe): a late cancel fee is paid by Stripe link and the Linen
   await expect(page.getByTestId("receipt-date")).toContainText("Paid ");
   await expect(page.getByTestId("receipt-lines")).toContainText("$10.00");
   await expect(page.getByTestId("receipt-link")).toHaveAttribute("href", /\/dev\/stripe-receipt\/ch_mock_/);
+  await expect(page.getByTestId("receipt-download")).toBeVisible();
   // A canceled order has no laundry coming back, so no return line.
   await expect(page.getByTestId("receipt-back")).toHaveCount(0);
+  // Every charge gets a receipt email.
+  const receiptMail = await latestEmail(email, { template: "customer-payment-receipt" });
+  expect(receiptMail.subject).toContain("$10.00");
 
   const { data: invoice } = await db.from("invoices").select("status, method, amount_cents, stripe_charge_id").eq("order_id", orderId).single();
   expect(invoice).toMatchObject({ status: "paid", method: "stripe", amount_cents: 1000 });
@@ -164,119 +254,97 @@ test("Session 5 (Stripe): a late cancel fee is paid by Stripe link and the Linen
   expect(transfer).toMatchObject({ status: "transferred", amount_cents: 700 });
 });
 
-test("Session 5 (Stripe): a bank account (ACH) payment clears, or fails and the customer pays again", async ({ page, request }) => {
-  const form = bookingForm();
-  const res = await request.post("/api/bookings", { multipart: form, headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" } });
-  const { orderId } = await res.json();
-  const runner = await seedApprovedRunner("s5-ach-runner", ["89101"]);
-  const db = service();
-  await db.from("orders").update({ status: "accepted", runner_id: runner.id, accepted_at: new Date().toISOString() }).eq("id", orderId);
-
-  const mail = await latestEmail(form.email, { template: "customer-booking-confirmation" });
-  await openSignInLink(page, extractLink(mail.body_text));
-  await page.getByRole("button", { name: "Cancel and pay $10.00 fee" }).click();
-  await expect(page.getByText("Your order is canceled.")).toBeVisible();
-  await expect(page.getByText("Pay securely by card or US bank account.")).toBeVisible();
-
-  // Pay by bank: Checkout completes, but the bank has not cleared it yet.
-  await page.getByTestId("pay-button").click();
-  await expect(page).toHaveURL(/\/dev\/stripe-checkout\/cs_mock_/);
-  const firstCheckout = page.url();
-  await page.getByRole("button", { name: "Pay by bank account (test)" }).click();
-  await expect(page).toHaveURL(new RegExp(`/order/${orderId}\\?paid=1$`));
-  await expect(page.getByTestId("payment-notice")).toContainText("bank payment is on its way");
-  await expect(page.getByTestId("bank-payment-processing")).toBeVisible();
-  await expect(page.getByTestId("pay-button")).toHaveCount(0);
-  let { data: invoice } = await db.from("invoices").select("status, bank_payment_pending_since").eq("order_id", orderId).single();
-  expect(invoice?.status).toBe("unpaid");
-  expect(invoice?.bank_payment_pending_since).toBeTruthy();
-  // The Pay link refuses a second payment while the bank payment clears.
-  const again = await request.get(`/order/${orderId}/pay`, { maxRedirects: 0 });
-  expect(again.status()).toBe(303);
-  expect(decodeURIComponent(again.headers()["location"] ?? "")).toContain(`/order/${orderId}?error=Your bank payment is on its way`);
-
-  // The bank payment fails: the customer is emailed and can pay again.
-  await page.goto(firstCheckout);
-  await expect(page.getByTestId("mock-bank-processing")).toBeVisible();
-  await page.getByRole("button", { name: "Bank payment fails (test)" }).click();
-  await expect(page).toHaveURL(new RegExp(`/order/${orderId}$`));
-  await expect(page.getByTestId("bank-payment-failed")).toBeVisible();
-  const failed = await latestEmail(form.email, { template: "customer-bank-payment-failed" });
-  expect(failed.body_text).toContain(`/order/${orderId}/pay`);
-  ({ data: invoice } = await db.from("invoices").select("status, bank_payment_pending_since").eq("order_id", orderId).single());
-  expect(invoice).toMatchObject({ status: "unpaid", bank_payment_pending_since: null });
-  expect((await db.from("transfers").select("id").eq("order_id", orderId)).data ?? []).toHaveLength(0);
-
-  // Second try by bank, which clears: the invoice is paid and the Linen Concierge gets their share.
-  await page.getByTestId("pay-button").click();
-  await expect(page).toHaveURL(/\/dev\/stripe-checkout\/cs_mock_/);
-  expect(page.url()).not.toBe(firstCheckout);
-  const secondCheckout = page.url();
-  await page.getByRole("button", { name: "Pay by bank account (test)" }).click();
-  await expect(page.getByTestId("bank-payment-processing")).toBeVisible();
-  await page.goto(secondCheckout);
-  await page.getByRole("button", { name: "Bank payment clears (test)" }).click();
-  await expect(page).toHaveURL(new RegExp(`/order/${orderId}$`));
-  await expect(page.getByTestId("invoice-paid")).toBeVisible();
-  await expect(page.getByTestId("receipt-method")).toHaveText("Bank account ending in 6789");
-  const { data: paid } = await db.from("invoices").select("status, method, stripe_charge_id").eq("order_id", orderId).single();
-  expect(paid).toMatchObject({ status: "paid", method: "stripe" });
-  expect(paid?.stripe_charge_id).toMatch(/^ch_mock_/);
-  const { data: transfer } = await db.from("transfers").select("status, amount_cents").eq("order_id", orderId).single();
-  expect(transfer).toMatchObject({ status: "transferred", amount_cents: 700 });
-});
-
 test.describe("Session 5: marketing site form", () => {
   const html = marketingHtml();
   test.skip(!html, "marketing site repo (with branch app-backend-form) not checked out next to this repo");
+
+  const APP = "https://app.porchpickuplaundry.com";
 
   async function openMarketing(page: import("@playwright/test").Page) {
     await page.route(`${MARKETING_ORIGIN}/`, (route) => route.fulfill({ status: 200, contentType: "text/html", body: html! }));
     await page.goto(`${MARKETING_ORIGIN}/`);
   }
 
-  async function fillMarketingForm(page: import("@playwright/test").Page, email: string, opts: { rush?: boolean } = {}) {
+  /**
+   * Serves the app at its real origin from the local server, so the site's script (which only follows an
+   * https checkoutUrl) goes to the mock Stripe Checkout: links in the app's answers are rewritten to that origin.
+   */
+  async function routeApp(page: import("@playwright/test").Page, baseURL: string) {
+    await page.route(`${APP}/**`, async (route) => {
+      const url = route.request().url().replace(APP, baseURL);
+      const response = await route.fetch({ url });
+      const type = response.headers()["content-type"] ?? "";
+      if (!type.includes("application/json")) return route.fulfill({ response });
+      const body = (await response.text()).split(baseURL).join(APP);
+      return route.fulfill({ response, body });
+    });
+  }
+
+  async function fillMarketingForm(page: import("@playwright/test").Page, email: string, opts: { rush?: boolean; zip?: string } = {}) {
     const f = page.locator("#pickupForm");
     await f.locator('[name="name"]').fill("Morgan Marketing");
     await f.locator('[name="phone"]').fill("7025550177");
     await f.locator('[name="email"]').fill(email);
     await f.locator('[name="street"]').fill("300 Main St");
     await f.locator('[name="city"]').fill("Las Vegas");
-    await f.locator('[name="zip"]').fill("89101");
+    await f.locator('[name="zip"]').fill(opts.zip ?? "89101");
     // Rush is morning only and must be booked by 8 PM the evening before, so a Rush booking is 3 days out.
     await f.locator('[name="pickup_date"]').fill(opts.rush ? inDays(3) : tomorrow());
     await f.locator('[name="window"]').selectOption({ index: opts.rush ? 1 : 2 });
-    await f.locator('[name="bags"]').selectOption({ label: "2 bags" });
+    await f.locator('[name="bags"]').selectOption({ value: "2 bags" });
     if (opts.rush) await f.locator('[name="rush"]').check();
-    await f.getByRole("button", { name: "Schedule Pickup" }).click();
+    // "Continue to payment" on the upfront-payment form, "Schedule Pickup" before it.
+    await f.getByRole("button", { name: /^(Continue to payment|Schedule Pickup)$/ }).click();
+  }
+
+  /**
+   * The marketing form sends the customer to the payment page (the JSON field checkoutUrl). The site's
+   * app-backend-form branch is updated separately; until it redirects, it shows its success message.
+   */
+  async function expectSentToPayment(page: import("@playwright/test").Page) {
+    if (html!.includes("checkoutUrl")) await expect(page).toHaveURL(/app\.porchpickuplaundry\.com\/dev\/stripe-checkout\/cs_mock_/);
+    else await expect(page.locator("#formSuccess")).toHaveClass(/show/);
   }
 
   test("submits to the app backend and shows a Check status link", async ({ page, baseURL }) => {
-    await page.route("https://app.porchpickuplaundry.com/api/bookings", async (route) => {
-      const response = await route.fetch({ url: `${baseURL}/api/bookings` });
-      await route.fulfill({ response });
-    });
+    await routeApp(page, baseURL!);
     const email = uniqueEmail("s5-marketing");
     await openMarketing(page);
     await fillMarketingForm(page, email);
-    await expect(page.locator("#formSuccess")).toHaveClass(/show/);
-    await expect(page.locator("#checkStatusLink")).toBeVisible();
+    await expectSentToPayment(page);
     const { data } = await service().from("orders").select("status, window, estimated_bags").eq("email", email).single();
-    expect(["pending", "waiting_for_runners"]).toContain(data?.status);
+    // Not confirmed until the card payment goes through.
+    expect(data?.status).toBe("awaiting_payment");
     expect(data?.window).toBe("pm");
   });
 
   test("sends the Rush choice to the app", async ({ page, baseURL }) => {
-    await page.route("https://app.porchpickuplaundry.com/api/bookings", async (route) => {
-      const response = await route.fetch({ url: `${baseURL}/api/bookings` });
-      await route.fulfill({ response });
-    });
+    await routeApp(page, baseURL!);
     const email = uniqueEmail("s5-marketing-rush");
     await openMarketing(page);
     await fillMarketingForm(page, email, { rush: true });
-    await expect(page.locator("#formSuccess")).toHaveClass(/show/);
-    const { data } = await service().from("orders").select("rush, rush_fee_cents, total_cents").eq("email", email).single();
-    expect(data).toMatchObject({ rush: true, rush_fee_cents: 1750, total_cents: 8750 });
+    await expectSentToPayment(page);
+    const { data } = await service().from("orders").select("id, rush, rush_fee_cents, total_cents").eq("email", email).single();
+    // $69.98 + 25 percent ($17.495, rounded to $17.50) = $87.48, all charged at booking.
+    expect(data).toMatchObject({ rush: true, rush_fee_cents: 1750, total_cents: 8748 });
+    expect((await paymentsOf(data!.id))[0]).toMatchObject({ kind: "booking", amount_cents: 8748 });
+  });
+
+  test("outside the service area: no charge, the waitlist box takes the email", async ({ page, baseURL }) => {
+    test.skip(!html!.includes("areaBox"), "this copy of the site has no waitlist box yet");
+    await routeApp(page, baseURL!);
+    const email = uniqueEmail("s5-marketing-area");
+    await openMarketing(page);
+    await fillMarketingForm(page, email, { zip: "90210" });
+    await expect(page.locator("#areaBox")).toHaveClass(/show/);
+    await expect(page.locator("#areaBox")).toContainText("We don't serve your area yet");
+    await expect(page.locator("#areaEmail")).toHaveValue(email);
+    await page.locator("#areaForm").getByRole("button").click();
+    await expect(page.locator("#areaThanks")).toBeVisible();
+    const { data: orders } = await service().from("orders").select("id").eq("email", email);
+    expect(orders ?? []).toHaveLength(0);
+    const { data: rows } = await service().from("waitlist").select("zip").eq("email", email);
+    expect(rows).toEqual([{ zip: "90210" }]);
   });
 
   test("falls back to Formspree when the app cannot be reached", async ({ page }) => {
@@ -300,18 +368,18 @@ test("Session 5: after paying, a Rush order in Spanish shows a receipt with the 
   const { orderId } = await res.json();
   const runner = await seedApprovedRunner("s5-receipt-runner", ["89101"]);
   const db = service();
-  // Picked up with 2 bags, Rush: $70.00 + 25 percent = $87.50, invoiced at pickup.
+  // An order booked before upfront payments, picked up with 2 bags, Rush: $69.98 + 25 percent = $87.48, invoiced at pickup.
   await db
     .from("orders")
     .update({
       status: "picked_up", runner_id: runner.id, accepted_at: new Date().toISOString(), picked_up_at: new Date().toISOString(),
-      actual_bags: 2, rush: true, rush_fee_cents: 1750, total_cents: 8750, platform_fee_cents: 1225, runner_payout_cents: 7525,
+      actual_bags: 2, rush: true, rush_fee_cents: 1750, total_cents: 8748, platform_fee_cents: 1225, runner_payout_cents: 7523,
     })
     .eq("id", orderId);
-  await db.from("invoices").insert({ order_id: orderId, amount_cents: 8750 });
+  await db.from("payments").delete().eq("order_id", orderId);
+  await db.from("invoices").insert({ order_id: orderId, amount_cents: 8748 });
 
-  const mail = await latestEmail(form.email, { template: "customer-booking-confirmation" });
-  await openSignInLink(page, extractLink(mail.body_text));
+  await signInAsCustomer(page, form.email, orderId);
   await context.addCookies([{ name: "lang", value: "es", url: baseURL! }]);
   await page.goto(`/order/${orderId}`);
   await page.getByTestId("pay-button").click();
@@ -321,10 +389,10 @@ test("Session 5: after paying, a Rush order in Spanish shows a receipt with the 
 
   const receipt = page.getByTestId("payment-receipt");
   await expect(page.getByTestId("invoice-paid")).toHaveText("Pago recibido");
-  await expect(receipt.getByTestId("receipt-amount")).toHaveText("$87.50");
+  await expect(receipt.getByTestId("receipt-amount")).toHaveText("$87.48");
   await expect(receipt.getByTestId("receipt-date")).toContainText("Pagado el ");
   await expect(receipt.getByTestId("receipt-method")).toHaveText("Visa terminada en 4242");
-  await expect(receipt.getByTestId("receipt-lines")).toContainText("$70.00");
+  await expect(receipt.getByTestId("receipt-lines")).toContainText("$69.98");
   await expect(receipt.getByTestId("receipt-lines")).toContainText("$17.50");
   await expect(receipt.getByTestId("receipt-back")).toContainText("Su ropa estará de vuelta");
   await expect(receipt.getByTestId("receipt-back")).toContainText("8 PM");
