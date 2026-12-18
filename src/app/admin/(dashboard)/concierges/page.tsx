@@ -4,8 +4,8 @@ import { StripeStatus } from "@/components/stripe-status";
 import { SubmitButton } from "@/components/submit-button";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatDateTime, formatPhone, statusLabel } from "@/lib/format";
+import { homeZipOf, TRAVEL_MILES_CHOICES } from "@/lib/distance";
 import { AREA_NAMES, areaForZip } from "@/lib/service-areas";
-import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import { ActionForm } from "@/components/action-form";
 
@@ -35,11 +35,12 @@ export default async function RunnersPage({
     .select("*") // "*" so the page still loads before the item 17 columns reach the database
     .order("name");
   if (status !== "all") query = query.eq("status", status as (typeof EDITABLE_STATUSES)[number]);
-  const [{ data: runners, error }, settings] = await Promise.all([query, getSettings()]);
+  const { data: runners, error } = await query;
 
-  const served = new Set(settings.service_area_zips);
   const list = (runners ?? []).filter((r) => {
-    if (area && !r.service_zips.some((z) => areaForZip(z) === area)) return false;
+    // Area filter: the area of the Linen Concierge's home ZIP.
+    const home = homeZipOf(r.home_address);
+    if (area && (!home || areaForZip(home) !== area)) return false;
     if (q && !`${r.name} ${r.email} ${r.phone}`.toLowerCase().includes(q)) return false;
     if (bank === "needed" && r.stripe_ready) return false;
     if (bank === "added" && !r.stripe_ready) return false;
@@ -69,7 +70,7 @@ export default async function RunnersPage({
           </select>
         </label>
         <label className="block">
-          <span className="field-label">Area</span>
+          <span className="field-label">Home area</span>
           <select name="area" className="field" defaultValue={area ?? ""}>
             <option value="">All areas</option>
             {AREA_NAMES.map((a) => (
@@ -99,8 +100,7 @@ export default async function RunnersPage({
 
       <ul className="space-y-4" data-testid="runners-list">
         {list.map((r) => {
-          const areas = Array.from(new Set(r.service_zips.map(areaForZip)));
-          const outside = r.service_zips.filter((z) => !served.has(z));
+          const homeZip = homeZipOf(r.home_address);
           const ins = (r.insurance ?? {}) as { expires_on?: string };
           const insExpired = ins.expires_on ? new Date(`${ins.expires_on}T23:59:59`) < new Date() : false;
           return (
@@ -111,8 +111,9 @@ export default async function RunnersPage({
                   <p className="text-sm text-muted">
                     {r.email} · {formatPhone(r.phone)}
                   </p>
-                  <p className="text-xs text-muted mt-1">
-                    {areas.join(", ") || "No areas"} · {r.service_zips.length} ZIPs
+                  <p className="text-xs text-muted mt-1" data-testid="runner-travel">
+                    Home ZIP {homeZip ?? "unknown"}
+                    {homeZip ? ` (${areaForZip(homeZip)})` : ""} · Travels up to {r.travel_miles} miles
                   </p>
                   <p className="text-xs mt-1 flex flex-wrap items-center gap-1">
                     <span
@@ -169,18 +170,24 @@ export default async function RunnersPage({
                     Save status
                   </SubmitButton>
                 </ActionForm>
-                <ActionForm action="runner-zips" className="space-y-2">
+                <ActionForm action="runner-travel" className="space-y-2">
                   <input type="hidden" name="runner_id" value={r.id} />
                   <input type="hidden" name="return_to" value={returnTo} />
                   <label className="block">
-                    <span className="field-label">Service ZIP codes</span>
-                    <textarea name="zips" rows={3} className="field font-mono text-sm" defaultValue={r.service_zips.join(", ")} aria-label={`Service ZIP codes for ${r.name}`} />
+                    <span className="field-label">Travel distance from home</span>
+                    <select name="travel_miles" className="field" defaultValue={String(r.travel_miles)} aria-label={`Travel distance for ${r.name}`}>
+                      {TRAVEL_MILES_CHOICES.map((m) => (
+                        <option key={m} value={m}>
+                          {m} miles
+                        </option>
+                      ))}
+                    </select>
                   </label>
-                  {outside.length ? (
-                    <p className="text-xs text-red-800">Not in the platform service area: {outside.join(", ")}</p>
-                  ) : null}
+                  <p className="text-xs text-muted">
+                    Measured in a straight line from home ZIP {homeZip ?? "(unknown)"}. Farther pickups still show, labeled Outside your usual area.
+                  </p>
                   <SubmitButton className="btn btn-outline" pendingLabel="Saving...">
-                    Save ZIP codes
+                    Save distance
                   </SubmitButton>
                 </ActionForm>
               </div>

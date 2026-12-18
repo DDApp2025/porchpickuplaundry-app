@@ -648,3 +648,37 @@ Robert: "We have to say our workers keep 100% of tips. Need to build this into t
   - Full Playwright suite after a database reset, in 5 chunks: 17 + 13 + 18 + 17 + 22 = 87 passed.
     - In chunk 4, one s4 test timed out on a page load while the machine was short on memory (16 of 17 passed). s4 alone then passed 4 of 4.
   - No e2e test for finding 5 (a race between two requests at one exact moment) or finding 11 (the fake email sender never fails). `tip-logic.test.ts` was updated but not run (Windows Application Control blocks vitest).
+
+## 2026-12-17: Distance from home replaces ZIP and area selection for Linen Concierges (database update 8)
+
+Robert asked for this, choosing 3, 5, 10 or 15 miles, the ZIP of the home address as the home point, and a built-in table of Census ZIP centers.
+- **Distance data:** `src/lib/zip-centers.ts` holds 175 Nevada ZIP center points from the U.S. Census Bureau's 2020 Gazetteer ZCTA file (public domain). No map service and no key.
+- **Distance math:** `src/lib/distance.ts` measures straight-line miles between ZIP centers, rounded to one decimal. A ZIP with no center point counts as distance unknown.
+- **Signup and profile:** "How far will you travel for a pickup?" with 3, 5, 10 or 15 miles. Nothing is preselected at signup. Nobody is asked for ZIP codes or areas any more.
+- **Available list:**
+  - Pickups within the chosen distance come first, nearest first, each with "X mi from home".
+  - Farther pickups follow under "Outside your usual area", each with its distance or "distance unknown". They can still be accepted.
+- **New-order alert emails:** they go to ready Linen Concierges whose distance covers the pickup. If nobody's does, or the distance is unknown, every ready Linen Concierge is emailed.
+- **Admin:**
+  - The Linen Concierges page shows each person's home ZIP and distance, and the distance can be changed there.
+  - The Area filter now uses the home ZIP's area.
+  - Applications show the home area and distance, and so does the admin new-application email.
+  - The order page lists Linen Concierges nearest first.
+- **Database update `20261217000013`:**
+  - adds `runners.travel_miles` (3, 5, 10 or 15, default 10), which converts existing Linen Concierges to 10 miles; the live test Linen Concierge's home ZIP is 89148;
+  - removes the ZIP check from `claim_order`;
+  - removes the rule that let a Linen Concierge read whole pending orders in their ZIPs. The Available list now comes from the server with only the safe columns, so Linen Concierges can read no customer details of orders that are not theirs.
+  - `service_zips` is kept but unused (see DEFERRED.md).
+- **Not covered:** service ZIP 89158 has no Census center point, so it always shows as distance unknown (see DEFERRED.md).
+- **Tests:**
+  - New e2e file `s17-distance` with 6 tests.
+  - New unit tests in `src/lib/distance.test.ts`. They were not run, because Windows Application Control blocks vitest; the same cases were checked with a tsx script.
+- **Browser suite: 93 of 93**, run in batches after a database reset because memory was low:
+
+  | Batch | Specs | Passed |
+  |---|---|---|
+  | A | s10, s11, s12 | 17 (one s12 timing failure passed on a rerun of s12 alone, 11 of 11) |
+  | B | s13, s14, s15, s2 | 23 |
+  | C | s16, s17, s3 | 17 |
+  | D | s4, s5, s6 | 20 (s6 updated for the new travel message) |
+  | E | s7, s8, s9 | 16 |

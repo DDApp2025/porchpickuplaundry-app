@@ -24,5 +24,5 @@ test("Session 6: application form explains problems in plain words", async ({ pa
   await page.goto("/apply");
   await page.getByRole("button", { name: "Submit application" }).click();
   await expect(page.getByText("Please enter your full name.")).toBeVisible();
-  await expect(page.getByText("Pick at least one area you can serve.")).toBeVisible();
+  await expect(page.getByText("Choose how far you will travel for a pickup.")).toBeVisible();
 });

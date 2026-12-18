@@ -10,7 +10,7 @@ import {
   unassignRunnerAction,
 } from "@/app/admin/(dashboard)/orders/[id]/actions";
 import { retryTipTransferAction, retryTransferAction } from "@/app/admin/(dashboard)/payouts/actions";
-import { refreshRunnerStripeAction, updateRunnerStatusAction, updateRunnerZipsAction } from "@/app/admin/(dashboard)/concierges/actions";
+import { refreshRunnerStripeAction, updateRunnerStatusAction, updateRunnerTravelAction } from "@/app/admin/(dashboard)/concierges/actions";
 import { saveSettingsAction } from "@/app/admin/(dashboard)/settings/actions";
 
 type AdminAction = (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
@@ -34,7 +34,7 @@ export const ADMIN_ACTIONS = {
   "transfer-retry": retryTransferAction,
   "tip-transfer-retry": retryTipTransferAction,
   "runner-status": updateRunnerStatusAction,
-  "runner-zips": updateRunnerZipsAction,
+  "runner-travel": updateRunnerTravelAction,
   "runner-stripe-refresh": refreshRunnerStripeAction,
   "settings-save": saveSettingsAction,
 } satisfies Record<string, AdminAction>;

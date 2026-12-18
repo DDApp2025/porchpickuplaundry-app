@@ -8,8 +8,7 @@ import { getT } from "@/i18n/server";
 import type { Translator } from "@/i18n/translate";
 import { requireRunner } from "@/lib/auth/session";
 import { logRunnerEvent } from "@/lib/runners";
-import { AREA_NAMES, areaForZip, groupZipsByArea } from "@/lib/service-areas";
-import { getSettings } from "@/lib/settings";
+import { TRAVEL_MILES_CHOICES } from "@/lib/distance";
 import { createServiceClient } from "@/lib/supabase/service";
 import { checkUpload } from "@/lib/uploads";
 
@@ -25,7 +24,9 @@ type T = Translator<"runner">;
 const detailsSchema = (t: T) =>
   z.object({
     phone: z.string().trim().refine((v) => v.replace(/\D/g, "").length >= 10, { error: t("errPhone") }),
-    areas: z.array(z.enum(AREA_NAMES)).min(1, { error: t("errAreas") }),
+    travel_miles: z.coerce
+      .number({ error: t("errTravel") })
+      .refine((n) => (TRAVEL_MILES_CHOICES as readonly number[]).includes(n), { error: t("errTravel") }),
   });
 
 export async function updateDetailsAction(formData: FormData) {
@@ -33,30 +34,21 @@ export async function updateDetailsAction(formData: FormData) {
   const t = await getT("runner");
   const parsed = detailsSchema(t).safeParse({
     phone: formData.get("phone"),
-    areas: formData.getAll("areas").map(String),
+    travel_miles: formData.get("travel_miles"),
   });
   if (!parsed.success) back({ error: parsed.error.issues[0]?.message ?? t("errCheckForm") });
   const input = parsed.data;
 
-  // Only rewrite the ZIP list when the area choice changed, so ZIPs an admin set by hand are kept.
-  const currentAreas = new Set(runner.service_zips.map(areaForZip));
-  const sameAreas = currentAreas.size === input.areas.length && input.areas.every((a) => currentAreas.has(a));
-  let serviceZips = runner.service_zips;
-  if (!sameAreas) {
-    const groups = groupZipsByArea((await getSettings()).service_area_zips);
-    serviceZips = Array.from(new Set(input.areas.flatMap((a) => groups[a])));
-  }
-
   const service = createServiceClient();
   const { error } = await service
     .from("runners")
-    .update({ phone: input.phone, service_zips: serviceZips })
+    .update({ phone: input.phone, travel_miles: input.travel_miles })
     .eq("id", runner.id);
   if (error) back({ error: t("errSave") });
 
   const changed: string[] = [];
   if (input.phone !== runner.phone) changed.push("phone");
-  if (!sameAreas) changed.push(`areas: ${input.areas.join(", ")}`);
+  if (input.travel_miles !== runner.travel_miles) changed.push(`travel distance: ${runner.travel_miles} to ${input.travel_miles} miles`);
   if (changed.length) {
     await logRunnerEvent({ runnerId: runner.id, eventType: "profile_updated", note: `Linen Concierge updated ${changed.join("; ")}`, actorId: userId });
   }

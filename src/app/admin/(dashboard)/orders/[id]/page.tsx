@@ -10,6 +10,7 @@ import { invoiceNumber } from "@/lib/order-notifications";
 import { isRushLate } from "@/lib/rush";
 import { formatCents, invoiceLineItems, orderRushPct } from "@/lib/pricing";
 import { createServiceClient } from "@/lib/supabase/service";
+import { homeZipOf, isWithin, milesBetweenZips } from "@/lib/distance";
 import type { Database } from "@/lib/supabase/database.types";
 import { ActionForm } from "@/components/action-form";
 
@@ -50,7 +51,7 @@ export default async function AdminOrderDetail({
     supabase.from("invoices").select("*").eq("order_id", id).maybeSingle(),
     o.runner_id ? supabase.from("runners").select("id, name, email, phone").eq("id", o.runner_id).maybeSingle() : Promise.resolve({ data: null }),
     // Only Linen Concierges who finished Stripe payout setup can take orders.
-    supabase.from("runners").select("id, name, service_zips").eq("status", "approved").eq("stripe_ready", true).order("name"),
+    supabase.from("runners").select("id, name, travel_miles, home_address").eq("status", "approved").eq("stripe_ready", true).order("name"),
     supabase.from("transfers").select("status, amount_cents, stripe_transfer_id, failure_reason, transferred_at, updated_at").eq("order_id", id).order("part"),
   ]);
   // An order's share can go out in parts (one per customer charge); shown as one line.
@@ -69,7 +70,10 @@ export default async function AdminOrderDetail({
 
   const canAssign = ["pending", "pending_out_of_area", "waiting_for_runners", "accepted"].includes(o.status);
   const canCancel = !["canceled", "no_show", "completed"].includes(o.status);
-  const sortedRunners = [...(approvedRunners ?? [])].sort((a, b) => Number(b.service_zips.includes(o.zip)) - Number(a.service_zips.includes(o.zip)));
+  // Nearest first: miles from each Linen Concierge's home ZIP to the order's ZIP (unknown distances last).
+  const sortedRunners = (approvedRunners ?? [])
+    .map((r) => ({ ...r, miles: milesBetweenZips(homeZipOf(r.home_address), o.zip) }))
+    .sort((a, b) => (a.miles ?? Number.POSITIVE_INFINITY) - (b.miles ?? Number.POSITIVE_INFINITY) || a.name.localeCompare(b.name));
 
   return (
     <div className="space-y-5">
@@ -266,7 +270,7 @@ export default async function AdminOrderDetail({
                   {sortedRunners.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
-                      {r.service_zips.includes(o.zip) ? " (serves this ZIP)" : ""}
+                      {r.miles === null ? " (distance unknown)" : ` (${r.miles} mi${isWithin(r.miles, r.travel_miles) ? ", within their distance" : ""})`}
                     </option>
                   ))}
                 </select>

@@ -52,9 +52,9 @@ function hoursAgo(h: number) {
 }
 
 const RUNNERS = [
-  { name: "Alex Rivera", email: "demo-runner-1@example.com", zips: ["89101", "89102", "89104", "89106", "89107"], stripe: "acct_demo_1" },
-  { name: "Bri Chen", email: "demo-runner-2@example.com", zips: ["89012", "89014", "89052", "89074"], stripe: "acct_demo_2" },
-  { name: "Chris Okafor", email: "demo-runner-3@example.com", zips: ["89134", "89135", "89138", "89144", "89145"], stripe: "acct_demo_3" },
+  { name: "Alex Rivera", email: "demo-runner-1@example.com", homeZip: "89101", miles: 10, stripe: "acct_demo_1" },
+  { name: "Bri Chen", email: "demo-runner-2@example.com", homeZip: "89012", miles: 5, stripe: "acct_demo_2" },
+  { name: "Chris Okafor", email: "demo-runner-3@example.com", homeZip: "89134", miles: 15, stripe: "acct_demo_3" },
 ];
 
 async function upsertRunner(r: (typeof RUNNERS)[number]) {
@@ -62,8 +62,8 @@ async function upsertRunner(r: (typeof RUNNERS)[number]) {
     name: r.name,
     email: r.email,
     phone: "7025550100",
-    home_address: { street: "1 Demo Way", city: "Las Vegas", state: "NV", zip: r.zips[0] },
-    service_zips: r.zips,
+    home_address: { street: "1 Demo Way", city: "Las Vegas", state: "NV", zip: r.homeZip },
+    travel_miles: r.miles,
     vehicle: { make: "Toyota", model: "Corolla", year: 2020, plate: "DEMO1" },
     drivers_license: { number: "DEMO123", state: "NV", expires_on: dayOffset(700) },
     insurance: { carrier: "Demo Mutual", policy_number: "DM-1", expires_on: dayOffset(300) },

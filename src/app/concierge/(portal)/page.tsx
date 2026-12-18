@@ -57,17 +57,11 @@ export default async function RunnerDashboard({ searchParams }: { searchParams: 
           <span className="text-navy underline text-sm">{t("view")}</span>
         </Link>
       ) : null}
-      {!runner.service_zips.length ? (
-        <div className="card text-muted">
-          {t("noAreaBefore")}{" "}
-          <Link className="text-navy underline" href="/concierge/profile">
-            {t("pickAreas")}
-          </Link>{" "}
-          {t("noAreaAfter")}
-        </div>
-      ) : (
-        <AvailableOrders initial={available.ok ? available.orders : []} canAccept={Boolean(runner.stripe_ready)} runnerPct={runnerSharePct(settings)} />
-      )}
+      <AvailableOrders
+        initial={available.ok ? { within: available.within, outside: available.outside, travelMiles: available.travelMiles } : { within: [], outside: [], travelMiles: runner.travel_miles }}
+        canAccept={Boolean(runner.stripe_ready)}
+        runnerPct={runnerSharePct(settings)}
+      />
     </div>
   );
 }

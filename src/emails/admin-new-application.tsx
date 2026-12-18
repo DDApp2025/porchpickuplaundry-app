@@ -4,12 +4,12 @@ export type AdminNewApplicationProps = {
   applicantName: string;
   email: string;
   phone: string;
-  areas: string;
+  travel: string;
   documents: number;
   adminApplicationUrl: string;
 };
 
-export default function AdminNewApplication({ applicantName, email, phone, areas, documents, adminApplicationUrl }: AdminNewApplicationProps) {
+export default function AdminNewApplication({ applicantName, email, phone, travel, documents, adminApplicationUrl }: AdminNewApplicationProps) {
   return (
     <EmailLayout preview={`New Linen Concierge application: ${applicantName}`} heading="New Linen Concierge application" badge="ADMIN">
       <P>Someone applied to be a Linen Concierge. The application is waiting for your review.</P>
@@ -18,7 +18,7 @@ export default function AdminNewApplication({ applicantName, email, phone, areas
           ["Name", applicantName],
           ["Email", email],
           ["Phone", phone],
-          ["Areas", areas],
+          ["Travels", travel],
           ["Documents uploaded", String(documents)],
         ]}
       />
@@ -33,7 +33,7 @@ AdminNewApplication.PreviewProps = {
   applicantName: "Jordan Linen Concierge",
   email: "jordan@example.com",
   phone: "(702) 555-0142",
-  areas: "Henderson, Las Vegas",
+  travel: "Up to 10 miles from home ZIP 89148 (Summerlin)",
   documents: 4,
   adminApplicationUrl: "https://app.porchpickuplaundry.com/admin/applications/example",
 } satisfies AdminNewApplicationProps;

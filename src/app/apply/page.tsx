@@ -1,7 +1,6 @@
 import { BrandShell } from "@/components/brand-shell";
 import { benefits, NeedsList, RunnerHero } from "@/components/runner-pitch";
 import { runnerPitchNumbers } from "@/lib/runner-pitch";
-import { AREA_NAMES, groupZipsByArea } from "@/lib/service-areas";
 import { getSettings } from "@/lib/settings";
 import { ApplyForm } from "./apply-form";
 import { getT } from "@/i18n/server";
@@ -14,8 +13,6 @@ export const dynamic = "force-dynamic";
 
 export default async function ApplyPage() {
   const settings = await getSettings();
-  const groups = groupZipsByArea(settings.service_area_zips);
-  const areas = AREA_NAMES.map((name) => ({ name, zipCount: groups[name].length })).filter((a) => a.zipCount > 0);
   const n = runnerPitchNumbers(settings);
   const tp = await getT("pitch");
   const t = await getT("apply");
@@ -44,7 +41,7 @@ export default async function ApplyPage() {
           {t("heading")}
         </h2>
         <p className="text-muted mb-6">{t("intro")}</p>
-        <ApplyForm areas={areas} runnerPct={n.runnerPct} />
+        <ApplyForm runnerPct={n.runnerPct} />
       </div>
     </BrandShell>
   );

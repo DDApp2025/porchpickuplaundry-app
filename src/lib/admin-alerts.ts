@@ -53,7 +53,7 @@ async function emailAdmins(input: {
 }
 
 /** A Linen Concierge application came in. */
-export async function alertAdminsNewApplication(a: { runnerId: string; name: string; email: string; phone: string; areas: string[]; documents: number }) {
+export async function alertAdminsNewApplication(a: { runnerId: string; name: string; email: string; phone: string; travelMiles: number; homeZip: string | null; documents: number }) {
   await emailAdmins({
     subject: `New Linen Concierge application: ${a.name}`,
     template: "admin-new-application",
@@ -62,7 +62,7 @@ export async function alertAdminsNewApplication(a: { runnerId: string; name: str
       applicantName: a.name,
       email: a.email,
       phone: formatPhone(a.phone),
-      areas: a.areas.join(", "),
+      travel: `Up to ${a.travelMiles} miles from home ZIP ${a.homeZip ?? "(unknown)"}${a.homeZip ? ` (${areaForZip(a.homeZip)})` : ""}`,
       documents: a.documents,
       adminApplicationUrl: `${env.appUrl}/admin/applications/${a.runnerId}`,
     }),

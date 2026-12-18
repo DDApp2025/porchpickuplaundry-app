@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { useT } from "@/i18n/client";
+import { TRAVEL_MILES_CHOICES } from "@/lib/distance";
 import { submitApplication } from "./actions";
 import type { ApplyState } from "./schema";
-
-type Area = { name: string; zipCount: number };
 
 function val(state: ApplyState, name: string, fallback = ""): string {
   const v = state.values?.[name];
@@ -126,9 +125,10 @@ function Section({ title, children, note }: { title: string; children: React.Rea
   );
 }
 
-export function ApplyForm({ areas, runnerPct }: { areas: Area[]; runnerPct: number }) {
+export function ApplyForm({ runnerPct }: { runnerPct: number }) {
   const [state, action] = useActionState(submitApplication, {} as ApplyState);
-  const selectedAreas = new Set(Array.isArray(state.values?.areas) ? state.values?.areas : []);
+  // No distance is chosen for the applicant: the radio stays empty until they pick one (kept after an error).
+  const chosenMiles = val(state, "travel_miles");
   const t = useT("apply");
   const fileHint = t("fileHint");
 
@@ -157,17 +157,15 @@ export function ApplyForm({ areas, runnerPct }: { areas: Area[]; runnerPct: numb
       </Section>
 
       <Section title={t("sectionAreas")} note={t("areasNote")}>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {areas.map((a) => (
-            <label key={a.name} className="flex items-center gap-3 rounded-lg border border-stone bg-cream px-3 py-2">
-              <input type="checkbox" name="areas" value={a.name} className="h-4 w-4 accent-[var(--gold)]" defaultChecked={selectedAreas.has(a.name)} />
-              <span>
-                {a.name} <span className="text-xs text-muted">({t("zipCodes", { count: a.zipCount })})</span>
-              </span>
+        <div className="grid gap-2 grid-cols-2 sm:grid-cols-4" role="radiogroup" aria-label={t("sectionAreas")} data-testid="travel-miles">
+          {TRAVEL_MILES_CHOICES.map((m) => (
+            <label key={m} className="flex items-center gap-3 rounded-lg border border-stone bg-cream px-3 py-2">
+              <input type="radio" name="travel_miles" value={m} className="h-4 w-4 accent-[var(--gold)]" defaultChecked={chosenMiles === String(m)} />
+              <span>{t("milesOption", { n: m })}</span>
             </label>
           ))}
         </div>
-        <Err state={state} name="areas" />
+        <Err state={state} name="travel_miles" />
       </Section>
 
       <Section title={t("sectionVehicle")}>

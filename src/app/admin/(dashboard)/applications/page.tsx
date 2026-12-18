@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
 import { formatDateTime, formatPhone } from "@/lib/format";
+import { homeZipOf } from "@/lib/distance";
 import { areaForZip } from "@/lib/service-areas";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -20,7 +21,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   const supabase = createServiceClient();
   let query = supabase
     .from("runners")
-    .select("id, name, email, phone, status, service_zips, created_at")
+    .select("id, name, email, phone, status, home_address, travel_miles, created_at")
     .order("created_at", { ascending: true });
   if (active.statuses.length) query = query.in("status", [...active.statuses]);
   const { data: runners, error } = await query;
@@ -47,7 +48,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
       ) : (
         <ul className="space-y-3" data-testid="applications-list">
           {runners.map((r) => {
-            const areas = Array.from(new Set(r.service_zips.map(areaForZip))).join(", ");
+            const homeZip = homeZipOf(r.home_address);
             return (
               <li key={r.id}>
                 <Link href={`/admin/applications/${r.id}`} className="card flex flex-wrap items-center justify-between gap-3 hover:border-gold">
@@ -57,7 +58,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                       {r.email} · {formatPhone(r.phone)}
                     </p>
                     <p className="text-xs text-muted mt-1">
-                      {areas || "No areas"} · applied {formatDateTime(r.created_at)}
+                      {homeZip ? `${areaForZip(homeZip)} ${homeZip}` : "Home ZIP unknown"} · up to {r.travel_miles} miles · applied {formatDateTime(r.created_at)}
                     </p>
                   </div>
                   <StatusBadge status={r.status} />

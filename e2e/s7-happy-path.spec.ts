@@ -27,7 +27,7 @@ test("Session 7: full marketplace happy path", async ({ browser, request }) => {
 
   // 1. Linen Concierge applies.
   const runnerEmail = uniqueEmail("s7-runner");
-  await submitRunnerApplication(runner, { name: "Taylor Linen Concierge", email: runnerEmail, areas: ["Las Vegas"] });
+  await submitRunnerApplication(runner, { name: "Taylor Linen Concierge", email: runnerEmail, travelMiles: 10 });
 
   // 2. Admin approves.
   await signInAsAdmin(admin);

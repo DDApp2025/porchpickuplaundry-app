@@ -723,6 +723,7 @@ export type Database = {
           stripe_requirements: NonNullable<Json>;
           stripe_transfers_active: boolean;
           stripe_updated_at: string | null;
+          travel_miles: number;
           updated_at: string;
           vehicle: NonNullable<Json>;
           washer: NonNullable<Json>;
@@ -757,6 +758,7 @@ export type Database = {
           stripe_requirements?: NonNullable<Json>;
           stripe_transfers_active?: boolean;
           stripe_updated_at?: string | null;
+          travel_miles?: number;
           updated_at?: string;
           vehicle?: NonNullable<Json>;
           washer?: NonNullable<Json>;
@@ -790,6 +792,7 @@ export type Database = {
           stripe_requirements?: NonNullable<Json>;
           stripe_transfers_active?: boolean;
           stripe_updated_at?: string | null;
+          travel_miles?: number;
           updated_at?: string;
           vehicle?: NonNullable<Json>;
           washer?: NonNullable<Json>;

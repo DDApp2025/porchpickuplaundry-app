@@ -19,6 +19,7 @@ import { countReadyRunners } from "@/lib/runners";
 import { bookingChargeCents, openCardCheckout, unpaidBalanceFor } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
+import { runnersToAlert } from "@/lib/distance";
 import { claimNotice } from "@/lib/throttle";
 import AdminOutOfArea from "@/emails/admin-out-of-area";
 import CustomerBalanceBeforeBooking from "@/emails/customer-balance-before-booking";
@@ -357,19 +358,21 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[], paidCen
 }
 
 /**
- * Emails approved Linen Concierges who serve the order's ZIP that a new order is available (first accept wins).
- * Only Linen Concierges who finished Stripe payout setup, since only they can accept.
+ * Emails approved Linen Concierges whose travel distance covers the order that a new order is available (first
+ * accept wins): straight-line miles from the ZIP of their home address to the order's ZIP. Only Linen Concierges
+ * who finished Stripe payout setup, since only they can accept. If nobody's distance covers it (or the distance
+ * is unknown), every ready Linen Concierge is emailed, so no order goes unseen.
  */
 export async function notifyRunnersOfNewOrder(order: OrderRow) {
   const supabase = createServiceClient();
   const settings = await getSettings();
-  const { data: runners } = await supabase
+  const { data: ready } = await supabase
     .from("runners")
-    .select("id, name, email, language")
+    .select("id, name, email, language, travel_miles, home_address")
     .eq("status", "approved")
-    .eq("stripe_ready", true)
-    .contains("service_zips", [order.zip]);
-  for (const r of runners ?? []) {
+    .eq("stripe_ready", true);
+  const runners = runnersToAlert(ready ?? [], order.zip);
+  for (const r of runners) {
     // Each Linen Concierge gets the email in their own language.
     const locale: Locale = toLocale(r.language);
     await sendEmail({

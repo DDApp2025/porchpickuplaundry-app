@@ -5,7 +5,9 @@ import { extractLink, latestEmail, openSignInLink, service, stripeReadyColumns, 
 /**
  * Inserts an approved Linen Concierge directly (no application flow) and returns its row. By default the Linen Concierge is set
  * up with Stripe (can accept orders); with stripeReady false they have a Stripe account that cannot receive
- * transfers yet.
+ * transfers yet. The first ZIP is their home ZIP (they travel the default 10 miles from it); a ZIP with no
+ * center point (for example 89199) gives a Linen Concierge whose distance to every order is unknown, so they are
+ * not alerted while someone else's distance covers the order.
  */
 export async function seedApprovedRunner(prefix = "s4-runner", zips = ["89101"], stripeReady = true) {
   const email = uniqueEmail(prefix);
@@ -15,7 +17,7 @@ export async function seedApprovedRunner(prefix = "s4-runner", zips = ["89101"],
       name: "Riley Linen Concierge",
       email,
       phone: "7025550111",
-      home_address: { street: "1 Linen Concierge Way", city: "Las Vegas", state: "NV", zip: "89101" },
+      home_address: { street: "1 Linen Concierge Way", city: "Las Vegas", state: "NV", zip: zips[0] ?? "89101" },
       service_zips: zips,
       status: "approved",
       approved_at: new Date().toISOString(),

@@ -6,9 +6,8 @@ import { redirect } from "next/navigation";
 import { alertAdminsNewApplication } from "@/lib/admin-alerts";
 import { sendEmail } from "@/lib/email/send";
 import { firstName, logRunnerEvent } from "@/lib/runners";
-import { groupZipsByArea } from "@/lib/service-areas";
-import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
+import { normalizeZip } from "@/lib/service-areas";
 import { checkUpload } from "@/lib/uploads";
 import ApplicationReceived from "@/emails/application-received";
 import { getLocale } from "@/i18n/server";
@@ -17,7 +16,7 @@ import { saveRunnerLanguage } from "@/lib/language";
 import { buildApplicationSchema, DOCUMENT_FIELDS, type ApplyState } from "./schema";
 
 const TEXT_FIELDS = [
-  "name", "email", "phone", "street", "city", "state", "zip",
+  "name", "email", "phone", "street", "city", "state", "zip", "travel_miles",
   "vehicle_make", "vehicle_model", "vehicle_year", "vehicle_plate",
   "dl_number", "dl_state", "dl_expires",
   "insurance_carrier", "insurance_policy", "insurance_expires",
@@ -44,7 +43,6 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
     const v = formData.get(f);
     if (typeof v === "string" && v !== "") raw[f] = v;
   }
-  raw.areas = formData.getAll("areas").map(String);
 
   const locale = await getLocale();
   const t = translator(locale, "apply");
@@ -86,9 +84,6 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
 
   const input = parsed.data;
   const supabase = createServiceClient();
-  const settings = await getSettings();
-  const groups = groupZipsByArea(settings.service_area_zips);
-  const serviceZips = Array.from(new Set(input.areas.flatMap((a) => groups[a])));
 
   const { data: existing } = await supabase.from("runners").select("id, status").ilike("email", input.email).maybeSingle();
   if (existing) {
@@ -107,7 +102,7 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
       email: input.email,
       phone: input.phone,
       home_address: { street: input.street, city: input.city, state: input.state, zip: input.zip },
-      service_zips: serviceZips,
+      travel_miles: input.travel_miles,
       vehicle: { make: input.vehicle_make, model: input.vehicle_model, year: input.vehicle_year, plate: input.vehicle_plate.toUpperCase() },
       drivers_license: { number: input.dl_number, state: input.dl_state, expires_on: input.dl_expires },
       insurance: { carrier: input.insurance_carrier, policy_number: input.insurance_policy, expires_on: input.insurance_expires },
@@ -120,7 +115,6 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
         consent_verify: now,
         independent_contractor_agreement: now,
         terms_and_privacy: now,
-        areas: input.areas,
       },
       status: "pending",
     })
@@ -173,7 +167,8 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
     name: input.name,
     email: input.email,
     phone: input.phone,
-    areas: input.areas,
+    travelMiles: input.travel_miles,
+    homeZip: normalizeZip(input.zip),
     documents: uploaded.length,
   });
 

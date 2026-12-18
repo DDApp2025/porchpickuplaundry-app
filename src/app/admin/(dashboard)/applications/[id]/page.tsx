@@ -5,6 +5,7 @@ import { StripeStatus } from "@/components/stripe-status";
 import { SubmitButton } from "@/components/submit-button";
 import { formatDate, formatDateTime, formatPhone } from "@/lib/format";
 import { signedDocumentUrl } from "@/lib/runners";
+import { homeZipOf } from "@/lib/distance";
 import { areaForZip } from "@/lib/service-areas";
 import { createServiceClient } from "@/lib/supabase/service";
 import { ActionForm } from "@/components/action-form";
@@ -55,7 +56,7 @@ export default async function ApplicationDetail({
   const washer = j(r.washer);
   const dryer = j(r.dryer);
   const ref = j(r.reference);
-  const areas = Array.from(new Set(r.service_zips.map(areaForZip)));
+  const homeZip = homeZipOf(r.home_address);
   const decided = r.status === "approved" || r.status === "rejected";
 
   return (
@@ -70,12 +71,12 @@ export default async function ApplicationDetail({
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="card">
-          <h2 className="text-lg text-navy mb-2">Contact and areas</h2>
+          <h2 className="text-lg text-navy mb-2">Contact and travel distance</h2>
           <Row label="Email" value={r.email} />
           <Row label="Phone" value={formatPhone(r.phone)} />
           <Row label="Home" value={`${s(addr.street)}, ${s(addr.city)}, ${s(addr.state)} ${s(addr.zip)}`} />
-          <Row label="Areas" value={areas.join(", ")} />
-          <Row label="ZIP codes" value={`${r.service_zips.length}`} />
+          <Row label="Home area" value={homeZip ? `${areaForZip(homeZip)} (${homeZip})` : "Home ZIP unknown"} />
+          <Row label="Travels up to" value={`${r.travel_miles} miles from home`} />
           <Row label="Applied" value={formatDateTime(r.created_at)} />
           <Row label="Stripe payouts" value={<StripeStatus runner={r} />} />
         </div>

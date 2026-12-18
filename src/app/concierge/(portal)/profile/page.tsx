@@ -4,8 +4,7 @@ import { getLocale } from "@/i18n/server";
 import { translator } from "@/i18n/translate";
 import { requireRunner } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
-import { AREA_NAMES, areaForZip, groupZipsByArea } from "@/lib/service-areas";
-import { getSettings } from "@/lib/settings";
+import { homeZipOf, TRAVEL_MILES_CHOICES } from "@/lib/distance";
 import { requirementsDue, stripeBadge } from "@/lib/stripe-logic";
 import { updateDetailsAction, updateInsuranceAction } from "./actions";
 
@@ -21,10 +20,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const { notice, error } = await searchParams;
   const locale = await getLocale();
   const t = translator(locale, "runner");
-  const settings = await getSettings();
-  const groups = groupZipsByArea(settings.service_area_zips);
-  const areas = AREA_NAMES.filter((a) => groups[a].length > 0);
-  const myAreas = new Set(runner.service_zips.map(areaForZip));
+  const homeZip = homeZipOf(runner.home_address);
 
   const badge = stripeBadge(runner);
   const due = requirementsDue(runner.stripe_requirements);
@@ -90,17 +86,17 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <span className="field-label">{t("mobilePhone")}</span>
           <input className="field" name="phone" type="tel" inputMode="tel" defaultValue={runner.phone} required />
         </label>
-        <fieldset>
-          <legend className="field-label">{t("areasYouServe")}</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {areas.map((a) => (
-              <label key={a} className="flex items-center gap-3 rounded-lg border border-stone bg-cream px-3 py-2">
-                <input type="checkbox" name="areas" value={a} defaultChecked={myAreas.has(a)} className="h-4 w-4 accent-[var(--gold)]" />
-                <span>{a}</span>
+        <fieldset id="travel" className="scroll-mt-4" data-testid="travel-miles">
+          <legend className="field-label">{t("travelTitle")}</legend>
+          <div className="grid gap-2 grid-cols-2 sm:grid-cols-4">
+            {TRAVEL_MILES_CHOICES.map((m) => (
+              <label key={m} className="flex items-center gap-3 rounded-lg border border-stone bg-cream px-3 py-2">
+                <input type="radio" name="travel_miles" value={m} defaultChecked={runner.travel_miles === m} required className="h-4 w-4 accent-[var(--gold)]" />
+                <span>{t("milesOption", { n: m })}</span>
               </label>
             ))}
           </div>
-          <p className="mt-1 text-xs text-muted">{t("zipCount", { n: runner.service_zips.length })}</p>
+          <p className="mt-1 text-xs text-muted">{homeZip ? t("travelNote", { zip: homeZip }) : t("travelNoteNoZip")}</p>
         </fieldset>
         <SubmitButton className="btn btn-primary" pendingLabel={t("saving")}>
           {t("saveChanges")}

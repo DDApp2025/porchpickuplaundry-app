@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Translator } from "@/i18n/translate";
-import { AREA_NAMES } from "@/lib/service-areas";
+import { TRAVEL_MILES_CHOICES } from "@/lib/distance";
 
 type T = Translator<"apply">;
 type Key = Parameters<T>[0];
@@ -38,7 +38,9 @@ export function buildApplicationSchema(t: T) {
     city: text("cityRequired", "cityTooLong"),
     state: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, { error: t("stateInvalid") }),
     zip: z.string().trim().regex(/^\d{5}(-\d{4})?$/, { error: t("zipInvalid") }),
-    areas: z.array(z.enum(AREA_NAMES)).min(1, { error: t("areasRequired") }),
+    travel_miles: z.coerce
+      .number({ error: t("travelRequired") })
+      .refine((n) => (TRAVEL_MILES_CHOICES as readonly number[]).includes(n), { error: t("travelRequired") }),
 
     vehicle_make: text("makeRequired", "makeTooLong"),
     vehicle_model: text("modelRequired", "modelTooLong"),

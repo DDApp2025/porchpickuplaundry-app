@@ -92,7 +92,7 @@ export const FILES = {
 };
 
 /** Fills and submits the Linen Concierge application form. */
-export async function submitRunnerApplication(page: Page, r: { name: string; email: string; areas?: string[] }) {
+export async function submitRunnerApplication(page: Page, r: { name: string; email: string; travelMiles?: 3 | 5 | 10 | 15 }) {
   await page.goto("/apply");
   const nextYear = `${new Date().getFullYear() + 1}-06-30`;
   const fields: Record<string, string> = {
@@ -104,7 +104,7 @@ export async function submitRunnerApplication(page: Page, r: { name: string; ema
     ref_name: "Pat Reference", ref_phone: "7025550199", ref_relationship: "Former manager",
   };
   for (const [n, v] of Object.entries(fields)) await page.locator(`[name="${n}"]`).fill(v);
-  for (const a of r.areas ?? ["Las Vegas"]) await page.getByRole("checkbox", { name: new RegExp(`^${a} \\(`) }).check();
+  await page.getByRole("radio", { name: `${r.travelMiles ?? 10} miles`, exact: true }).check();
   await page.locator('select[name="washer_type"]').selectOption("front_load");
   await page.locator('select[name="dryer_type"]').selectOption("electric");
   await page.locator('input[name="doc_drivers_license"]').setInputFiles(FILES.jpg("license.jpg"));
