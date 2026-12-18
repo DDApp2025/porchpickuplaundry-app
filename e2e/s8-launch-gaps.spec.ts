@@ -46,7 +46,9 @@ test("Launch: home page advertises to Linen Concierges with numbers from setting
   await expect(page.getByText("Rush orders pay double.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Apply now" })).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Apply now" }).first()).toHaveAttribute("href", "/apply");
-  await expect(page.getByRole("link", { name: "Linen Concierge sign in" })).toHaveAttribute("href", "/concierge/login");
+  // Both the line under the hero and the header link (top right) go to the Linen Concierge sign-in page.
+  await expect(page.getByRole("main").getByRole("link", { name: "Linen Concierge sign in" })).toHaveAttribute("href", "/concierge/login");
+  await expect(page.getByTestId("site-link-concierge")).toHaveAttribute("href", "/concierge/login");
   await expect(page.getByText("Earn more on bigger orders.")).toBeVisible();
   await expect(page.getByText("You use your own fragrance-free detergent and supplies.")).toBeVisible();
   await expect(page.getByText("Looking to book a pickup? Go to")).toBeVisible();

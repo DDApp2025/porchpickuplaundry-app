@@ -20,7 +20,7 @@ export default async function Home() {
   const tp = await getT("pitch");
 
   return (
-    <BrandShell hero={<RunnerHero n={n} applyHref="/apply" />}>
+    <BrandShell siteLinks hero={<RunnerHero n={n} applyHref="/apply" />}>
       <div className="mx-auto max-w-5xl space-y-10 py-4">
         <p className="text-center text-sm">
           {t("alreadyRunner")} <RunnerSignInLink />

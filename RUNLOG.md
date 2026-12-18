@@ -705,3 +705,16 @@ Robert's report: the email's "Add a tip" button opened the tip box on his iPhone
 
 - On the admin order page, delivered and completed orders now have a button to send the "your laundry is back" email again, with its Add a tip button and tipping code. It is logged on the order.
 - s18 test passes.
+
+## 2026-12-18: "My order" and "Linen Concierge sign in" at the top right; customer My order page
+
+- **Request:** Robert asked for sign-in links on the app home page, which had only Apply now.
+- **Home page:** the header now shows "My order" and "Linen Concierge sign in" at the top right, next to English | Español ("Mi pedido", "Iniciar sesión Linen Concierge"). On a phone the pair wraps under the wordmark, still right-aligned and visible. It is a new BrandShell option, `siteLinks`, used on the home page and the My order page only.
+- **New page, /my-orders:**
+  - Signed out: the customer enters their email and gets a 30 minute sign-in link.
+  - The answer is always "If we have orders for that email, we sent a sign-in link". The email goes out only when that address has at least one order, and at most 3 links per address per hour.
+  - Signed in: the orders booked with that email, newest first, each with its number, pickup date, status, total (once set) and View order, plus Sign out.
+- **Marketing site (app-backend-form, 6fbe07c):** "My order" was added at the right of the top bar, visible on phones.
+- **Tests:**
+  - New s19, 8 tests: links at 390px and 1440px in English and Spanish, the full email, link and list flow, no email for an unknown address, a refused bad email, the 3 per hour limit, and the Spanish page. s8 was updated, because the home page now has two "Linen Concierge sign in" links.
+  - Run: s2, s8, s9, s11 and s19, 26/26. tsc, eslint, the em-dash check and email:render (29/29) are clean.

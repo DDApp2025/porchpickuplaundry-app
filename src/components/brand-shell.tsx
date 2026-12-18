@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CustomerSiteBar } from "@/components/customer-site-bar";
 import { LanguageSwitch } from "@/components/language-switch";
 import { ShellFooterLinks } from "@/components/shell-footer";
+import { SiteLinks } from "@/components/site-links";
 
 /**
  * Page frame shared by every area of the app: navy header with the wordmark, cream page, small footer.
@@ -10,6 +11,7 @@ import { ShellFooterLinks } from "@/components/shell-footer";
  * languageSwitch, so the admin dashboard has none; the Linen Concierge portal turns it off).
  * hero renders full width between the header and the page content.
  * languageSwitch shows English | Español in the header (every public page; the admin dashboard turns it off).
+ * siteLinks shows "My order" and "Linen Concierge sign in" at the top right (the home page and the My order page).
  */
 export function BrandShell({
   children,
@@ -19,6 +21,7 @@ export function BrandShell({
   homeHref = "/",
   languageSwitch = true,
   customerBar = languageSwitch,
+  siteLinks = false,
 }: {
   children: React.ReactNode;
   badge?: string;
@@ -27,6 +30,7 @@ export function BrandShell({
   homeHref?: string;
   languageSwitch?: boolean;
   customerBar?: boolean;
+  siteLinks?: boolean;
 }) {
   return (
     <div className="min-h-screen flex flex-col">
@@ -44,7 +48,14 @@ export function BrandShell({
               </span>
             ) : null}
           </Link>
-          {languageSwitch ? <LanguageSwitch /> : null}
+          {siteLinks ? (
+            <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 ml-auto">
+              <SiteLinks />
+              {languageSwitch ? <LanguageSwitch /> : null}
+            </div>
+          ) : languageSwitch ? (
+            <LanguageSwitch />
+          ) : null}
           {nav ? <nav className="flex items-center gap-1 sm:gap-3 text-sm overflow-x-auto w-full sm:w-auto">{nav}</nav> : null}
         </div>
       </header>
