@@ -201,7 +201,8 @@ type StripeTransferLike = { id: string; amount: number; destination: unknown; re
 async function stripeTransfersOf(orderId: string, destination: string): Promise<(StripeTransferLike & { source_transaction: string | null })[]> {
   const { data } = await getStripe().transfers.list({ transfer_group: orderId, limit: 100 });
   return (data as unknown as StripeTransferLike[])
-    .filter((t) => (typeof t.destination === "string" ? t.destination : (t.destination as { id?: string } | null)?.id) === destination && !t.reversed)
+    // Tips have their own group (tip-<order id>); the kind check keeps a tip out of the order's share regardless.
+    .filter((t) => (typeof t.destination === "string" ? t.destination : (t.destination as { id?: string } | null)?.id) === destination && !t.reversed && t.metadata?.kind !== "tip")
     .map((t) => ({ ...t, source_transaction: typeof t.source_transaction === "string" ? t.source_transaction : ((t.source_transaction as { id?: string } | null)?.id ?? null) }));
 }
 const partOf = (t: StripeTransferLike) => Number(t.metadata?.part ?? "1");
@@ -399,5 +400,8 @@ export async function retryTransfersForRunner(runnerId: string) {
   const { data } = await supabase.from("transfers").select("order_id").eq("runner_id", runnerId).in("status", ["pending", "failed"]);
   const results: TransferOutcome[] = [];
   for (const orderId of new Set((data ?? []).map((t) => t.order_id))) results.push(await transferForOrder(orderId));
+  // Their tips waiting for the same account (each tip is its own transfer, never part of an order's share).
+  const { retryTipTransfersForRunner } = await import("@/lib/tips");
+  await retryTipTransfersForRunner(runnerId);
   return results;
 }

@@ -112,6 +112,8 @@ export async function notifyOrderStatus(order: OrderRow, to: OrderStatus, opts: 
         lines: invoiceLines(order, locale),
         totalFormatted: formatCents(invoice?.amount_cents ?? order.total_cents),
         paid,
+        // "Add a tip for your Linen Concierge": opens the order page's tip box.
+        tipUrl: order.runner_id ? `${orderUrl(order.id)}#tip` : null,
       }),
     });
   }

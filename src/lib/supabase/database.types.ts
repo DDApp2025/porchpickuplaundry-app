@@ -830,6 +830,109 @@ export type Database = {
         };
         Relationships: [];
       };
+      tips: {
+        Row: {
+          amount_cents: number;
+          attempts: number;
+          card_brand: string | null;
+          card_last4: string | null;
+          created_at: string;
+          failure_message: string | null;
+          id: string;
+          method: string;
+          order_id: string;
+          paid_at: string | null;
+          receipt_emailed_at: string | null;
+          receipt_url: string | null;
+          refund_flagged_at: string | null;
+          runner_emailed_at: string | null;
+          runner_id: string | null;
+          status: string;
+          stripe_charge_id: string | null;
+          stripe_checkout_session_id: string | null;
+          stripe_payment_intent_id: string | null;
+          stripe_transfer_id: string | null;
+          transfer_attempts: number;
+          transfer_failure: string | null;
+          transfer_status: string;
+          transferred_at: string | null;
+          transferred_cents: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          attempts?: number;
+          card_brand?: string | null;
+          card_last4?: string | null;
+          created_at?: string;
+          failure_message?: string | null;
+          id?: string;
+          method: string;
+          order_id: string;
+          paid_at?: string | null;
+          receipt_emailed_at?: string | null;
+          receipt_url?: string | null;
+          refund_flagged_at?: string | null;
+          runner_emailed_at?: string | null;
+          runner_id?: string | null;
+          status?: string;
+          stripe_charge_id?: string | null;
+          stripe_checkout_session_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          stripe_transfer_id?: string | null;
+          transfer_attempts?: number;
+          transfer_failure?: string | null;
+          transfer_status?: string;
+          transferred_at?: string | null;
+          transferred_cents?: number;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          attempts?: number;
+          card_brand?: string | null;
+          card_last4?: string | null;
+          created_at?: string;
+          failure_message?: string | null;
+          id?: string;
+          method?: string;
+          order_id?: string;
+          paid_at?: string | null;
+          receipt_emailed_at?: string | null;
+          receipt_url?: string | null;
+          refund_flagged_at?: string | null;
+          runner_emailed_at?: string | null;
+          runner_id?: string | null;
+          status?: string;
+          stripe_charge_id?: string | null;
+          stripe_checkout_session_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          stripe_transfer_id?: string | null;
+          transfer_attempts?: number;
+          transfer_failure?: string | null;
+          transfer_status?: string;
+          transferred_at?: string | null;
+          transferred_cents?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tips_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tips_runner_id_fkey";
+            columns: ["runner_id"];
+            isOneToOne: false;
+            referencedRelation: "runners";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       transfers: {
         Row: {
           amount_cents: number;

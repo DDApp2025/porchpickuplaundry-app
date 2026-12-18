@@ -9,6 +9,7 @@ import { loadPayments, paymentNet, type PaymentRow } from "@/lib/payments";
 import { billedBags, formatCents, invoiceLineItems, orderRushPct, rushFee } from "@/lib/pricing";
 import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
+import type { TipRow } from "@/lib/tips";
 
 const BRANDS: Record<string, string> = {
   visa: "Visa",
@@ -49,10 +50,12 @@ export type ReceiptLine = { label: string; amount: string; strong?: boolean };
 
 export type Receipt = {
   orderId: string;
+  /** The payment's id, or the tip's id for a tip receipt. */
   paymentId: string;
   orderNumber: string;
   invoiceNumber: string;
-  kind: PaymentRow["kind"];
+  /** "tip": a tip for the Linen Concierge (its own charge, never part of the order's price). */
+  kind: PaymentRow["kind"] | "tip";
   kindLabel: string;
   amount: string;
   amountCents: number;
@@ -119,6 +122,38 @@ export async function buildReceipt(order: OrderRow, payment: PaymentRow, locale:
   };
 }
 
+/**
+ * The receipt of a tip: its own charge, shown as its own line, never part of the order's price. The note says
+ * that 100% of it goes to the Linen Concierge.
+ */
+export async function buildTipReceipt(order: OrderRow, tip: TipRow, locale: Locale): Promise<Receipt> {
+  const t = translator(locale, "order");
+  const card = tip.card_last4 ? cardLabel({ card_brand: tip.card_brand, card_last4: tip.card_last4 }, locale) : null;
+  return {
+    orderId: order.id,
+    paymentId: tip.id,
+    orderNumber: orderNumber(order.id),
+    invoiceNumber: invoiceNumber(order.id),
+    kind: "tip",
+    kindLabel: t("receiptKindTip"),
+    amount: formatCents(tip.amount_cents),
+    amountCents: tip.amount_cents,
+    paidAt: formatDateTime(tip.paid_at ?? tip.created_at, locale),
+    card,
+    refunded: null,
+    lines: [
+      { label: t("receiptTipLine"), amount: formatCents(tip.amount_cents) },
+      { label: t("receiptThisPayment"), amount: formatCents(tip.amount_cents), strong: true },
+    ],
+    pickup: `${formatDate(order.pickup_date, locale)}, ${windowLabel(order.window, locale)}`,
+    customerName: order.name,
+    address: `${order.street}, ${order.city} ${order.zip}`,
+    backLine: returnLine(order, locale),
+    stripeReceiptUrl: tip.receipt_url,
+    note: t("tipAllYours"),
+  };
+}
+
 /** The order and one of its succeeded payments, or null. */
 export async function loadReceiptRecords(orderId: string, paymentId: string): Promise<{ order: OrderRow; payment: PaymentRow } | null> {
   const supabase = createServiceClient();
@@ -147,6 +182,8 @@ export async function signedInCanView(order: Pick<OrderRow, "email">): Promise<b
 
 export type ReceiptAccess =
   | { kind: "ok"; order: OrderRow; payment: PaymentRow }
+  /** A tip's receipt (its own charge). */
+  | { kind: "tip"; order: OrderRow; tip: TipRow }
   | { kind: "confirming"; order: OrderRow }
   | { kind: "denied" };
 
@@ -157,7 +194,7 @@ export type ReceiptAccess =
  *   payment + t (the token in receipt emails and on the order page): that payment.
  *   payment alone, or nothing, for the signed-in customer or an admin: that payment, or the latest one.
  */
-export async function resolveReceiptAccess(orderId: string, q: { session_id?: string; payment?: string; t?: string }): Promise<ReceiptAccess> {
+export async function resolveReceiptAccess(orderId: string, q: { session_id?: string; payment?: string; tip?: string; t?: string }): Promise<ReceiptAccess> {
   const supabase = createServiceClient();
   const { data: order } = await supabase.from("orders").select("*").eq("id", orderId).maybeSingle();
   if (!order) return { kind: "denied" };
@@ -165,7 +202,7 @@ export async function resolveReceiptAccess(orderId: string, q: { session_id?: st
 
   if (q.session_id && /^cs_[A-Za-z0-9_]+$/.test(q.session_id)) {
     const { data: byId } = await supabase.from("payments").select("*").eq("order_id", orderId).eq("stripe_checkout_session_id", q.session_id).maybeSingle();
-    if (!byId) return { kind: "denied" };
+    if (!byId) return resolveTipSession(order, q.session_id);
     let payment = byId;
     if (payment.status !== "succeeded") {
       try {
@@ -182,6 +219,13 @@ export async function resolveReceiptAccess(orderId: string, q: { session_id?: st
     return { kind: "ok", order: fresh ?? order, payment };
   }
 
+  if (q.tip && UUID.test(q.tip)) {
+    const { tipReceiptTokenValid } = await import("@/lib/tips");
+    const allowed = tipReceiptTokenValid(q.tip, q.t) || (await signedInCanView(order));
+    if (!allowed) return { kind: "denied" };
+    const { data: tip } = await supabase.from("tips").select("*").eq("id", q.tip).eq("order_id", orderId).eq("status", "succeeded").maybeSingle();
+    return tip ? { kind: "tip", order, tip } : { kind: "denied" };
+  }
   const { receiptTokenValid } = await import("@/lib/payments");
   if (q.payment && UUID.test(q.payment)) {
     const allowed = receiptTokenValid(q.payment, q.t) || (await signedInCanView(order));
@@ -194,4 +238,25 @@ export async function resolveReceiptAccess(orderId: string, q: { session_id?: st
     if (latest) return { kind: "ok", order, payment: latest };
   }
   return { kind: "denied" };
+}
+
+/**
+ * Stripe Checkout's return for a tip paid with another card: the tip of that session. Recorded now if the webhook
+ * has not done it yet; "confirming" while Stripe has not finished.
+ */
+async function resolveTipSession(order: OrderRow, sessionId: string): Promise<ReceiptAccess> {
+  const supabase = createServiceClient();
+  const { data: tip } = await supabase.from("tips").select("*").eq("order_id", order.id).eq("stripe_checkout_session_id", sessionId).maybeSingle();
+  if (!tip) return { kind: "denied" };
+  if (tip.status !== "succeeded") {
+    try {
+      const { syncTipSession } = await import("@/lib/tips");
+      await syncTipSession(sessionId);
+    } catch (e) {
+      console.error(`[receipt] tip session ${sessionId}:`, e instanceof Error ? e.message : e);
+    }
+  }
+  const { data: again } = await supabase.from("tips").select("*").eq("id", tip.id).single();
+  if (!again || again.status !== "succeeded") return { kind: "confirming", order };
+  return { kind: "tip", order, tip: again };
 }

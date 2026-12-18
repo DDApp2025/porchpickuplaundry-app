@@ -12,6 +12,7 @@ import AdminNewApplication from "@/emails/admin-new-application";
 import AdminNewBooking from "@/emails/admin-new-booking";
 import AdminOrderUnaccepted from "@/emails/admin-order-unaccepted";
 import AdminRushLate from "@/emails/admin-rush-late";
+import AdminTipAfterRefund from "@/emails/admin-tip-after-refund";
 import { isRushLate, vegasDate } from "@/lib/rush";
 import { isUnacceptedAlertDue, UNACCEPTED_ALERT_HOURS } from "@/lib/unaccepted";
 
@@ -199,4 +200,25 @@ export async function alertAdminsLateRushOrders(now = new Date()): Promise<{ che
     alerted.push(o.id);
   }
   return { checked: data?.length ?? 0, alerted };
+}
+
+/**
+ * An order was refunded in full after the customer tipped (tips.refund_flagged_at was claimed first, so this goes
+ * out once). The tip stays with the Linen Concierge until an admin decides otherwise.
+ */
+export async function alertAdminsTipAfterRefund(orderId: string, tipCents: number, tipSent: boolean) {
+  const { data: order } = await createServiceClient().from("orders").select("id, name").eq("id", orderId).maybeSingle();
+  if (!order) return;
+  await emailAdmins({
+    subject: `Order ${shortOrderNumber(order.id)} refunded in full after a ${formatCents(tipCents)} tip`,
+    template: "admin-tip-after-refund",
+    relatedOrderId: order.id,
+    react: createElement(AdminTipAfterRefund, {
+      orderNumber: shortOrderNumber(order.id),
+      customerName: order.name,
+      tipFormatted: formatCents(tipCents),
+      tipSent,
+      adminOrderUrl: `${env.appUrl}/admin/orders/${order.id}`,
+    }),
+  });
 }

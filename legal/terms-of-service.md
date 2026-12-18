@@ -44,6 +44,8 @@ We currently serve Las Vegas, Henderson, Summerlin and North Las Vegas, Nevada. 
 
 4.6 If the extra charge at pickup fails, for example because your card is declined, your Linen Concierge still takes your laundry and we email you a secure link to pay the balance with a card. We also try your saved card again automatically once a day for 3 days, and email you each time. You must pay the balance within [PAYMENT TERMS, for example 7 days] of our first email. A card you pay with through that link is saved as described in Section 4.2. You cannot make new bookings until the balance is paid. **[ATTORNEY REVIEW]**
 
+4.7 **Tips.** Tips are optional. After your laundry is delivered, you may add a tip for your Linen Concierge for 7 days, on your order page or your receipt. We never add a tip unless you choose one. 100% of your tip goes to your Linen Concierge. The tip is charged to your saved card (or to another card you choose) as its own charge, and does not change the price of your order. Once a tip has been paid out to your Linen Concierge, it is not refundable, except at our choice. Refunding or canceling your order does not refund a tip. **[ATTORNEY REVIEW]**
+
 ## 5. Canceling
 
 5.1 If you cancel before a Linen Concierge accepts your order, we refund your booking payment in full. **[ATTORNEY REVIEW]**

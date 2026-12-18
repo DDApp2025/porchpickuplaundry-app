@@ -45,6 +45,8 @@ Actualmente damos servicio en Las Vegas, Henderson, Summerlin y North Las Vegas,
 
 4.6 Si el cargo adicional al recoger no se puede hacer, por ejemplo porque su tarjeta es rechazada, su Linen Concierge de todos modos se lleva su ropa y le enviamos por correo electrónico un enlace seguro para pagar el saldo con una tarjeta. Además, volvemos a intentar el cargo a su tarjeta guardada automáticamente una vez al día durante 3 días, y le enviamos un correo electrónico cada vez. Usted debe pagar el saldo dentro de [PAYMENT TERMS, por ejemplo 7 días] a partir de nuestro primer correo electrónico. La tarjeta con la que pague mediante ese enlace se guarda como se describe en la Sección 4.2. Usted no puede hacer nuevas reservas hasta que el saldo esté pagado. **[REVISIÓN DEL ABOGADO]**
 
+4.7 **Propinas.** Las propinas son opcionales. Después de que se entregue su ropa, puede agregar una propina para su Linen Concierge durante 7 días, en la página de su pedido o en su recibo. Nunca agregamos una propina a menos que usted la elija. El 100% de su propina es para su Linen Concierge. La propina se cobra a su tarjeta guardada (o a otra tarjeta que usted elija) como un cargo aparte y no cambia el precio de su pedido. Una vez que la propina se le ha pagado a su Linen Concierge, no es reembolsable, salvo que nosotros decidamos lo contrario. El reembolso o la cancelación de su pedido no reembolsa una propina. **[ATTORNEY REVIEW]**
+
 ## 5. Cancelaciones
 
 5.1 Si usted cancela antes de que un Linen Concierge acepte su pedido, le reembolsamos su pago de reserva completo. **[REVISIÓN DEL ABOGADO]**

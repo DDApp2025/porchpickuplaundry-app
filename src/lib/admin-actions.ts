@@ -9,7 +9,7 @@ import {
   overrideStatusAction,
   unassignRunnerAction,
 } from "@/app/admin/(dashboard)/orders/[id]/actions";
-import { retryTransferAction } from "@/app/admin/(dashboard)/payouts/actions";
+import { retryTipTransferAction, retryTransferAction } from "@/app/admin/(dashboard)/payouts/actions";
 import { refreshRunnerStripeAction, updateRunnerStatusAction, updateRunnerZipsAction } from "@/app/admin/(dashboard)/concierges/actions";
 import { saveSettingsAction } from "@/app/admin/(dashboard)/settings/actions";
 
@@ -32,6 +32,7 @@ export const ADMIN_ACTIONS = {
   "invoice-waive": waiveInvoiceAction,
   "invoice-reminder": sendReminderAction,
   "transfer-retry": retryTransferAction,
+  "tip-transfer-retry": retryTipTransferAction,
   "runner-status": updateRunnerStatusAction,
   "runner-zips": updateRunnerZipsAction,
   "runner-stripe-refresh": refreshRunnerStripeAction,

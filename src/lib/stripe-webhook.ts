@@ -11,6 +11,7 @@ import { formatCents } from "@/lib/pricing";
 import { logOrderEvent, markInvoicePaid } from "@/lib/orders";
 import { handlePaymentIntentEvent, isPaymentSessionEvent, recordLegacyInvoicePayment, syncPaymentSession } from "@/lib/payments";
 import { getStripe } from "@/lib/stripe";
+import { handleTipEvent } from "@/lib/tips";
 import { applyAccountStatus } from "@/lib/stripe-connect";
 import { eventAction, type StripeEventLike } from "@/lib/stripe-logic";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -22,6 +23,11 @@ import { createServiceClient } from "@/lib/supabase/service";
  * Throws when the event could not be processed, so the webhook answers 500 and Stripe retries it.
  */
 export async function handleStripeEvent(event: StripeEventLike): Promise<string> {
+  // Tips (metadata.tip_id) first: a tip's Checkout page or charge must never be taken for an order payment or an
+  // invoice. charge.refunded is only used to flag an order refunded in full after a tip.
+  const tip = await handleTipEvent(event);
+  if (tip) return tip;
+  if (event.type === "charge.refunded") return "ignored: charge.refunded without a tip";
   // Card payments made through openCardCheckout (booking, balance) carry payment_id in their metadata.
   const paymentSession = isPaymentSessionEvent(event);
   if (paymentSession) return `payment ${await syncPaymentSession(paymentSession)}`;

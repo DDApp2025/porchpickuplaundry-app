@@ -4,8 +4,13 @@ import { BrandShell } from "@/components/brand-shell";
 import { getLocale, getLocaleForOrder, getT } from "@/i18n/server";
 import { translator } from "@/i18n/translate";
 import { env } from "@/lib/env";
-import { receiptPdfUrl } from "@/lib/payments";
-import { buildReceipt, resolveReceiptAccess } from "@/lib/receipt";
+import { receiptPdfUrl, receiptToken } from "@/lib/payments";
+import { buildReceipt, buildTipReceipt, resolveReceiptAccess } from "@/lib/receipt";
+import { TipBox } from "@/components/tip-box";
+import { firstNameOf } from "@/lib/order-notifications";
+import { createServiceClient } from "@/lib/supabase/service";
+import { tipWindow } from "@/lib/tip-logic";
+import { canTip, loadTip, tipReceiptPdfUrl } from "@/lib/tips";
 
 export async function generateMetadata() {
   const t = await getT("order");
@@ -25,14 +30,14 @@ export default async function ReceiptPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ session_id?: string; payment?: string; t?: string }>;
+  searchParams: Promise<{ session_id?: string; payment?: string; tip?: string; t?: string }>;
 }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const q = await searchParams;
   const access = await resolveReceiptAccess(id, q);
   // Coming back from Stripe there is no language cookie yet: use the language the order was booked in.
-  const locale = access.kind === "ok" ? await getLocaleForOrder(access.order.language) : await getLocale();
+  const locale = access.kind === "ok" || access.kind === "tip" ? await getLocaleForOrder(access.order.language) : await getLocale();
   const t = translator(locale, "order");
 
   const buttons = (pdf: string | null) => (
@@ -74,9 +79,25 @@ export default async function ReceiptPage({
     );
   }
 
-  const r = await buildReceipt(access.order, access.payment, locale);
+  const isTip = access.kind === "tip";
+  const r = access.kind === "tip" ? await buildTipReceipt(access.order, access.tip, locale) : await buildReceipt(access.order, access.payment, locale);
   // Paid on a booking that was already canceled: the payment went straight back.
-  const canceledRefund = (access.order.status === "canceled" || access.order.status === "no_show") && access.payment.refunded_cents > 0;
+  const canceledRefund = access.kind === "ok" && (access.order.status === "canceled" || access.order.status === "no_show") && access.payment.refunded_cents > 0;
+  const pdfUrl = access.kind === "tip" ? tipReceiptPdfUrl(r.orderId, access.tip.id) : receiptPdfUrl(r.orderId, r.paymentId);
+
+  // The tip box, once the order is delivered: whoever holds this receipt (the customer) can tip from here.
+  let tipBox: React.ReactNode = null;
+  if (access.kind === "ok") {
+    const window = tipWindow(access.order);
+    const tip = await loadTip(access.order.id);
+    if (window.state === "open" || tip) {
+      const tipAccess = { payment: access.payment.id, t: q.t && q.payment === access.payment.id ? q.t : receiptToken(access.payment.id) };
+      // Back from Stripe (session_id) or a receipt link: the payer. Otherwise only the signed-in customer.
+      const canAct = Boolean(q.session_id) || (await canTip(access.order, q.t ? { payment: q.payment, t: q.t } : null));
+      const { data: runner } = access.order.runner_id ? await createServiceClient().from("runners").select("name").eq("id", access.order.runner_id).maybeSingle() : { data: null };
+      tipBox = <TipBox orderId={access.order.id} tip={tip} window={window} runnerFirstName={runner ? firstNameOf(runner.name) : null} canAct={canAct} access={tipAccess} locale={locale} />;
+    }
+  }
   return (
     <BrandShell
       hero={
@@ -84,12 +105,16 @@ export default async function ReceiptPage({
           <div className="mx-auto max-w-2xl px-4 py-10 text-center">
             <p className="text-gold uppercase tracking-[0.2em] text-xs font-semibold mb-3">{t("orderLabel", { number: r.orderNumber })}</p>
             <h1 className="font-display text-4xl sm:text-5xl mb-3" data-testid="receipt-heading">
-              {t("receiptTitle")}
+              {isTip ? t("tipThanksHeading") : t("receiptTitle")}
             </h1>
             <p className="text-3xl font-semibold text-gold" data-testid="receipt-amount">
               {r.amount}
             </p>
-            {canceledRefund ? (
+            {isTip ? (
+              <p className="mt-3 text-cream/90" data-testid="tip-thanks">
+                {t("tipThanks", { amount: r.amount })}
+              </p>
+            ) : canceledRefund && access.kind === "ok" ? (
               <p className="mt-3 text-cream/90" data-testid="receipt-canceled">
                 {t("receiptCanceledRefunded", { amount: formatCents(access.payment.refunded_cents) })}
               </p>
@@ -139,8 +164,9 @@ export default async function ReceiptPage({
             </p>
           ) : null}
           {r.note ? <p className="text-sm text-muted">{r.note}</p> : null}
-          {buttons(receiptPdfUrl(r.orderId, r.paymentId))}
+          {buttons(pdfUrl)}
         </section>
+        {tipBox}
       </div>
     </BrandShell>
   );

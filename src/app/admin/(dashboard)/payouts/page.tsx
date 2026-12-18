@@ -8,7 +8,7 @@ import { addDays, currentPeriod, normalizePeriodStart, periodForDate, periodLabe
 import { formatCents } from "@/lib/pricing";
 import { runnerSharePct } from "@/lib/runner-pitch";
 import { getSettings } from "@/lib/settings";
-import { loadTransfersNeedingAttention, loadWeekTransfers, STATE_LABEL, type TransferLine, type TransferState } from "./report";
+import { loadTransfersNeedingAttention, loadWeekTips, loadWeekTransfers, STATE_LABEL, type TipLine, type TransferLine, type TransferState } from "./report";
 
 export const metadata = { title: "Payouts" };
 export const dynamic = "force-dynamic";
@@ -75,6 +75,54 @@ function TransferItem({ line, period, testPrefix = "transfer" }: { line: Transfe
   );
 }
 
+const TIP_STATE: Record<string, string> = {
+  none: "Not sent yet",
+  pending: "Waiting for the Linen Concierge's Stripe account",
+  processing: "Sending",
+  transferred: "Sent",
+  failed: "Failed",
+};
+
+function TipItem({ line, period }: { line: TipLine; period: string }) {
+  return (
+    <li className="rounded-lg border border-stone p-3 space-y-2" data-testid={`tip-${line.orderId}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <Link href={`/admin/orders/${line.orderId}`} className="font-medium text-navy underline">
+            {invoiceNumber(line.orderId)}
+          </Link>
+          <p className="text-sm">
+            {line.runnerName} <span className="text-muted">{line.runnerEmail}</span>
+          </p>
+          <p className="text-xs text-muted">
+            Tip{line.paidAt ? `, paid ${formatDateTime(line.paidAt)}` : ""}
+            {line.stripeTransferId ? ` · Stripe ${line.stripeTransferId}` : ""}
+          </p>
+          {line.reason && line.transferStatus !== "transferred" ? <p className="text-xs text-red-800">{line.reason}</p> : null}
+          {line.refundFlagged ? <p className="text-xs text-red-800">The order was refunded in full after this tip. See the order.</p> : null}
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="font-display text-xl text-navy" data-testid="tip-amount">
+            {formatCents(line.amountCents)}
+          </span>
+          <span className="inline-block whitespace-nowrap rounded-full border border-stone px-2.5 py-0.5 text-xs font-medium" data-testid="tip-transfer-state">
+            {TIP_STATE[line.transferStatus] ?? line.transferStatus}
+          </span>
+        </div>
+      </div>
+      {line.transferStatus !== "transferred" ? (
+        <ActionForm action="tip-transfer-retry">
+          <input type="hidden" name="tip_id" value={line.tipId} />
+          <input type="hidden" name="period" value={period} />
+          <SubmitButton className="btn btn-outline" pendingLabel="Sending...">
+            {line.transferStatus === "none" ? "Send tip" : "Retry tip transfer"}
+          </SubmitButton>
+        </ActionForm>
+      ) : null}
+    </li>
+  );
+}
+
 export default async function PayoutsPage({
   searchParams,
 }: {
@@ -87,7 +135,10 @@ export default async function PayoutsPage({
   const period = periodForDate(start);
   const isFuture = period.start >= currentPeriod().start;
 
-  const [lines, attention] = await Promise.all([loadWeekTransfers(period), loadTransfersNeedingAttention()]);
+  const [lines, attention, tips] = await Promise.all([loadWeekTransfers(period), loadTransfersNeedingAttention(), loadWeekTips(period)]);
+  const tipsTotal = tips.reduce((acc, l) => acc + l.amountCents, 0);
+  const tipsSent = tips.filter((l) => l.transferStatus === "transferred").reduce((acc, l) => acc + l.amountCents, 0);
+  const year = Number(period.start.slice(0, 4));
   const sum = (states: TransferState[]) => lines.filter((l) => states.includes(l.state)).reduce((acc, l) => acc + l.amountCents, 0);
 
   return (
@@ -160,6 +211,43 @@ export default async function PayoutsPage({
             </ul>
           </>
         )}
+      </div>
+
+      <div className="card space-y-3" data-testid="tips-section">
+        <h2 className="text-lg text-navy">Tips paid this week</h2>
+        <p className="text-sm text-muted">
+          Customers can tip for 7 days after delivery. 100 percent of every tip is sent to the Linen Concierge as its own transfer; the platform pays the
+          card fee. Tips are not platform income.
+        </p>
+        {!tips.length ? (
+          <p className="text-sm text-muted">No tips this week.</p>
+        ) : (
+          <>
+            <p className="text-sm text-muted" data-testid="tip-totals">
+              Tips {formatCents(tipsTotal)}, sent {formatCents(tipsSent)}, not sent yet {formatCents(tipsTotal - tipsSent)}.
+            </p>
+            <ul className="space-y-3">
+              {tips.map((l) => (
+                <TipItem key={l.tipId} line={l} period={period.start} />
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+
+      <div className="card space-y-2">
+        <h2 className="text-lg text-navy">Yearly totals for tax forms</h2>
+        <p className="text-sm text-muted">
+          What each Linen Concierge was sent through Stripe in a calendar year: order pay and tips on their own columns, and the total.
+        </p>
+        <div className="flex flex-wrap gap-3 text-sm">
+          <a className="text-navy underline" href={`/admin/payouts/csv?year=${year}`} data-testid="year-csv">
+            Download {year} totals (CSV)
+          </a>
+          <a className="text-navy underline" href={`/admin/payouts/csv?year=${year - 1}`}>
+            Download {year - 1} totals (CSV)
+          </a>
+        </div>
       </div>
     </div>
   );

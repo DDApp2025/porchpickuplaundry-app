@@ -57,6 +57,8 @@ export default async function AdminOrderDetail({
   const transfer = combineTransfers(transferParts);
   const { data: payments } = await supabase.from("payments").select("*").eq("order_id", id).order("created_at");
   const collected = netPaid(payments ?? []);
+  // A tip: its own charge and its own transfer, 100% to the Linen Concierge, never platform income.
+  const { data: tip } = await supabase.from("tips").select("*").eq("order_id", id).maybeSingle();
   const balanceDue = invoice?.status === "unpaid" && (payments ?? []).length ? Math.max(0, invoice.amount_cents - collected) : 0;
 
   const actorIds = Array.from(new Set((events ?? []).map((e) => e.actor_id).filter((v): v is string => Boolean(v))));
@@ -141,6 +143,30 @@ export default async function AdminOrderDetail({
                     </li>
                   ))}
                 </ul>
+              ) : (
+                "None"
+              )
+            }
+          />
+          <Row
+            label="Tip (100% to the Linen Concierge)"
+            value={
+              tip ? (
+                <span data-testid="admin-tip">
+                  {formatCents(tip.amount_cents)} {tip.status}
+                  {tip.paid_at ? ` ${formatDateTime(tip.paid_at)}` : ""}
+                  {tip.card_last4 ? `, card ending ${tip.card_last4}` : ""}
+                  {tip.status === "succeeded" ? `. Transfer: ${tip.transfer_status === "transferred" ? `sent ${tip.stripe_transfer_id ?? ""}` : tip.transfer_status}` : ""}
+                  <span className="block text-xs text-muted">Not platform income.</span>
+                  {tip.failure_message && tip.status !== "succeeded" ? <span className="block text-xs text-red-800">{tip.failure_message}</span> : null}
+                  {tip.transfer_failure && tip.transfer_status !== "transferred" ? <span className="block text-xs text-red-800">{tip.transfer_failure}</span> : null}
+                  {tip.refund_flagged_at ? (
+                    <span className="block mt-1 rounded border border-red-300 bg-red-50 px-2 py-1 text-xs text-red-900" data-testid="admin-tip-refund-flag">
+                      The order was refunded in full on {formatDateTime(tip.refund_flagged_at)} after this tip. The tip was not pulled back from the Linen Concierge. Decide in the Stripe
+                      dashboard whether to reverse it.
+                    </span>
+                  ) : null}
+                </span>
               ) : (
                 "None"
               )

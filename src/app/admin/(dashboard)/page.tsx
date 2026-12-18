@@ -73,6 +73,13 @@ export default async function AdminHome() {
         />
         <Stat label="Linen Concierge payouts this week" value={formatCents(stats.weekPayoutsCents)} sub="Sent by Stripe once each order is paid" href="/admin/payouts" testId="stat-payouts" />
         <Stat
+          label="Tips this week"
+          value={formatCents(stats.weekTipsCents)}
+          sub={`${stats.weekTips} tips, 100% to the Linen Concierges (not platform income)`}
+          href="/admin/payouts"
+          testId="stat-tips"
+        />
+        <Stat
           label="Unpaid invoices"
           value={String(stats.unpaidInvoices)}
           sub={`${formatCents(stats.unpaidInvoicesCents)} outstanding`}

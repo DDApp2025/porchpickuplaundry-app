@@ -99,7 +99,7 @@ export function receiptPdfUrl(orderId: string, paymentId: string) {
 // ---------------------------------------------------------------------------
 
 /** The order's Stripe Customer (the saved card belongs to it), created on first use. */
-async function ensureStripeCustomer(order: Pick<OrderRow, "id" | "email" | "name" | "phone" | "stripe_customer_id">): Promise<string> {
+export async function ensureStripeCustomer(order: Pick<OrderRow, "id" | "email" | "name" | "phone" | "stripe_customer_id">): Promise<string> {
   if (order.stripe_customer_id) return order.stripe_customer_id;
   const customer = await getStripe().customers.create(
     {
@@ -221,7 +221,7 @@ export async function openCardCheckout(order: OrderRow, kind: "booking" | "balan
 // ---------------------------------------------------------------------------
 
 /** Card brand, last four and Stripe's receipt link, read from the charge. Missing details stay null. */
-async function chargeDetails(chargeId: string | null) {
+export async function chargeDetails(chargeId: string | null) {
   if (!chargeId) return { card_brand: null, card_last4: null, receipt_url: null };
   try {
     const charge = await getStripe().charges.retrieve(chargeId);
@@ -802,6 +802,7 @@ export async function refundAbove(orderId: string, keepCents: number, reason: st
   }
   if (refunded > 0) {
     await logOrderEvent({ orderId, eventType: "note", note: `Refunded $${(refunded / 100).toFixed(2)} to the customer's card (${reason.replace(/_/g, " ")})`, actorId });
+    await flagTipIfFullyRefunded(orderId);
   }
   return refunded;
 }
@@ -813,8 +814,22 @@ export async function refundPayment(payment: PaymentRow, reason: string, actorId
   const refunded = await refundOne(fresh, paymentNet(fresh), reason, actorId);
   if (refunded > 0) {
     await logOrderEvent({ orderId: fresh.order_id, eventType: "note", note: `Refunded $${(refunded / 100).toFixed(2)} to the customer's card (${reason.replace(/_/g, " ")})`, actorId });
+    await flagTipIfFullyRefunded(fresh.order_id);
   }
   return refunded;
+}
+
+/**
+ * After a refund: an order refunded in full after a tip was paid is flagged for the admin (the tip is never pulled
+ * back automatically). Never throws, so a flag problem cannot undo the refund's bookkeeping.
+ */
+async function flagTipIfFullyRefunded(orderId: string) {
+  try {
+    const { flagTipAfterFullRefund } = await import("@/lib/tips");
+    await flagTipAfterFullRefund(orderId);
+  } catch (e) {
+    console.error(`[payments] tip refund flag for order ${orderId}:`, e instanceof Error ? e.message : e);
+  }
 }
 
 /**

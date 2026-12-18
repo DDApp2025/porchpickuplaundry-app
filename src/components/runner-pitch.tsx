@@ -70,6 +70,7 @@ const ICONS = {
       <path d="M15 8h5v5" />
     </>
   ),
+  heart: <path d="M12 20s-7-4.4-9.2-8.6C1.4 8.6 3.2 5 6.6 5c2 0 3.4 1.1 4.4 2.6h2C14 6.1 15.4 5 17.4 5c3.4 0 5.2 3.6 3.8 6.4C19 15.6 12 20 12 20z" />,
 };
 
 export function benefits(n: RunnerPitchNumbers, t: Translator<"pitch">) {
@@ -80,6 +81,8 @@ export function benefits(n: RunnerPitchNumbers, t: Translator<"pitch">) {
     { icon: ICONS.tag, title: t("benefit4Title"), body: t("benefit4Body") },
     { icon: ICONS.bank, title: t("benefit5Title"), body: t("benefit5Body") },
     { icon: ICONS.up, title: t("benefit6Title"), body: n.rushPct === 100 ? t("benefit6BodyDouble") : t("benefit6Body", { rushPct: n.rushPct }) },
+    // Tips: the Linen Concierge keeps 100% (Robert, 2026-12-17; LAUNCH_PLAN.md section 12).
+    { icon: ICONS.heart, title: t("benefit7Title"), body: t("benefit7Body") },
   ];
 }
 

@@ -575,3 +575,37 @@ Robert: after paying, the order page had only a small green banner.
   - tsc, eslint, check:emdash and email:render (27 of 27) are clean.
   - Full Playwright suite, run in 3 chunks because of low memory: 25 + 22 + 24 = 71 passed. s8 failed twice for test-only reasons, was fixed and was rerun at 8 of 8.
   - The unit tests were updated but not run here (Windows Application Control blocks vitest).
+
+## 2026-12-17: Tips (LAUNCH_PLAN.md section 12)
+
+Robert: "We have to say our workers keep 100% of tips. Need to build this into the app so it can collect tips for them."
+
+- **Database update 6:** `supabase/migrations/20261217000011_tips.sql` adds a new `tips` table.
+  - It is its own table, not a new kind of payment. Every order money rule reads `payments` and `transfers`: what was paid, refunds above the total, overpayment refunds, cancel refunds, the unpaid balance that blocks bookings, and the transfer parts. A separate table keeps a tip out of all of them.
+  - The order total, the invoice and the 90/10 split never change.
+- **One tip per order:** a unique index on `order_id`. The off-session charge has one idempotency key per order. A second charge that somehow lands (a race between two payment pages) is refunded at once.
+- **The tip box:**
+  - It opens at delivery and closes 7 days later. The server checks this on every route.
+  - Choices: $3, $5, $10 or Other ($1.00 to $100.00). None is pre-selected. The database also refuses amounts outside $1 to $100.
+  - It shows on the order page (signed-in customer), on the receipt page (the receipt link is the proof), and as an "Add a tip" button in the "your laundry is back" email.
+  - The confirm page shows the amount, the card brand and last four, and one Confirm button.
+  - A declined card, or no card on file: a plain message and a Stripe Checkout page (card only) on the same tip row.
+  - An unclear Stripe answer stays pending and is looked up by the cron. Only a definite refusal fails.
+  - The tip is recorded at the amount Stripe actually charged.
+- **Money to the Linen Concierge:**
+  - 100% of the tip goes as its own transfer: group `tip-<order id>`, `source_transaction` = the tip charge, metadata kind `tip`. The platform pays the card fee.
+  - The cap: the transfer amount is the tip; a tip with anything sent is never sent again; the database refuses `transferred_cents` above the tip; a tip tried before is looked up at Stripe before any new attempt.
+  - The order's own transfers ignore tip transfers.
+  - If the Linen Concierge's Stripe setup is incomplete, the tip waits. It is sent when the account becomes ready, or by the 15 minute cron.
+- **Refunds:** a full refund after a tip (in the app, or `charge.refunded` from Stripe) never reverses the tip. It sets `refund_flagged_at`, adds a note, shows a red notice on the admin order page and sends the admin email `admin-tip-after-refund` once.
+- **Where it shows:**
+  - Customer: the tip receipt page and PDF, and the receipt email. After tipping: "You tipped $X. Thank you." Near the box: "100% of your tip goes to your Linen Concierge."
+  - Linen Concierge: "Tip (100% yours)" on the order and on the earnings page (with this year's pay + tips), and the email "You received a $X tip."
+  - Admin: the order page; a Tips section with retry on Payouts; the yearly totals CSV per Linen Concierge (order pay, tips, total); the dashboard stat "Tips this week" (not platform income).
+- **Wording:** the home ad benefit card "Keep 100% of your tips." The legal tips clauses are contractor agreement 6.10 and terms of service 4.7, in English and Spanish, marked [ATTORNEY REVIEW].
+- **Webhook:** tip events are handled first. Stripe's app-payments webhook needs `charge.refunded` added so refunds made in the Stripe dashboard are flagged. Refunds made in the app are flagged without it.
+- **Tests:**
+  - tsc, eslint, check:emdash and email:render (29 of 29) are clean.
+  - New `e2e/s15-tips.spec.ts`: 8 tests.
+  - The first full run was stopped by low memory (8 crashes, 31 tests not run). Rerun in 4 chunks after a database reset: 17 + 23 + 17 + 22 = 79 passed.
+  - `src/lib/tip-logic.test.ts` was written but not run (Windows Application Control blocks vitest).

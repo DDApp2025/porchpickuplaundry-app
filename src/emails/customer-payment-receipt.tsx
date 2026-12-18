@@ -13,6 +13,8 @@ export type CustomerPaymentReceiptProps = {
   kindLabel: string;
   /** The booking payment confirms the pickup. */
   booking: boolean;
+  /** A tip for the Linen Concierge (100% of it is theirs). */
+  tip?: boolean;
   pickup: string;
   lines: { label: string; amount: string }[];
   backLine: string | null;
@@ -31,6 +33,7 @@ export default function CustomerPaymentReceipt({
   card,
   kindLabel,
   booking,
+  tip = false,
   pickup,
   lines,
   backLine,
@@ -43,7 +46,7 @@ export default function CustomerPaymentReceipt({
   return (
     <EmailLayout preview={t("rcPreview", { amount, order: orderNumber })} heading={t("rcHeading")} locale={locale}>
       <P>{t("hi", { name: firstName })}</P>
-      <P>{t(booking ? "rcBodyBooking" : "rcBody", { amount })}</P>
+      <P>{t(tip ? "rcBodyTip" : booking ? "rcBodyBooking" : "rcBody", { amount })}</P>
       <Details
         rows={[
           [t("rowOrder"), orderNumber],

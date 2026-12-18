@@ -12,11 +12,13 @@ export type CustomerOrderDeliveredInvoiceProps = {
   totalFormatted: string;
   /** True when the invoice is already paid (customers can pay from pickup on). */
   paid: boolean;
+  /** The order page's tip box (tipping opens at delivery for 7 days); none for an order with no Linen Concierge. */
+  tipUrl?: string | null;
   /** The order's language. */
   locale?: Locale;
 };
 
-export default function CustomerOrderDeliveredInvoice({ firstName, orderUrl, payUrl, invoiceNumber, lines, totalFormatted, paid, locale = "en" }: CustomerOrderDeliveredInvoiceProps) {
+export default function CustomerOrderDeliveredInvoice({ firstName, orderUrl, payUrl, invoiceNumber, lines, totalFormatted, paid, tipUrl = null, locale = "en" }: CustomerOrderDeliveredInvoiceProps) {
   const t = translator(locale, "email");
   return (
     <EmailLayout
@@ -60,6 +62,13 @@ export default function CustomerOrderDeliveredInvoice({ firstName, orderUrl, pay
           <CTA href={payUrl}>{t("payAmount", { amount: totalFormatted })}</CTA>
         </>
       )}
+      {tipUrl ? (
+        <Section style={{ border: `1px solid ${brand.stone}`, borderRadius: 8, padding: "12px 16px", margin: "0 0 16px" }}>
+          <Text style={{ margin: "0 0 4px", fontSize: 16, fontWeight: 600, color: brand.navy }}>{t("dlTipTitle")}</Text>
+          <Text style={{ margin: "0 0 12px", fontSize: 14, lineHeight: "22px", color: brand.text }}>{t("dlTipBody")}</Text>
+          <CTA href={tipUrl}>{t("dlTipCta")}</CTA>
+        </Section>
+      ) : null}
       <P>
         {t("orderDetails")} <a href={orderUrl}>{orderUrl}</a>
       </P>
@@ -76,4 +85,5 @@ CustomerOrderDeliveredInvoice.PreviewProps = {
   lines: [{ label: "3 bags at $17.99", amount: "$53.97" }],
   totalFormatted: "$53.97",
   paid: false,
+  tipUrl: "https://app.porchpickuplaundry.com/order/example#tip",
 } satisfies CustomerOrderDeliveredInvoiceProps;

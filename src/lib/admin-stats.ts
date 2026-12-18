@@ -26,6 +26,9 @@ export type AdminStats = {
   weekGrossCents: number;
   weekPayoutsCents: number;
   weekEarnedOrders: number;
+  /** Tips paid this week: 100% to the Linen Concierges, never platform income. */
+  weekTipsCents: number;
+  weekTips: number;
   unpaidInvoices: number;
   unpaidInvoicesCents: number;
 };
@@ -42,7 +45,7 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
   const from = period.startUtc.toISOString();
   const to = period.endUtc.toISOString();
 
-  const [open, apps, runners, ready, delivered, fees, invoices] = await Promise.all([
+  const [open, apps, runners, ready, delivered, fees, invoices, tips] = await Promise.all([
     supabase.from("orders").select("id", { count: "exact", head: true }).in("status", [...OPEN_ORDER_STATUSES]),
     supabase.from("runners").select("id", { count: "exact", head: true }).in("status", ["pending", "needs_info"]),
     supabase.from("runners").select("id", { count: "exact", head: true }).eq("status", "approved"),
@@ -61,6 +64,7 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
       .gte("canceled_at", from)
       .lt("canceled_at", to),
     supabase.from("invoices").select("amount_cents").eq("status", "unpaid"),
+    supabase.from("tips").select("amount_cents").eq("status", "succeeded").gte("paid_at", from).lt("paid_at", to),
   ]);
 
   const earned = [...(delivered.data ?? []), ...(fees.data ?? [])];
@@ -81,6 +85,8 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
     weekGrossCents: sum("total_cents"),
     weekPayoutsCents: sum("runner_payout_cents"),
     weekEarnedOrders: earned.length,
+    weekTipsCents: (tips.data ?? []).reduce((acc, t) => acc + t.amount_cents, 0),
+    weekTips: tips.data?.length ?? 0,
     unpaidInvoices: invoices.data?.length ?? 0,
     unpaidInvoicesCents: (invoices.data ?? []).reduce((acc, i) => acc + i.amount_cents, 0),
   };

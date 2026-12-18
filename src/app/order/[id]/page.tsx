@@ -18,6 +18,9 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { cancelMyOrder } from "./actions";
 import { RequestLinkForm } from "./request-link-form";
+import { TipBox } from "@/components/tip-box";
+import { tipWindow } from "@/lib/tip-logic";
+import { loadTip } from "@/lib/tips";
 
 export async function generateMetadata() {
   const t = await getT("order");
@@ -132,6 +135,9 @@ export default async function OrderPage({
   const awaiting = order.status === "awaiting_payment";
   const bookingCents = awaiting ? bookingChargeCents(settings, order.rush, order) : 0;
   const backLine = returnLine(order, locale);
+  // Tips open at delivery for 7 days; only the customer can tip (an admin sees the tip, not the box).
+  const tip = await loadTip(order.id);
+  const window = tipWindow(order);
 
   return (
     <BrandShell>
@@ -272,6 +278,8 @@ export default async function OrderPage({
             })}
           </ol>
         ) : null}
+
+        <TipBox orderId={order.id} tip={tip} window={window} runnerFirstName={runner ? firstNameOf(runner.name) : null} canAct={isOwner} locale={locale} />
 
         <div className="card text-sm space-y-2">
           <div className="flex justify-between gap-4">

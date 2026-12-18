@@ -4,6 +4,7 @@ import { isCronAuthorized } from "@/lib/cron";
 import { cancelUnpaidBookings, remindUnpaidBookings, retryDeclinedExtraCharges } from "@/lib/payments";
 import { remindRunnersBankAccount } from "@/lib/runners";
 import { sweepUnfinishedTransfers } from "@/lib/transfers";
+import { reconcilePendingTips, sweepTipTransfers } from "@/lib/tips";
 
 export const dynamic = "force-dynamic";
 
@@ -46,8 +47,11 @@ async function run(request: NextRequest) {
     const cardRetries = await step("card-retries", () => retryDeclinedExtraCharges(now));
     // Last: a share left unsent (or partly sent) by an earlier call is sent now.
     const transfersSwept = await step("transfers", () => sweepUnfinishedTransfers(now));
+    // Tips: charges whose answer was lost and payment pages left open, then tips paid but not yet sent.
+    const tipsChecked = await step("tips", () => reconcilePendingTips(now));
+    const tipTransfersSwept = await step("tip-transfers", () => sweepTipTransfers(now));
     return NextResponse.json(
-      { ok: true, checked: result.checked, alerted: result.alerted.length, rushLate: late.alerted.length, bankReminders, unpaidReminded, unpaidCanceled, cardRetries, transfersSwept },
+      { ok: true, checked: result.checked, alerted: result.alerted.length, rushLate: late.alerted.length, bankReminders, unpaidReminded, unpaidCanceled, cardRetries, transfersSwept, tipsChecked, tipTransfersSwept },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (e) {

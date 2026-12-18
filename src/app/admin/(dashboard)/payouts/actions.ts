@@ -4,6 +4,7 @@ import { fail, runAction, succeed, type ActionResult } from "@/lib/action-result
 import { requireAdmin } from "@/lib/auth/session";
 import { normalizePeriodStart } from "@/lib/payouts";
 import { transferForOrder } from "@/lib/transfers";
+import { transferTip } from "@/lib/tips";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -26,6 +27,21 @@ export async function retryTransferAction(_prev: ActionResult | null, formData: 
     const result = await transferForOrder(orderId, { adminOverride: true, actorId: profileId });
     if (result.status === "transferred") succeed(`${result.message} Stripe transfer ${result.transferId}.`, viewFor(period));
     if (result.status === "skipped" && result.message === "Already transferred.") succeed("This transfer was already sent.", viewFor(period));
+    if (result.status === "pending") fail(`Not sent yet: ${result.message}`, viewFor(period));
+    fail(result.status === "failed" ? `Stripe refused the transfer: ${result.message}` : result.message, viewFor(period));
+  });
+}
+
+/** "Retry tip transfer" on /admin/payouts: sends a paid tip to the Linen Concierge again (it is sent once, in full). */
+export async function retryTipTransferAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const { profileId } = await requireAdmin();
+    const tipId = String(formData.get("tip_id") ?? "");
+    const period = normalizePeriodStart(String(formData.get("period") ?? ""));
+    if (!UUID.test(tipId)) fail("That tip is not valid.", viewFor(period));
+    const result = await transferTip(tipId, profileId);
+    if (result.status === "transferred") succeed(result.message, viewFor(period));
+    if (result.status === "skipped" && result.message === "Already sent.") succeed("This tip was already sent.", viewFor(period));
     if (result.status === "pending") fail(`Not sent yet: ${result.message}`, viewFor(period));
     fail(result.status === "failed" ? `Stripe refused the transfer: ${result.message}` : result.message, viewFor(period));
   });

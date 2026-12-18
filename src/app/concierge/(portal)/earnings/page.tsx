@@ -40,7 +40,7 @@ export default async function EarningsPage() {
   const service = createServiceClient();
   const thisWeek = payoutWeek();
 
-  const [{ data: orders }, { data: transfers }, { data: sent }] = await Promise.all([
+  const [{ data: orders }, { data: transfers }, { data: sent }, { data: tips }] = await Promise.all([
     service
       .from("orders")
       .select("status, runner_payout_cents, late_cancel_fee_cents, delivered_at, canceled_at")
@@ -53,12 +53,23 @@ export default async function EarningsPage() {
       .order("created_at", { ascending: false })
       .limit(30),
     service.from("transfers").select("amount_cents").eq("runner_id", runner.id).eq("status", "transferred"),
+    // Tips: 100% theirs, shown on their own line (never mixed into order pay).
+    service.from("tips").select("order_id, amount_cents, paid_at, transfer_status, transferred_at").eq("runner_id", runner.id).eq("status", "succeeded").order("paid_at", { ascending: false }),
   ]);
 
   const earned = orders ?? [];
   const thisWeekCents = sumEarnings(earned, thisWeek);
   const lifetimeCents = sumEarnings(earned);
   const sentCents = (sent ?? []).reduce((sum, t) => sum + t.amount_cents, 0);
+  const allTips = tips ?? [];
+  const inRange = (iso: string | null, r: { start: Date; end: Date }) => Boolean(iso) && new Date(iso!) >= r.start && new Date(iso!) < r.end;
+  const tipsCents = allTips.reduce((sum, tp) => sum + tp.amount_cents, 0);
+  const tipsThisWeekCents = allTips.filter((tp) => inRange(tp.paid_at, thisWeek)).reduce((sum, tp) => sum + tp.amount_cents, 0);
+  // The calendar year in Las Vegas: order pay earned and tips paid this year (both count for tax forms).
+  const year = Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }).slice(0, 4));
+  const yearRange = { start: new Date(`${year}-01-01T08:00:00Z`), end: new Date(`${year + 1}-01-01T08:00:00Z`) };
+  const yearPayCents = sumEarnings(earned, yearRange);
+  const yearTipsCents = allTips.filter((tp) => inRange(tp.paid_at, yearRange)).reduce((sum, tp) => sum + tp.amount_cents, 0);
 
   return (
     <div className="max-w-2xl">
@@ -76,7 +87,7 @@ export default async function EarningsPage() {
         )}
         .
       </p>
-      <div className="grid gap-3 sm:grid-cols-3 mb-6">
+      <div className="grid gap-3 sm:grid-cols-2 mb-3">
         <Stat
           label={t("statThisWeek")}
           value={formatCents(thisWeekCents)}
@@ -85,7 +96,33 @@ export default async function EarningsPage() {
         />
         <Stat label={t("statSent")} value={formatCents(sentCents)} note={t("statSentNote")} testId="earnings-transferred" />
         <Stat label={t("statLifetime")} value={formatCents(lifetimeCents)} note={t("statLifetimeNote")} testId="earnings-lifetime" />
+        <Stat label={t("statTips")} value={formatCents(tipsCents)} note={t("statTipsNote", { week: formatCents(tipsThisWeekCents) })} testId="earnings-tips" />
       </div>
+      <p className="text-sm text-muted mb-6" data-testid="earnings-year">
+        {t("yearTotals", { pay: formatCents(yearPayCents), tips: formatCents(yearTipsCents), total: formatCents(yearPayCents + yearTipsCents) })}
+      </p>
+
+      {allTips.length ? (
+        <>
+          <h2 className="text-xl text-navy mb-3">{t("tipsTitle")}</h2>
+          <ul className="space-y-2 mb-6" data-testid="runner-tips">
+            {allTips.slice(0, 30).map((tp) => (
+              <li key={tp.order_id} className="card flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-medium text-navy">{formatCents(tp.amount_cents)}</p>
+                  <p className="text-xs text-muted">
+                    {t("tipFromOrder", { number: orderNumber(tp.order_id) })}
+                    {tp.paid_at ? `, ${formatDate(tp.paid_at, locale)}` : ""}
+                  </p>
+                </div>
+                <span className="text-xs text-muted">
+                  {tp.transfer_status === "transferred" ? t("tipTransferSent") : tp.transfer_status === "processing" ? t("tipTransferSending") : t("tipTransferWaiting")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
 
       <h2 className="text-xl text-navy mb-3">{t("transfersTitle")}</h2>
       {!transfers?.length ? (

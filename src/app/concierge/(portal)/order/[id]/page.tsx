@@ -78,6 +78,8 @@ export default async function RunnerOrderPage({
   // The extra charge at pickup was declined and the balance is still open.
   const { data: failedExtra } = await service.from("payments").select("amount_cents").eq("order_id", id).eq("kind", "pickup_extra").eq("status", "failed").order("created_at", { ascending: false }).limit(1);
   const declined = invoice?.status === "unpaid" && failedExtra?.length ? failedExtra[0].amount_cents : 0;
+  // A tip from the customer: 100% theirs, its own line (never part of the order's pay).
+  const { data: tip } = await service.from("tips").select("amount_cents, transfer_status").eq("order_id", id).eq("runner_id", runner.id).eq("status", "succeeded").maybeSingle();
 
   const step = RUNNER_NEXT_STEP[o.status];
   const settings = step?.to === "picked_up" || declined ? await getSettings() : null;
@@ -229,6 +231,14 @@ export default async function RunnerOrderPage({
                 : transfer
                   ? t("transferPending")
                   : t("transferAfterDelivery")}
+            </span>
+          </Row>
+        ) : null}
+        {tip ? (
+          <Row label={t("tipLine")}>
+            <span data-testid="order-tip">
+              {formatCents(tip.amount_cents)},{" "}
+              {tip.transfer_status === "transferred" ? t("tipTransferSent") : tip.transfer_status === "processing" ? t("tipTransferSending") : t("tipTransferWaiting")}
             </span>
           </Row>
         ) : null}
