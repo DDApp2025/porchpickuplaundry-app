@@ -312,6 +312,11 @@ function mockEvent(type: string, object: unknown, account?: string): Stripe.Even
 
 /** Emails containing this make the fake decline off-session charges (the extra charge at pickup). */
 export const MOCK_DECLINE_EMAIL_TAG = "card-declines";
+/**
+ * Emails containing this make the fake answer an off-session charge with an idempotency conflict (Stripe's answer
+ * while an earlier request with the same key is still running): tests that such an answer never fails a charge.
+ */
+export const MOCK_IDEMPOTENCY_CONFLICT_EMAIL_TAG = "stripe-idem-conflict";
 /** A saved payment method starting with this is always charged (tests of a retry that goes through). */
 export const MOCK_GOOD_PAYMENT_METHOD = "pm_mock_ok";
 /**
@@ -464,6 +469,12 @@ function mockStripe(): StripeLike {
         if (key && st.intentsByKey.has(key)) return st.intentsByKey.get(key)!;
         const customer = typeof params.customer === "string" ? params.customer : null;
         const email = customer ? (st.customers.get(customer)?.email ?? "") : "";
+        if (email.includes(MOCK_IDEMPOTENCY_CONFLICT_EMAIL_TAG)) {
+          throw new Stripe.errors.StripeIdempotencyError({
+            message: "There is currently another in-progress request using this Idempotent Key (test).",
+            type: "idempotency_error",
+          });
+        }
         if (email.includes(MOCK_DECLINE_EMAIL_TAG) && !String(params.payment_method ?? "").startsWith(MOCK_GOOD_PAYMENT_METHOD)) {
           throw new Stripe.errors.StripeCardError({ message: "Your card was declined.", type: "card_error", code: "card_declined", decline_code: "generic_decline" });
         }

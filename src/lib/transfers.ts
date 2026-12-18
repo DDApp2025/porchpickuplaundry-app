@@ -405,3 +405,36 @@ export async function retryTransfersForRunner(runnerId: string) {
   await retryTipTransfersForRunner(runnerId);
   return results;
 }
+
+/**
+ * transfer.reversed from Stripe (sent to the platform account's webhook): a transfer to a Linen Concierge was
+ * reversed, in full or in part, in the Stripe dashboard. The reversed amount is recorded on the order transfer part
+ * or the tip it belongs to and taken off the yearly totals of what was sent (src/lib/year-sent.ts). Nothing is sent
+ * again automatically: the order's own transfers are left as they are. Returns what was done, or null when the
+ * transfer is not one of ours.
+ */
+export async function recordTransferReversal(transfer: { id?: unknown; amount?: unknown; amount_reversed?: unknown }): Promise<string | null> {
+  const id = typeof transfer.id === "string" ? transfer.id : null;
+  const reversed = typeof transfer.amount_reversed === "number" && transfer.amount_reversed > 0 ? Math.floor(transfer.amount_reversed) : 0;
+  if (!id || !/^tr_[A-Za-z0-9_]+$/.test(id) || reversed === 0) return null;
+  // Loaded here: orders.ts imports this module.
+  const { logOrderEvent } = await import("@/lib/orders");
+  const supabase = createServiceClient();
+  const { data: part } = await supabase.from("transfers").select("id, order_id, amount_cents, reversed_cents").eq("stripe_transfer_id", id).maybeSingle();
+  if (part) {
+    const cents = Math.min(part.amount_cents, reversed);
+    if (cents <= part.reversed_cents) return "transfer reversal already recorded";
+    await supabase.from("transfers").update({ reversed_cents: cents }).eq("id", part.id).lt("reversed_cents", cents);
+    await logOrderEvent({ orderId: part.order_id, eventType: "note", note: `Stripe transfer ${id} to the Linen Concierge was reversed: ${formatCents(cents)} of ${formatCents(part.amount_cents)}.` });
+    return "order transfer reversal recorded";
+  }
+  const { data: tip } = await supabase.from("tips").select("id, order_id, transferred_cents, reversed_cents").eq("stripe_transfer_id", id).maybeSingle();
+  if (tip) {
+    const cents = Math.min(tip.transferred_cents, reversed);
+    if (cents <= tip.reversed_cents) return "tip transfer reversal already recorded";
+    await supabase.from("tips").update({ reversed_cents: cents }).eq("id", tip.id).lt("reversed_cents", cents);
+    await logOrderEvent({ orderId: tip.order_id, eventType: "note", note: `Stripe transfer ${id} of the tip to the Linen Concierge was reversed: ${formatCents(cents)} of ${formatCents(tip.transferred_cents)}.` });
+    return "tip transfer reversal recorded";
+  }
+  return null;
+}

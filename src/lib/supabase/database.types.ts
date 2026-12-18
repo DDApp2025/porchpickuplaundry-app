@@ -504,6 +504,7 @@ export type Database = {
           stripe_charge_id: string | null;
           stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
+          stripe_refunded_cents: number;
           updated_at: string;
         };
         ComputedFields: never;
@@ -524,6 +525,7 @@ export type Database = {
           stripe_charge_id?: string | null;
           stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
+          stripe_refunded_cents?: number;
           updated_at?: string;
         };
         Update: {
@@ -543,6 +545,7 @@ export type Database = {
           stripe_charge_id?: string | null;
           stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
+          stripe_refunded_cents?: number;
           updated_at?: string;
         };
         Relationships: [
@@ -842,15 +845,21 @@ export type Database = {
           method: string;
           order_id: string;
           paid_at: string | null;
+          receipt_email_failures: number;
           receipt_emailed_at: string | null;
           receipt_url: string | null;
           refund_flagged_at: string | null;
+          refunded_at: string | null;
+          refunded_cents: number;
+          reversed_cents: number;
+          runner_email_failures: number;
           runner_emailed_at: string | null;
           runner_id: string | null;
           status: string;
           stripe_charge_id: string | null;
           stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
+          stripe_payment_method_id: string | null;
           stripe_transfer_id: string | null;
           transfer_attempts: number;
           transfer_failure: string | null;
@@ -871,15 +880,21 @@ export type Database = {
           method: string;
           order_id: string;
           paid_at?: string | null;
+          receipt_email_failures?: number;
           receipt_emailed_at?: string | null;
           receipt_url?: string | null;
           refund_flagged_at?: string | null;
+          refunded_at?: string | null;
+          refunded_cents?: number;
+          reversed_cents?: number;
+          runner_email_failures?: number;
           runner_emailed_at?: string | null;
           runner_id?: string | null;
           status?: string;
           stripe_charge_id?: string | null;
           stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
+          stripe_payment_method_id?: string | null;
           stripe_transfer_id?: string | null;
           transfer_attempts?: number;
           transfer_failure?: string | null;
@@ -899,15 +914,21 @@ export type Database = {
           method?: string;
           order_id?: string;
           paid_at?: string | null;
+          receipt_email_failures?: number;
           receipt_emailed_at?: string | null;
           receipt_url?: string | null;
           refund_flagged_at?: string | null;
+          refunded_at?: string | null;
+          refunded_cents?: number;
+          reversed_cents?: number;
+          runner_email_failures?: number;
           runner_emailed_at?: string | null;
           runner_id?: string | null;
           status?: string;
           stripe_charge_id?: string | null;
           stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
+          stripe_payment_method_id?: string | null;
           stripe_transfer_id?: string | null;
           transfer_attempts?: number;
           transfer_failure?: string | null;
@@ -942,6 +963,7 @@ export type Database = {
           id: string;
           order_id: string;
           part: number;
+          reversed_cents: number;
           runner_id: string;
           source_charge_id: string | null;
           status: Database["public"]["Enums"]["transfer_status"];
@@ -959,6 +981,7 @@ export type Database = {
           id?: string;
           order_id: string;
           part?: number;
+          reversed_cents?: number;
           runner_id: string;
           source_charge_id?: string | null;
           status?: Database["public"]["Enums"]["transfer_status"];
@@ -975,6 +998,7 @@ export type Database = {
           id?: string;
           order_id?: string;
           part?: number;
+          reversed_cents?: number;
           runner_id?: string;
           source_charge_id?: string | null;
           status?: Database["public"]["Enums"]["transfer_status"];

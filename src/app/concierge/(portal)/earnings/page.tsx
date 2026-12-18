@@ -8,6 +8,7 @@ import { formatCents } from "@/lib/pricing";
 import { runnerSharePct } from "@/lib/runner-pitch";
 import { getSettings } from "@/lib/settings";
 import { payoutWeek, sumEarnings } from "@/lib/runner-portal";
+import { loadSentInYear } from "@/lib/year-sent";
 import { createServiceClient } from "@/lib/supabase/service";
 import { RunnerStatusNotice } from "../runner-status-notice";
 
@@ -54,7 +55,7 @@ export default async function EarningsPage() {
       .limit(30),
     service.from("transfers").select("amount_cents").eq("runner_id", runner.id).eq("status", "transferred"),
     // Tips: 100% theirs, shown on their own line (never mixed into order pay).
-    service.from("tips").select("order_id, amount_cents, paid_at, transfer_status, transferred_at").eq("runner_id", runner.id).eq("status", "succeeded").order("paid_at", { ascending: false }),
+    service.from("tips").select("order_id, amount_cents, refunded_cents, paid_at, transfer_status, transferred_at").eq("runner_id", runner.id).eq("status", "succeeded").order("paid_at", { ascending: false }),
   ]);
 
   const earned = orders ?? [];
@@ -63,13 +64,16 @@ export default async function EarningsPage() {
   const sentCents = (sent ?? []).reduce((sum, t) => sum + t.amount_cents, 0);
   const allTips = tips ?? [];
   const inRange = (iso: string | null, r: { start: Date; end: Date }) => Boolean(iso) && new Date(iso!) >= r.start && new Date(iso!) < r.end;
-  const tipsCents = allTips.reduce((sum, tp) => sum + tp.amount_cents, 0);
-  const tipsThisWeekCents = allTips.filter((tp) => inRange(tp.paid_at, thisWeek)).reduce((sum, tp) => sum + tp.amount_cents, 0);
+  // A tip refunded to the customer counts only for what the customer kept paid.
+  const kept = (tp: { amount_cents: number; refunded_cents: number }) => tp.amount_cents - tp.refunded_cents;
+  const tipsCents = allTips.reduce((sum, tp) => sum + kept(tp), 0);
+  const tipsThisWeekCents = allTips.filter((tp) => inRange(tp.paid_at, thisWeek)).reduce((sum, tp) => sum + kept(tp), 0);
   // The calendar year in Las Vegas: order pay earned and tips paid this year (both count for tax forms).
   const year = Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }).slice(0, 4));
-  const yearRange = { start: new Date(`${year}-01-01T08:00:00Z`), end: new Date(`${year + 1}-01-01T08:00:00Z`) };
-  const yearPayCents = sumEarnings(earned, yearRange);
-  const yearTipsCents = allTips.filter((tp) => inRange(tp.paid_at, yearRange)).reduce((sum, tp) => sum + tp.amount_cents, 0);
+  // The same yearly basis as the admin's CSV for tax forms: sent through Stripe this year, by the date sent.
+  const sentThisYear = (await loadSentInYear(year, runner.id)).get(runner.id) ?? { orderPayCents: 0, tipsCents: 0 };
+  const yearPayCents = sentThisYear.orderPayCents;
+  const yearTipsCents = sentThisYear.tipsCents;
 
   return (
     <div className="max-w-2xl">
@@ -109,14 +113,20 @@ export default async function EarningsPage() {
             {allTips.slice(0, 30).map((tp) => (
               <li key={tp.order_id} className="card flex items-center justify-between gap-3">
                 <div>
-                  <p className="font-medium text-navy">{formatCents(tp.amount_cents)}</p>
+                  <p className="font-medium text-navy">{formatCents(kept(tp))}</p>
                   <p className="text-xs text-muted">
                     {t("tipFromOrder", { number: orderNumber(tp.order_id) })}
                     {tp.paid_at ? `, ${formatDate(tp.paid_at, locale)}` : ""}
                   </p>
                 </div>
                 <span className="text-xs text-muted">
-                  {tp.transfer_status === "transferred" ? t("tipTransferSent") : tp.transfer_status === "processing" ? t("tipTransferSending") : t("tipTransferWaiting")}
+                  {tp.transfer_status === "transferred"
+                    ? t("tipTransferSent")
+                    : tp.transfer_status === "canceled"
+                      ? t("tipRefundedToCustomer")
+                      : tp.transfer_status === "processing"
+                        ? t("tipTransferSending")
+                        : t("tipTransferWaiting")}
                 </span>
               </li>
             ))}

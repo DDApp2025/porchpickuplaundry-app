@@ -78,9 +78,12 @@ export function tipTransferGroup(orderId: string): string {
   return `tip-${orderId}`;
 }
 
-/** Idempotency key of the one off-session charge of an order's tip (a double click or retry reuses it). */
-export function tipChargeKey(orderId: string): string {
-  return `tip-${orderId}`;
+/**
+ * Idempotency key of a saved-card tip charge: one per order and try. A try is a new key only after the tip page
+ * closed without payment (the saved card is offered again); a lost answer is looked up with the same key.
+ */
+export function tipChargeKey(orderId: string, attempt: number): string {
+  return `tip-${orderId}-${attempt}`;
 }
 
 /** Idempotency key of the tip's transfer: a new key only after Stripe definitely refused the last try. */
@@ -89,6 +92,8 @@ export function tipTransferKey(tipId: string, attempts: number): string {
 }
 
 /** The amount of the tip transfer: the whole tip, once. Nothing when it was already sent. */
-export function tipTransferAmount(tip: { amount_cents: number; transferred_cents: number }): number {
-  return tip.transferred_cents > 0 ? 0 : tip.amount_cents;
+export function tipTransferAmount(tip: { amount_cents: number; transferred_cents: number; refunded_cents?: number }): number {
+  if (tip.transferred_cents > 0) return 0;
+  // A tip refunded to the customer at Stripe: only what the customer still paid is sent (nothing when fully refunded).
+  return Math.max(0, tip.amount_cents - (tip.refunded_cents ?? 0));
 }

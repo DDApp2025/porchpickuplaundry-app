@@ -30,7 +30,8 @@ export async function GET(request: NextRequest) {
     const year = Number(yearParam);
     const totals = await loadYearTotals(year);
     return csvResponse(
-      ["year", "runner", "email", "order_pay", "tips", "total"],
+      // Sent through Stripe in the year, by the date each transfer was sent, less reversals.
+      ["year", "runner", "email", "order_pay_sent", "tips_sent", "total_sent"],
       totals.map((r) => [year, r.runnerName, r.runnerEmail, (r.orderPayCents / 100).toFixed(2), (r.tipsCents / 100).toFixed(2), ((r.orderPayCents + r.tipsCents) / 100).toFixed(2)]),
       `linen-concierge-totals-${year}.csv`,
     );

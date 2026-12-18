@@ -3,6 +3,7 @@ import "server-only";
 import { STALE_PROCESSING_MS } from "@/lib/stripe-logic";
 import type { PayoutPeriod } from "@/lib/payouts";
 import { createServiceClient } from "@/lib/supabase/service";
+import { loadSentInYear } from "@/lib/year-sent";
 import type { Database } from "@/lib/supabase/database.types";
 
 type TransferRow = Database["public"]["Tables"]["transfers"]["Row"];
@@ -172,7 +173,7 @@ export async function loadWeekTips(period: PayoutPeriod): Promise<TipLine[]> {
   const supabase = createServiceClient();
   const { data: tips, error } = await supabase
     .from("tips")
-    .select("id, order_id, runner_id, amount_cents, paid_at, transfer_status, stripe_transfer_id, transfer_failure, refund_flagged_at")
+    .select("id, order_id, runner_id, amount_cents, refunded_cents, paid_at, transfer_status, stripe_transfer_id, transfer_failure, refund_flagged_at")
     .eq("status", "succeeded")
     .gte("paid_at", period.startUtc.toISOString())
     .lt("paid_at", period.endUtc.toISOString())
@@ -186,7 +187,8 @@ export async function loadWeekTips(period: PayoutPeriod): Promise<TipLine[]> {
     orderId: t.order_id,
     runnerName: (t.runner_id && byId.get(t.runner_id)?.name) || "Unknown Linen Concierge",
     runnerEmail: (t.runner_id && byId.get(t.runner_id)?.email) || "",
-    amountCents: t.amount_cents,
+    // What the customer kept paid (a tip refunded at Stripe is not sent).
+    amountCents: t.amount_cents - t.refunded_cents,
     paidAt: t.paid_at,
     transferStatus: t.transfer_status,
     stripeTransferId: t.stripe_transfer_id,
@@ -199,36 +201,16 @@ export async function loadWeekTips(period: PayoutPeriod): Promise<TipLine[]> {
 export type YearTotal = { runnerId: string; runnerName: string; runnerEmail: string; orderPayCents: number; tipsCents: number };
 
 /**
- * What each Linen Concierge was sent through Stripe in a calendar year (Las Vegas time): order pay (transfers) and
- * tips, each on its own, both counted in the total used for tax forms.
+ * What each Linen Concierge was sent through Stripe in a calendar year (Las Vegas time), by the date each transfer
+ * was sent, less reversals: order pay and tips on their own, both counted in the total used for tax forms. Same
+ * basis as the Linen Concierge's own earnings page (loadSentInYear).
  */
 export async function loadYearTotals(year: number): Promise<YearTotal[]> {
-  const supabase = createServiceClient();
-  // January 1 is always on Pacific Standard Time (UTC-8) in Las Vegas.
-  const from = new Date(Date.UTC(year, 0, 1, 8)).toISOString();
-  const to = new Date(Date.UTC(year + 1, 0, 1, 8)).toISOString();
-  const [{ data: transfers, error: e1 }, { data: tips, error: e2 }] = await Promise.all([
-    supabase.from("transfers").select("runner_id, amount_cents").eq("status", "transferred").gte("transferred_at", from).lt("transferred_at", to),
-    supabase.from("tips").select("runner_id, transferred_cents").eq("transfer_status", "transferred").gte("transferred_at", from).lt("transferred_at", to),
-  ]);
-  if (e1) throw new Error(e1.message);
-  if (e2) throw new Error(e2.message);
-  const totals = new Map<string, { pay: number; tips: number }>();
-  for (const t of transfers ?? []) {
-    const cur = totals.get(t.runner_id) ?? { pay: 0, tips: 0 };
-    cur.pay += t.amount_cents;
-    totals.set(t.runner_id, cur);
-  }
-  for (const t of tips ?? []) {
-    if (!t.runner_id) continue;
-    const cur = totals.get(t.runner_id) ?? { pay: 0, tips: 0 };
-    cur.tips += t.transferred_cents;
-    totals.set(t.runner_id, cur);
-  }
+  const totals = await loadSentInYear(year);
   const ids = [...totals.keys()];
-  const { data: runners } = ids.length ? await supabase.from("runners").select("id, name, email").in("id", ids) : { data: [] as { id: string; name: string; email: string }[] };
+  const { data: runners } = ids.length ? await createServiceClient().from("runners").select("id, name, email").in("id", ids) : { data: [] as { id: string; name: string; email: string }[] };
   const byId = new Map((runners ?? []).map((r) => [r.id, r]));
   return ids
-    .map((id) => ({ runnerId: id, runnerName: byId.get(id)?.name ?? "Unknown Linen Concierge", runnerEmail: byId.get(id)?.email ?? "", orderPayCents: totals.get(id)!.pay, tipsCents: totals.get(id)!.tips }))
+    .map((id) => ({ runnerId: id, runnerName: byId.get(id)?.name ?? "Unknown Linen Concierge", runnerEmail: byId.get(id)?.email ?? "", ...totals.get(id)! }))
     .sort((a, b) => a.runnerName.localeCompare(b.runnerName));
 }

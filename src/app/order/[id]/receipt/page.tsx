@@ -4,13 +4,13 @@ import { BrandShell } from "@/components/brand-shell";
 import { getLocale, getLocaleForOrder, getT } from "@/i18n/server";
 import { translator } from "@/i18n/translate";
 import { env } from "@/lib/env";
-import { receiptPdfUrl, receiptToken } from "@/lib/payments";
+import { receiptPdfUrl } from "@/lib/payments";
 import { buildReceipt, buildTipReceipt, resolveReceiptAccess } from "@/lib/receipt";
 import { TipBox } from "@/components/tip-box";
 import { firstNameOf } from "@/lib/order-notifications";
 import { createServiceClient } from "@/lib/supabase/service";
 import { tipWindow } from "@/lib/tip-logic";
-import { canTip, loadTip, tipReceiptPdfUrl } from "@/lib/tips";
+import { loadTip, tipAccessFor, tipReceiptPdfUrl, viewerIsAdmin } from "@/lib/tips";
 
 export async function generateMetadata() {
   const t = await getT("order");
@@ -91,9 +91,10 @@ export default async function ReceiptPage({
     const window = tipWindow(access.order);
     const tip = await loadTip(access.order.id);
     if (window.state === "open" || tip) {
-      const tipAccess = { payment: access.payment.id, t: q.t && q.payment === access.payment.id ? q.t : receiptToken(access.payment.id) };
-      // Back from Stripe (session_id) or a receipt link: the payer. Otherwise only the signed-in customer.
-      const canAct = Boolean(q.session_id) || (await canTip(access.order, q.t ? { payment: q.payment, t: q.t } : null));
+      // This page was opened by the payer (back from Stripe, or a valid receipt link) or by a signed-in viewer
+      // (the customer or an admin). Everyone but an admin gets the tipping code, which expires when the window closes.
+      const tipAccess = window.state === "open" && !(await viewerIsAdmin()) ? tipAccessFor(access.order, access.payment.id) : null;
+      const canAct = tipAccess !== null;
       const { data: runner } = access.order.runner_id ? await createServiceClient().from("runners").select("name").eq("id", access.order.runner_id).maybeSingle() : { data: null };
       tipBox = <TipBox orderId={access.order.id} tip={tip} window={window} runnerFirstName={runner ? firstNameOf(runner.name) : null} canAct={canAct} access={tipAccess} locale={locale} />;
     }

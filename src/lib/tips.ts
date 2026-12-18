@@ -5,7 +5,7 @@ import { toLocale, type Locale } from "@/i18n/config";
 import { translator } from "@/i18n/translate";
 import { env } from "@/lib/env";
 import { logOrderEvent, type OrderRow } from "@/lib/orders";
-import { chargeDetails, ensureStripeCustomer, receiptTokenValid, stripeCheckoutLocale } from "@/lib/payments";
+import { chargeDetails, ensureStripeCustomer, stripeCheckoutLocale } from "@/lib/payments";
 import { formatCents } from "@/lib/pricing";
 import { getStripe, isDefiniteStripeRefusal, isStripeConfigured } from "@/lib/stripe";
 import { isStripeReady, STALE_PROCESSING_MS } from "@/lib/stripe-logic";
@@ -65,21 +65,59 @@ export function tipReceiptPdfUrl(orderId: string, tipId: string) {
   return `${env.appUrl}/order/${orderId}/receipt/pdf?tip=${tipId}&t=${tipReceiptToken(tipId)}`;
 }
 
-/** The access a customer brings to the tip pages without signing in: a payment receipt link of this order. */
-export type TipAccess = { payment?: string | null; t?: string | null };
+/**
+ * The access a customer brings to the tip pages without signing in: one of the order's payments and a tipping code
+ * (k) for it. The code is not the receipt link's code: it is bound to the moment the order's 7-day tip window closes,
+ * so it stops working then (and receipt links, which never expire, cannot tip on their own).
+ */
+export type TipAccess = { payment?: string | null; k?: string | null };
+
+/** The tipping code of one payment of an order, valid until the tip window closes at `closesAtMs`. */
+export function tipAccessCode(paymentId: string, closesAtMs: number): string {
+  return createHmac("sha256", env.supabaseServiceRoleKey).update(`tip-access:${paymentId}:${closesAtMs}`).digest("hex").slice(0, 32);
+}
+
+function tipAccessCodeValid(paymentId: string, closesAtMs: number, code: string | null | undefined): boolean {
+  if (!code || code.length !== 32) return false;
+  const a = Buffer.from(tipAccessCode(paymentId, closesAtMs));
+  const b = Buffer.from(code);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** The tipping access to hand a customer holding a valid receipt of `paymentId`, or null when the window is not open. */
+export function tipAccessFor(order: Pick<OrderRow, "status" | "delivered_at">, paymentId: string, now = new Date()): TipAccess | null {
+  const window = tipWindow(order, now);
+  return window.state === "open" ? { payment: paymentId, k: tipAccessCode(paymentId, window.closesAt.getTime()) } : null;
+}
 
 /** The query string that carries TipAccess from page to page ("" for a signed-in customer). */
 export function tipAccessQuery(access: TipAccess | null | undefined): string {
-  if (!access?.payment || !access.t) return "";
-  return `&payment=${encodeURIComponent(access.payment)}&t=${encodeURIComponent(access.t)}`;
+  if (!access?.payment || !access.k) return "";
+  return `&payment=${encodeURIComponent(access.payment)}&k=${encodeURIComponent(access.k)}`;
+}
+
+/** True when the signed-in viewer is an admin (admins may look at a tip, never make one). */
+export async function viewerIsAdmin(): Promise<boolean> {
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+  const { data } = await supabase.rpc("is_admin");
+  return data === true;
 }
 
 /**
- * Only the customer may tip on their card: signed in with the order's email, or holding a receipt link of one of
- * the order's payments (the receipt email and the receipt page Stripe returns to). An admin may look, not tip.
+ * Only the customer may tip on their card, and only while the tip window is open: signed in with the order's email,
+ * or holding the tipping code of one of the order's payments (from the receipt page of a valid receipt link). An
+ * admin is always refused, even holding a receipt link.
  */
-export async function canTip(order: Pick<OrderRow, "id" | "email">, access: TipAccess | null | undefined): Promise<boolean> {
-  if (access?.payment && UUID.test(access.payment) && receiptTokenValid(access.payment, access.t)) {
+export async function canTip(order: Pick<OrderRow, "id" | "email" | "status" | "delivered_at">, access: TipAccess | null | undefined, now = new Date()): Promise<boolean> {
+  if (await viewerIsAdmin()) return false;
+  const window = tipWindow(order, now);
+  if (window.state !== "open") return false;
+  if (access?.payment && UUID.test(access.payment) && tipAccessCodeValid(access.payment, window.closesAt.getTime(), access.k)) {
     const { data } = await createServiceClient().from("payments").select("id").eq("id", access.payment).eq("order_id", order.id).eq("status", "succeeded").maybeSingle();
     if (data) return true;
   }
@@ -163,62 +201,98 @@ async function settleTipIntent(tip: TipRow, pi: IntentLike): Promise<TipResult> 
   return { status: "processing" };
 }
 
+/** The parameters of a saved-card tip charge: the same for the first try and for a lookup with the same key. */
+function tipChargeParams(order: OrderRow, tip: TipRow) {
+  const t = translator(toLocale(order.language), "order");
+  return {
+    amount: tip.amount_cents,
+    currency: "usd",
+    customer: order.stripe_customer_id!,
+    payment_method: tip.stripe_payment_method_id!,
+    off_session: true,
+    confirm: true,
+    transfer_group: tipTransferGroup(order.id),
+    description: t("tipProduct", { number: orderLabel(order.id) }),
+    metadata: { order_id: order.id, tip_id: tip.id, kind: "tip" },
+  };
+}
+
+/**
+ * A Stripe error that means the charge was not made. An idempotency error is not one: with automatic network
+ * retries, the first request with the key may still be running and may succeed (the cron looks it up).
+ */
+const definiteChargeRefusal = (e: unknown) => isDefiniteStripeRefusal(e) && !(e instanceof Stripe.errors.StripeIdempotencyError);
+
+/** Sends (or, with the same key, looks up) a saved-card tip charge and records what Stripe says. */
+async function chargeSavedCard(order: OrderRow, tip: TipRow): Promise<TipResult> {
+  let pi: Awaited<ReturnType<ReturnType<typeof getStripe>["paymentIntents"]["create"]>>;
+  try {
+    pi = await getStripe().paymentIntents.create(tipChargeParams(order, tip), { idempotencyKey: tipChargeKey(order.id, tip.attempts) });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    if (definiteChargeRefusal(e)) {
+      await failTip(tip, message);
+      return { status: "failed", message };
+    }
+    const note = `Outcome unclear, checking with Stripe: ${message}`.slice(0, 500);
+    if (tip.failure_message !== note) {
+      await createServiceClient().from("tips").update({ failure_message: note }).eq("id", tip.id).eq("status", "pending");
+      await logOrderEvent({ orderId: order.id, eventType: "note", note: `Tip of ${money(tip.amount_cents)}: no clear answer from Stripe (${message}). It is checked automatically.`.slice(0, 2000) });
+    }
+    return { status: "processing" };
+  }
+  return settleTipIntent(tip, pi as IntentLike);
+}
+
 /**
  * Tips `amountCents` on the order's card on file, off-session. One tip per order: the row is inserted first (the
- * unique index refuses a second one from another tab or a double click), and the charge carries one idempotency key
- * per order. Only a definite refusal fails the tip; a lost answer keeps it pending for reconcilePendingTips.
+ * unique index refuses a second one from another tab or a double click), and each try of the charge carries one
+ * idempotency key. Only a definite refusal fails the tip; a lost answer keeps it pending for reconcilePendingTips.
+ * A tip whose Stripe payment page closed unpaid (method checkout, failed) may be tried on the card on file again:
+ * that card was not refused.
  */
 export async function tipWithSavedCard(order: OrderRow, amountCents: number): Promise<TipResult> {
   if (!isValidTipCents(amountCents)) return { status: "invalid" };
   if (tipWindow(order).state !== "open" || !order.runner_id) return { status: "closed" };
   const existing = await loadTip(order.id);
-  if (existing) return resultOf(existing);
+  if (existing && !(existing.status === "failed" && existing.method === "checkout")) return resultOf(existing);
   if (!order.stripe_customer_id || !order.stripe_payment_method_id || !isStripeConfigured()) return { status: "no_card" };
 
   const supabase = createServiceClient();
-  const { data: tip, error } = await supabase
-    .from("tips")
-    .insert({ order_id: order.id, runner_id: order.runner_id, amount_cents: amountCents, status: "pending", method: "saved_card" })
-    .select("*")
-    .maybeSingle();
-  if (!tip) {
-    // Another request made the order's tip first.
-    if (error?.code === "23505") {
+  const fields = { amount_cents: amountCents, status: "pending" as const, method: "saved_card" as const, stripe_payment_method_id: order.stripe_payment_method_id };
+  let tip: TipRow | null;
+  if (existing) {
+    // Claimed like a page: only if nobody changed the tip since it was read.
+    const { data } = await supabase
+      .from("tips")
+      .update({ ...fields, attempts: existing.attempts + 1, stripe_checkout_session_id: null, failure_message: null })
+      .eq("id", existing.id)
+      .eq("updated_at", existing.updated_at)
+      .eq("status", "failed")
+      .select("*")
+      .maybeSingle();
+    tip = data ?? null;
+    if (!tip) {
       const again = await loadTip(order.id);
       return again ? resultOf(again) : { status: "processing" };
     }
-    throw new Error(`Could not record the tip: ${error?.message ?? "unknown error"}`);
-  }
-
-  const t = translator(toLocale(order.language), "order");
-  const metadata = { order_id: order.id, tip_id: tip.id, kind: "tip" };
-  let pi: Awaited<ReturnType<ReturnType<typeof getStripe>["paymentIntents"]["create"]>>;
-  try {
-    pi = await getStripe().paymentIntents.create(
-      {
-        amount: amountCents,
-        currency: "usd",
-        customer: order.stripe_customer_id,
-        payment_method: order.stripe_payment_method_id,
-        off_session: true,
-        confirm: true,
-        transfer_group: tipTransferGroup(order.id),
-        description: t("tipProduct", { number: orderLabel(order.id) }),
-        metadata,
-      },
-      { idempotencyKey: tipChargeKey(order.id) },
-    );
-  } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    if (isDefiniteStripeRefusal(e)) {
-      await failTip(tip, message);
-      return { status: "failed", message };
+  } else {
+    const { data, error } = await supabase
+      .from("tips")
+      .insert({ order_id: order.id, runner_id: order.runner_id, ...fields })
+      .select("*")
+      .maybeSingle();
+    tip = data ?? null;
+    if (!tip) {
+      // Another request made the order's tip first.
+      if (error?.code === "23505") {
+        const again = await loadTip(order.id);
+        return again ? resultOf(again) : { status: "processing" };
+      }
+      throw new Error(`Could not record the tip: ${error?.message ?? "unknown error"}`);
     }
-    await supabase.from("tips").update({ failure_message: `Outcome unclear, checking with Stripe: ${message}`.slice(0, 500) }).eq("id", tip.id).eq("status", "pending");
-    await logOrderEvent({ orderId: order.id, eventType: "note", note: `Tip of ${money(amountCents)}: no answer from Stripe (${message}). It is checked automatically.`.slice(0, 2000) });
-    return { status: "processing" };
   }
-  return settleTipIntent(tip, pi as IntentLike);
+  return chargeSavedCard(order, tip);
 }
 
 export type TipCheckoutResult = { kind: "redirect"; url: string } | { kind: "already" } | { kind: "processing" } | { kind: "closed" } | { kind: "invalid" };
@@ -310,7 +384,25 @@ export async function openTipCheckout(order: OrderRow, amountCents: number, loca
       { idempotencyKey: `tip-session-${claimed.id}-${claimed.attempts}` },
     );
     if (!session.url) throw new Error("Stripe did not return a Checkout URL");
-    await supabase.from("tips").update({ stripe_checkout_session_id: session.id }).eq("id", claimed.id).eq("attempts", claimed.attempts).eq("status", "pending");
+    const { data: saved } = await supabase
+      .from("tips")
+      .update({ stripe_checkout_session_id: session.id })
+      .eq("id", claimed.id)
+      .eq("attempts", claimed.attempts)
+      .eq("status", "pending")
+      .is("stripe_checkout_session_id", null)
+      .select("id")
+      .maybeSingle();
+    if (!saved) {
+      // Another request took the tip over meanwhile (it may be opening its own page): this page is closed so that
+      // two pages of one tip can never both be paid. If it was paid in that moment, its event refunds or records it.
+      try {
+        await stripe.checkout.sessions.expire(session.id);
+      } catch (e) {
+        console.error(`[tips] could not close the unrecorded tip page ${session.id}:`, e instanceof Error ? e.message : e);
+      }
+      return { kind: "processing" };
+    }
     return { kind: "redirect", url: session.url };
   }
   return { kind: "processing" };
@@ -361,12 +453,18 @@ export async function recordTipSucceeded(
   if (error) throw new Error(`Could not record tip ${tipId}: ${error.message}`);
   const tip = updated ?? (await tipById(tipId));
   if (!tip || tip.status !== "succeeded") return;
+  // Lost the race to another charge recorded at the same moment: this charge is a second one, refunded in full.
+  if (!updated && stripe.paymentIntentId && tip.stripe_payment_intent_id && tip.stripe_payment_intent_id !== stripe.paymentIntentId) {
+    await refundDuplicateTipCharge(tip, stripe.paymentIntentId);
+    return;
+  }
 
   if (updated) {
     const card = details.card_last4 ? ` (card ending ${details.card_last4})` : "";
     await logOrderEvent({ orderId: tip.order_id, eventType: "note", note: `Tip of ${money(tip.amount_cents)} received${card}, 100% to the Linen Concierge (${stripe.paymentIntentId ?? stripe.sessionId ?? tip.id})` });
-    // Paid through a page that was then replaced by another one: close that one so it cannot be paid too.
-    if (stripe.sessionId && current.stripe_checkout_session_id && current.stripe_checkout_session_id !== stripe.sessionId) {
+    // A tip page still open (paid some other way: the card on file, or another page) is closed so it cannot be paid
+    // too. Stripe refuses to close the page that was itself paid, which is fine.
+    if (current.stripe_checkout_session_id && current.stripe_checkout_session_id !== (stripe.sessionId ?? null)) {
       try {
         await getStripe().checkout.sessions.expire(current.stripe_checkout_session_id);
       } catch {
@@ -446,19 +544,23 @@ export async function handleTipEvent(event: { type: string; data?: { object?: un
 // ---------------------------------------------------------------------------
 
 /**
- * Pending tips older than a minute: a card-on-file charge whose answer was lost is looked up at Stripe by
- * metadata.tip_id (no PaymentIntent after 10 minutes: never charged, failed); a Checkout page that was paid is
+ * Pending tips older than a minute: a card-on-file charge whose answer was lost is sent again with its own
+ * idempotency key (within 23 hours; later it is looked for by metadata.tip_id, and never marked failed when not
+ * found); a Checkout page that was paid is
  * recorded, one that closed (or was left open over 2 hours) is closed and the tip marked failed, so the customer
  * can tip again. Run by the 15 minute cron.
  */
 export async function reconcilePendingTips(now = new Date()): Promise<{ tipId: string; status: string }[]> {
   const supabase = createServiceClient();
   const stripe = getStripe();
+  const minuteAgo = new Date(now.getTime() - 60_000).toISOString();
   const { data: rows } = await supabase
     .from("tips")
     .select("*")
     .eq("status", "pending")
-    .lte("updated_at", new Date(now.getTime() - 60_000).toISOString())
+    // A minute old: a page or charge still being made by its request is left alone. A card-on-file charge counts
+    // from when its row was made (looking it up with its own key is always safe).
+    .or(`updated_at.lte.${minuteAgo},and(method.eq.saved_card,created_at.lte.${minuteAgo})`)
     .order("updated_at")
     .limit(50);
   const out: { tipId: string; status: string }[] = [];
@@ -486,16 +588,28 @@ export async function reconcilePendingTips(now = new Date()): Promise<{ tipId: s
         if (old && (await failTip(tip, "The payment page was not opened."))) out.push({ tipId: tip.id, status: "never_opened" });
         continue;
       }
-      const { data: order } = await supabase.from("orders").select("stripe_customer_id").eq("id", tip.order_id).single();
-      if (!order?.stripe_customer_id) continue;
-      const { data: intents } = await stripe.paymentIntents.list({ customer: order.stripe_customer_id, limit: 100 });
-      const pi = intents.find((i) => i.metadata?.tip_id === tip.id);
-      if (!pi) {
-        if (old && (await failTip(tip, "The charge never reached Stripe."))) out.push({ tipId: tip.id, status: "never_charged" });
+      const { data: order } = await supabase.from("orders").select("*").eq("id", tip.order_id).single();
+      if (!order?.stripe_customer_id || !tip.stripe_payment_method_id) continue;
+      // Stripe keeps an idempotency key for 24 hours: within 23 hours the charge is sent again with the same key and
+      // the same parameters, and Stripe answers with what the first request did (or makes it, if it never arrived).
+      if (new Date(tip.created_at).getTime() > now.getTime() - 23 * 3600_000) {
+        out.push({ tipId: tip.id, status: (await chargeSavedCard(order, tip)).status });
         continue;
       }
-      const result = await settleTipIntent(tip, pi as unknown as IntentLike);
-      out.push({ tipId: tip.id, status: result.status });
+      // Later: look for it among the customer's charges. A missed match is never taken as "not charged": the tip
+      // stays pending (it blocks a second tip) and the admin checks Stripe.
+      const { data: intents } = await stripe.paymentIntents.list({ customer: order.stripe_customer_id, limit: 100 });
+      const pi = intents.find((i) => i.metadata?.tip_id === tip.id);
+      if (pi) {
+        out.push({ tipId: tip.id, status: (await settleTipIntent(tip, pi as unknown as IntentLike)).status });
+        continue;
+      }
+      const note = "Not confirmed by Stripe after 23 hours. Check the Stripe dashboard for this tip's charge.";
+      if (tip.failure_message !== note) {
+        await supabase.from("tips").update({ failure_message: note }).eq("id", tip.id).eq("status", "pending");
+        await logOrderEvent({ orderId: tip.order_id, eventType: "note", note: `Tip of ${money(tip.amount_cents)}: ${note}` });
+      }
+      out.push({ tipId: tip.id, status: "unconfirmed" });
     } catch (e) {
       console.error(`[tips] reconcile ${tip.id}:`, e instanceof Error ? e.message : e);
     }
@@ -527,7 +641,19 @@ export async function transferTip(tipId: string, actorId: string | null = null):
   const supabase = createServiceClient();
   const tip = await tipById(tipId);
   if (!tip || tip.status !== "succeeded") return { status: "skipped", message: "The tip is not paid." };
-  if (tip.transfer_status === "transferred" || tipTransferAmount(tip) === 0) return { status: "skipped", message: "Already sent." };
+  if (tip.transfer_status === "transferred" || tip.transferred_cents > 0) return { status: "skipped", message: "Already sent." };
+  // Tried at Stripe before (a definite failure counts an attempt; an unclear one or a claim left "processing" does not,
+  // but leaves its status). "pending" alone only means it waited for the Linen Concierge's account.
+  const triedBefore = tip.transfer_attempts > 0 || tip.transfer_status === "processing" || tip.transfer_status === "failed";
+  if (tip.transfer_status === "canceled" || (tipTransferAmount(tip) === 0 && !triedBefore)) {
+    // Refunded to the customer in full before it was sent: never sent. (Tried before: Stripe is checked first.)
+    await supabase
+      .from("tips")
+      .update({ transfer_status: "canceled", transfer_failure: "The tip was refunded to the customer, so it is not sent." })
+      .eq("id", tip.id)
+      .in("transfer_status", ["none", "pending", "failed"]);
+    return { status: "skipped", message: "The tip was refunded to the customer, so it is not sent." };
+  }
   if (!tip.runner_id) return { status: "skipped", message: "The order has no Linen Concierge." };
   const { data: runner } = await supabase.from("runners").select("id, stripe_account_id, stripe_payouts_enabled, stripe_transfers_active").eq("id", tip.runner_id).maybeSingle();
 
@@ -561,7 +687,7 @@ export async function transferTip(tipId: string, actorId: string | null = null):
   };
   try {
     // Tried before: Stripe is the truth. A transfer for this tip that it already made is recorded, never repeated.
-    if (tip.transfer_status !== "none" || tip.transfer_attempts > 0) {
+    if (triedBefore) {
       const { data } = await stripe.transfers.list({ transfer_group: group, limit: 100 });
       const found = (data as unknown as StripeTransferLike[]).find(
         (t) => t.metadata?.tip_id === tip.id && !t.reversed && (typeof t.destination === "string" ? t.destination : (t.destination as { id?: string } | null)?.id) === destination,
@@ -569,6 +695,11 @@ export async function transferTip(tipId: string, actorId: string | null = null):
       if (found) return await record(found.id, found.amount);
     }
     const amount = tipTransferAmount(claimed);
+    if (amount === 0) {
+      // Refunded to the customer in full, and Stripe has no transfer of it: never sent.
+      await supabase.from("tips").update({ transfer_status: "canceled", transfer_failure: "The tip was refunded to the customer, so it is not sent." }).eq("id", tip.id);
+      return { status: "skipped", message: "The tip was refunded to the customer, so it is not sent." };
+    }
     const transfer = await stripe.transfers.create(
       {
         amount,
@@ -640,22 +771,17 @@ type ChargeLike = { id?: unknown; payment_intent?: unknown; amount?: unknown; am
 /**
  * When everything the customer paid for the order has been refunded and a tip was paid, the tip stays with the
  * Linen Concierge (it is never pulled back automatically) and the admin is told once: a note on the order, the
- * admin order page, and an email. `refundedAtStripe` overrides the recorded refund of one charge (a refund made in
- * the Stripe dashboard, from charge.refunded). Returns true when the tip was flagged now.
+ * admin order page, and an email. Each charge counts as refunded by the larger of the app's own refunds
+ * (refunded_cents) and what Stripe reported for it (stripe_refunded_cents, from charge.refunded), so refunds made in
+ * the Stripe dashboard, one charge at a time, are seen too. Returns true when the tip was flagged now.
  */
-export async function flagTipAfterFullRefund(orderId: string, refundedAtStripe?: { chargeId: string | null; paymentIntentId: string | null; refundedCents: number }): Promise<boolean> {
+export async function flagTipAfterFullRefund(orderId: string): Promise<boolean> {
   const supabase = createServiceClient();
   const tip = await loadTip(orderId);
   if (!tip || tip.status !== "succeeded" || tip.refund_flagged_at) return false;
-  const { data: payments } = await supabase.from("payments").select("amount_cents, refunded_cents, stripe_charge_id, stripe_payment_intent_id").eq("order_id", orderId).eq("status", "succeeded");
+  const { data: payments } = await supabase.from("payments").select("amount_cents, refunded_cents, stripe_refunded_cents").eq("order_id", orderId).eq("status", "succeeded");
   if (!payments?.length) return false;
-  const kept = payments.reduce((sum, p) => {
-    const atStripe =
-      refundedAtStripe && ((refundedAtStripe.chargeId && p.stripe_charge_id === refundedAtStripe.chargeId) || (refundedAtStripe.paymentIntentId && p.stripe_payment_intent_id === refundedAtStripe.paymentIntentId))
-        ? refundedAtStripe.refundedCents
-        : 0;
-    return sum + p.amount_cents - Math.max(p.refunded_cents, atStripe);
-  }, 0);
+  const kept = payments.reduce((sum, p) => sum + p.amount_cents - Math.max(p.refunded_cents, p.stripe_refunded_cents), 0);
   if (kept > 0) return false;
   const { data: flagged } = await supabase.from("tips").update({ refund_flagged_at: new Date().toISOString() }).eq("id", tip.id).is("refund_flagged_at", null).select("*").maybeSingle();
   if (!flagged) return false;
@@ -665,34 +791,64 @@ export async function flagTipAfterFullRefund(orderId: string, refundedAtStripe?:
     note: `The order was refunded in full after a ${money(tip.amount_cents)} tip. The tip was not pulled back from the Linen Concierge: decide in the Stripe dashboard whether to reverse it.`,
   });
   const { alertAdminsTipAfterRefund } = await import("@/lib/admin-alerts");
-  await alertAdminsTipAfterRefund(orderId, tip.amount_cents, tip.transfer_status === "transferred");
+  await alertAdminsTipAfterRefund(orderId, tip.amount_cents, tip.transfer_status === "transferred", "order_refunded");
   return true;
 }
 
-/** charge.refunded from Stripe: a refund of one of the order's charges made outside the app (the dashboard). */
+/** Stripe object ids as they appear in events (also keeps them safe inside a PostgREST filter). */
+const STRIPE_ID = /^[a-z]{2,5}_[A-Za-z0-9_]+$/;
+
+/**
+ * The tip's own charge refunded at Stripe (the dashboard). The refund is recorded on the tip. Not yet sent: a fully
+ * refunded tip is never sent (a partly refunded one sends only what was kept). Already sent (or being sent): the
+ * admin is told once, by email and on the order page; the money is not pulled back from the Linen Concierge.
+ */
+async function recordTipChargeRefund(tip: TipRow, refundedCents: number, ref: string): Promise<string> {
+  const supabase = createServiceClient();
+  const refunded = Math.min(tip.amount_cents, Math.max(tip.refunded_cents, refundedCents));
+  if (refunded <= tip.refunded_cents) return "tip charge refund already recorded";
+  const first = !tip.refunded_at;
+  const { data: updated } = await supabase
+    .from("tips")
+    .update({ refunded_cents: refunded, refunded_at: tip.refunded_at ?? new Date().toISOString() })
+    .eq("id", tip.id)
+    .eq("refunded_cents", tip.refunded_cents)
+    .select("*")
+    .maybeSingle();
+  if (!updated) return "tip charge refund recorded by another request";
+  await logOrderEvent({ orderId: tip.order_id, eventType: "note", note: `The tip charge (${ref}) was refunded at Stripe: ${money(refunded)} of ${money(tip.amount_cents)}.` });
+  if (updated.transfer_status === "transferred" || updated.transfer_status === "processing") {
+    if (first) {
+      const { alertAdminsTipAfterRefund } = await import("@/lib/admin-alerts");
+      await alertAdminsTipAfterRefund(tip.order_id, tip.amount_cents, true, "tip_refunded");
+    }
+    return "tip charge refunded after it was sent: flagged for the admin";
+  }
+  // Not sent yet: settle what is left to send (nothing, when fully refunded).
+  await transferTip(tip.id);
+  return "tip charge refunded before it was sent";
+}
+
+/** charge.refunded from Stripe: a refund of the tip's charge or of one of the order's charges (the dashboard). */
 async function handleChargeRefunded(charge: ChargeLike): Promise<string | null> {
   const chargeId = str(charge.id);
   const paymentIntentId = idOf(charge.payment_intent);
-  if (!chargeId && !paymentIntentId) return null;
+  const ids = [chargeId ? `stripe_charge_id.eq.${chargeId}` : null, paymentIntentId ? `stripe_payment_intent_id.eq.${paymentIntentId}` : null];
+  if ((chargeId && !STRIPE_ID.test(chargeId)) || (paymentIntentId && !STRIPE_ID.test(paymentIntentId)) || !ids.some(Boolean)) return null;
+  const filter = ids.filter(Boolean).join(",");
+  const refundedCents = typeof charge.amount_refunded === "number" && charge.amount_refunded > 0 ? Math.floor(charge.amount_refunded) : 0;
   const supabase = createServiceClient();
-  // The tip's own charge refunded: the admin did that themselves; just note it.
-  const { data: tipCharge } = await supabase
-    .from("tips")
-    .select("id, order_id, amount_cents")
-    .or([chargeId ? `stripe_charge_id.eq.${chargeId}` : null, paymentIntentId ? `stripe_payment_intent_id.eq.${paymentIntentId}` : null].filter(Boolean).join(","))
-    .maybeSingle();
-  if (tipCharge) {
-    await logOrderEvent({ orderId: tipCharge.order_id, eventType: "note", note: `The tip charge (${chargeId ?? paymentIntentId}) was refunded at Stripe.` });
-    return "tip charge refunded";
-  }
-  const { data: payment } = await supabase
-    .from("payments")
-    .select("order_id")
-    .or([chargeId ? `stripe_charge_id.eq.${chargeId}` : null, paymentIntentId ? `stripe_payment_intent_id.eq.${paymentIntentId}` : null].filter(Boolean).join(","))
-    .limit(1)
-    .maybeSingle();
+  const { data: tipCharge } = await supabase.from("tips").select("*").or(filter).maybeSingle();
+  if (tipCharge) return recordTipChargeRefund(tipCharge, refundedCents, chargeId ?? paymentIntentId ?? "");
+
+  const { data: payment } = await supabase.from("payments").select("id, order_id, amount_cents, stripe_refunded_cents").or(filter).limit(1).maybeSingle();
   if (!payment) return null;
-  const refundedCents = typeof charge.amount_refunded === "number" ? charge.amount_refunded : 0;
-  const flagged = await flagTipAfterFullRefund(payment.order_id, { chargeId, paymentIntentId, refundedCents });
+  // What Stripe says this charge has refunded, kept per charge, so a later event for another charge of the order
+  // sees it (only the tip flag reads this column; the order's money rules keep reading refunded_cents).
+  const atStripe = Math.min(payment.amount_cents, refundedCents);
+  if (atStripe > payment.stripe_refunded_cents) {
+    await supabase.from("payments").update({ stripe_refunded_cents: atStripe }).eq("id", payment.id).lt("stripe_refunded_cents", atStripe);
+  }
+  const flagged = await flagTipAfterFullRefund(payment.order_id);
   return flagged ? "order refunded in full after a tip: flagged for the admin" : "charge refund noted";
 }

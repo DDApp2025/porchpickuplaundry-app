@@ -609,3 +609,42 @@ Robert: "We have to say our workers keep 100% of tips. Need to build this into t
   - New `e2e/s15-tips.spec.ts`: 8 tests.
   - The first full run was stopped by low memory (8 crashes, 31 tests not run). Rerun in 4 chunks after a database reset: 17 + 23 + 17 + 22 = 79 passed.
   - `src/lib/tip-logic.test.ts` was written but not run (Windows Application Control blocks vitest).
+
+## 2026-12-17: Tips, review fixes (independent review of 3630ac3)
+
+- **Database update 7:** `supabase/migrations/20261217000012_tips_fixes.sql`. 20261217000011 is not edited. It adds:
+  - `payments.stripe_refunded_cents`: Stripe's refunds per charge. Only the tip flag reads it.
+  - On `tips`: `refunded_cents` and `refunded_at`, `reversed_cents`, `stripe_payment_method_id`, and the email failure counts.
+  - `transfers.reversed_cents`.
+  - Tip transfer status `canceled`.
+- **1. Dashboard refunds across several charges:** each `charge.refunded` records that charge's refund. The flag counts every charge as refunded by the larger of the app's refund and Stripe's, so two charges refunded one at a time are flagged.
+- **2. A second charge recorded at the same moment:** the request that loses the race refunds its own charge.
+- **3. An open tip payment page** is closed whenever the tip is paid another way, including the card on file.
+- **4. An idempotency conflict** on the tip charge is not a refusal. The tip stays pending for the cron.
+- **5. A payment page whose id could not be saved** is closed at once, and the customer is told the tip is being confirmed.
+- **6. Who may tip:**
+  - Admins are refused on the server.
+  - The "different card" route is a same-origin POST only.
+  - Tipping uses its own code, bound to the payment and the moment the 7-day window closes, so it expires then. Receipt links keep working for viewing only.
+- **7. A tip refunded at Stripe** is recorded.
+  - Fully refunded before it was sent: never sent (transfer `canceled`).
+  - Partly refunded: only what the customer kept paying is sent.
+  - Refunded after it was sent: the admin gets one email and a red notice on the order page.
+  - Totals show the net tip.
+- **8. Yearly totals:**
+  - One basis for both pages: sent through Stripe, by the date sent, less reversals (`src/lib/year-sent.ts`). The admin's yearly CSV and the Linen Concierge's earnings page both use it, and both label it.
+  - New handling for `transfer.reversed`, which records the reversal on the order transfer or the tip.
+  - The Stripe app-payments webhook needs `transfer.reversed` added (and `charge.refunded`, from the earlier entry).
+- **9. Lost saved-card charges:**
+  - The card is stored on the tip.
+  - Within 23 hours the cron sends the same charge again with the same idempotency key.
+  - After that it looks the charge up. A tip is never marked failed because the lookup found nothing; a note asks the admin to check Stripe.
+  - Each try of the card on file has its own key.
+- **10. After a tip payment page closes unpaid:** the card on file is offered again, with "The payment page closed ... Nothing was charged." It is not called a refused card.
+- **11. A tip email that fails to send** gives its claim back once. The cron retries it.
+- **Tests:**
+  - tsc, eslint, check:emdash and email:render (29 of 29) are clean.
+  - New `e2e/s16-tips-review.spec.ts`: 8 tests. The shared helpers moved to `e2e/tip-helpers.ts`. The Stripe fake gained an idempotency-conflict trigger (email tag `stripe-idem-conflict`).
+  - Full Playwright suite after a database reset, in 5 chunks: 17 + 13 + 18 + 17 + 22 = 87 passed.
+    - In chunk 4, one s4 test timed out on a page load while the machine was short on memory (16 of 17 passed). s4 alone then passed 4 of 4.
+  - No e2e test for finding 5 (a race between two requests at one exact moment) or finding 11 (the fake email sender never fails). `tip-logic.test.ts` was updated but not run (Windows Application Control blocks vitest).

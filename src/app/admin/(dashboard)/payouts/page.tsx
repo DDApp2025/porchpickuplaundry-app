@@ -81,6 +81,7 @@ const TIP_STATE: Record<string, string> = {
   processing: "Sending",
   transferred: "Sent",
   failed: "Failed",
+  canceled: "Refunded to the customer, not sent",
 };
 
 function TipItem({ line, period }: { line: TipLine; period: string }) {
@@ -110,7 +111,7 @@ function TipItem({ line, period }: { line: TipLine; period: string }) {
           </span>
         </div>
       </div>
-      {line.transferStatus !== "transferred" ? (
+      {line.transferStatus !== "transferred" && line.transferStatus !== "canceled" ? (
         <ActionForm action="tip-transfer-retry">
           <input type="hidden" name="tip_id" value={line.tipId} />
           <input type="hidden" name="period" value={period} />
@@ -238,7 +239,8 @@ export default async function PayoutsPage({
       <div className="card space-y-2">
         <h2 className="text-lg text-navy">Yearly totals for tax forms</h2>
         <p className="text-sm text-muted">
-          What each Linen Concierge was sent through Stripe in a calendar year: order pay and tips on their own columns, and the total.
+          What each Linen Concierge was sent through Stripe in a calendar year, counted by the date each transfer was sent and less any transfer
+          reversed at Stripe: order pay and tips on their own columns, and the total. Each Linen Concierge sees the same numbers on their earnings page.
         </p>
         <div className="flex flex-wrap gap-3 text-sm">
           <a className="text-navy underline" href={`/admin/payouts/csv?year=${year}`} data-testid="year-csv">

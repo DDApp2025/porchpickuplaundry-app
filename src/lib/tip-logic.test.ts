@@ -71,10 +71,16 @@ describe("tip money", () => {
     expect(tipTransferAmount({ amount_cents: 500, transferred_cents: 500 })).toBe(0);
   });
 
+  it("never sends a refunded tip, and only the kept part of a partly refunded one", () => {
+    expect(tipTransferAmount({ amount_cents: 500, transferred_cents: 0, refunded_cents: 500 })).toBe(0);
+    expect(tipTransferAmount({ amount_cents: 500, transferred_cents: 0, refunded_cents: 200 })).toBe(300);
+  });
+
   it("keeps tips out of the order's transfer group and keys", () => {
     expect(tipTransferGroup("o1")).toBe("tip-o1");
     expect(tipTransferGroup("o1")).not.toBe("o1");
-    expect(tipChargeKey("o1")).toBe("tip-o1");
+    expect(tipChargeKey("o1", 0)).toBe("tip-o1-0");
+    expect(tipChargeKey("o1", 1)).not.toBe(tipChargeKey("o1", 0));
     expect(tipTransferKey("t1", 0)).toBe("tip-transfer-t1-0");
     expect(tipTransferKey("t1", 1)).not.toBe(tipTransferKey("t1", 0));
   });

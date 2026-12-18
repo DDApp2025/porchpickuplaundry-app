@@ -160,6 +160,19 @@ export default async function AdminOrderDetail({
                   <span className="block text-xs text-muted">Not platform income.</span>
                   {tip.failure_message && tip.status !== "succeeded" ? <span className="block text-xs text-red-800">{tip.failure_message}</span> : null}
                   {tip.transfer_failure && tip.transfer_status !== "transferred" ? <span className="block text-xs text-red-800">{tip.transfer_failure}</span> : null}
+                  {tip.refunded_cents > 0 ? (
+                    tip.transfer_status === "transferred" ? (
+                      <span className="block mt-1 rounded border border-red-300 bg-red-50 px-2 py-1 text-xs text-red-900" data-testid="admin-tip-refunded-after-sent">
+                        {formatCents(tip.refunded_cents)} of the tip was refunded to the customer at Stripe after the tip was sent to the Linen Concierge. It was not
+                        pulled back. Decide in the Stripe dashboard whether to reverse the tip transfer.
+                      </span>
+                    ) : (
+                      <span className="block text-xs text-muted" data-testid="admin-tip-refunded">
+                        {formatCents(tip.refunded_cents)} refunded to the customer at Stripe{tip.transfer_status === "canceled" ? ", so the tip was not sent" : ""}.
+                      </span>
+                    )
+                  ) : null}
+                  {tip.reversed_cents > 0 ? <span className="block text-xs text-red-800">{formatCents(tip.reversed_cents)} of the tip transfer was reversed at Stripe.</span> : null}
                   {tip.refund_flagged_at ? (
                     <span className="block mt-1 rounded border border-red-300 bg-red-50 px-2 py-1 text-xs text-red-900" data-testid="admin-tip-refund-flag">
                       The order was refunded in full on {formatDateTime(tip.refund_flagged_at)} after this tip. The tip was not pulled back from the Linen Concierge. Decide in the Stripe

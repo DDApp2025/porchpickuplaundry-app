@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getLocale } from "@/i18n/server";
+import { isSameOriginPost } from "@/lib/same-origin";
 import { createServiceClient } from "@/lib/supabase/service";
 import { parseTipCents } from "@/lib/tip-logic";
 import { canTip, loadTip, openTipCheckout, tipAccessQuery, tipReceiptPageUrl } from "@/lib/tips";
@@ -9,18 +10,21 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * "Pay the tip with a different card": opens Stripe Checkout (card only) for the tip, after the card on file failed
- * or when the order has none. Nothing is charged here; the one-tip rule holds (openTipCheckout).
+ * "Pay the tip with a different card" (a form post from this site only): opens Stripe Checkout (card only) for the
+ * tip, after the card on file failed or when the order has none. It changes the tip (its amount, its page, and it
+ * may close an older page), so it is never a GET. Nothing is charged here; the one-tip rule holds (openTipCheckout).
  */
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!isSameOriginPost(request)) return new NextResponse("Forbidden", { status: 403 });
   if (!UUID.test(id)) return new NextResponse("Not found", { status: 404 });
-  const sp = request.nextUrl.searchParams;
-  const access = { payment: sp.get("payment"), t: sp.get("t") };
+  const form = await request.formData();
+  const rawAmount = String(form.get("amount_cents") ?? "");
+  const access = { payment: String(form.get("payment") ?? "") || null, k: String(form.get("k") ?? "") || null };
   const accessQuery = tipAccessQuery(access);
   const go = (path: string) => NextResponse.redirect(new URL(path, request.nextUrl.origin), 303);
-  const amount = parseTipCents(sp.get("amount"));
-  const tipPage = (extra = "") => go(`/order/${id}/tip?amount=${encodeURIComponent(sp.get("amount") ?? "")}${extra}${accessQuery}`);
+  const amount = parseTipCents(rawAmount);
+  const tipPage = (extra = "") => go(`/order/${id}/tip?amount=${encodeURIComponent(rawAmount)}${extra}${accessQuery}`);
 
   const { data: order } = await createServiceClient().from("orders").select("*").eq("id", id).maybeSingle();
   if (!order) return new NextResponse("Not found", { status: 404 });
@@ -30,7 +34,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (result.kind === "redirect") return NextResponse.redirect(result.url, 303);
     if (result.kind === "already") {
       const tip = await loadTip(order.id);
-      if (tip && access.payment && access.t) return go(tipReceiptPageUrl(order.id, tip.id).replace(/^https?:\/\/[^/]+/, ""));
+      if (tip && access.payment && access.k) return go(tipReceiptPageUrl(order.id, tip.id).replace(/^https?:\/\/[^/]+/, ""));
       return go(`/order/${order.id}?tipped=1#tip`);
     }
     if (result.kind === "processing") return tipPage("&error=processing");

@@ -28,6 +28,11 @@ export async function handleStripeEvent(event: StripeEventLike): Promise<string>
   const tip = await handleTipEvent(event);
   if (tip) return tip;
   if (event.type === "charge.refunded") return "ignored: charge.refunded without a tip";
+  // A transfer to a Linen Concierge reversed at Stripe: recorded, and taken off the yearly totals of what was sent.
+  if (event.type === "transfer.reversed") {
+    const { recordTransferReversal } = await import("@/lib/transfers");
+    return (await recordTransferReversal((event.data?.object ?? {}) as Record<string, unknown>)) ?? "ignored: transfer.reversed of an unknown transfer";
+  }
   // Card payments made through openCardCheckout (booking, balance) carry payment_id in their metadata.
   const paymentSession = isPaymentSessionEvent(event);
   if (paymentSession) return `payment ${await syncPaymentSession(paymentSession)}`;

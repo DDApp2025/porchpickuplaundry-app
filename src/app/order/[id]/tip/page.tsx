@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { BrandShell } from "@/components/brand-shell";
-import { TipBox } from "@/components/tip-box";
+import { TipBox, TipCardForm } from "@/components/tip-box";
 import { getLocale, getT } from "@/i18n/server";
 import { translator } from "@/i18n/translate";
 import { firstNameOf } from "@/lib/order-notifications";
@@ -37,7 +37,7 @@ export default async function TipPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ choice?: string; other?: string; amount?: string; payment?: string; t?: string; error?: string }>;
+  searchParams: Promise<{ choice?: string; other?: string; amount?: string; payment?: string; k?: string; error?: string }>;
 }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
@@ -48,10 +48,12 @@ export default async function TipPage({
   const { data: order } = await service.from("orders").select("*").eq("id", id).maybeSingle();
   if (!order) notFound();
 
-  const access = { payment: q.payment ?? null, t: q.t ?? null };
+  const access = { payment: q.payment ?? null, k: q.k ?? null };
   const accessQuery = tipAccessQuery(access);
+  // canTip also requires the tip window to be open (the tipping code expires with it) and refuses admins.
+  const window = tipWindow(order);
   const allowed = await canTip(order, access);
-  const back = access.payment && access.t && allowed ? receiptPageUrl(order.id, access.payment).replace(/^https?:\/\/[^/]+/, "") : `/order/${order.id}#tip`;
+  const back = access.payment && access.k && allowed ? receiptPageUrl(order.id, access.payment).replace(/^https?:\/\/[^/]+/, "") : `/order/${order.id}#tip`;
   const shell = (body: React.ReactNode) => (
     <BrandShell>
       <div className="mx-auto max-w-xl card mt-6 space-y-4" data-testid="tip-page">
@@ -74,6 +76,8 @@ export default async function TipPage({
     </p>
   );
 
+  if (window.state === "not_yet") return shell(notice(t("tipErrNotDelivered"), "tip-error"));
+  if (window.state === "closed") return shell(notice(t("tipErrClosed"), "tip-error"));
   if (!allowed) return shell(notice(t("tipErrSignIn"), "tip-error"));
   const tip = await loadTip(order.id);
   if (tip?.status === "succeeded") {
@@ -89,9 +93,6 @@ export default async function TipPage({
       </>,
     );
   }
-  const window = tipWindow(order);
-  if (window.state === "not_yet") return shell(notice(t("tipErrNotDelivered"), "tip-error"));
-  if (window.state === "closed") return shell(notice(t("tipErrClosed"), "tip-error"));
   if (tip?.status === "pending") return shell(notice(t("tipErrProcessing"), "tip-error"));
 
   const { data: runner } = order.runner_id ? await service.from("runners").select("name").eq("id", order.runner_id).maybeSingle() : { data: null };
@@ -113,9 +114,11 @@ export default async function TipPage({
   const formatted = formatCents(cents);
   const card = await savedCardOf(order);
   const hasCard = Boolean(order.stripe_customer_id && order.stripe_payment_method_id);
-  // After the card on file failed (now, or on an earlier try), the tip goes on another card.
-  const cardFailed = q.error === "card_failed" || tip?.status === "failed";
-  const cardUrl = `/order/${order.id}/tip/card?amount=${cents}${accessQuery}`;
+  // After the card on file was refused (now, or on an earlier try), the tip goes on another card. A payment page
+  // that closed unpaid is not a refusal: the card on file is offered again.
+  const savedCardRefused = tip?.status === "failed" && tip.method === "saved_card";
+  const cardFailed = q.error === "card_failed" || savedCardRefused;
+  const pageClosed = tip?.status === "failed" && tip.method === "checkout";
   const errorText =
     q.error === "card_failed"
       ? t("tipErrCardFailed", { amount: formatted })
@@ -123,13 +126,13 @@ export default async function TipPage({
         ? t("tipErrProcessing")
         : q.error === "generic"
           ? t("tipErrGeneric")
-          : tip?.status === "failed"
+          : savedCardRefused
             ? t("tipErrCardFailed", { amount: formatCents(tip.amount_cents) })
             : null;
 
   return shell(
     <>
-      {errorText ? notice(errorText, "tip-error", "error") : null}
+      {errorText ? notice(errorText, "tip-error", "error") : pageClosed ? notice(t("tipPageClosed"), "tip-page-closed") : null}
       <div className="rounded-lg bg-cream-2 px-4 py-3">
         <p className="text-sm text-muted">{t("tipConfirmAmount", { name: runnerFirst ?? t("tipYourConcierge") })}</p>
         <p className="text-3xl font-semibold text-navy" data-testid="tip-confirm-amount">
@@ -144,26 +147,22 @@ export default async function TipPage({
           </p>
           <form method="post" action={`/order/${order.id}/tip/charge`}>
             <input type="hidden" name="amount_cents" value={String(cents)} />
-            {access.payment && access.t ? (
+            {access.payment && access.k ? (
               <>
                 <input type="hidden" name="payment" value={access.payment} />
-                <input type="hidden" name="t" value={access.t} />
+                <input type="hidden" name="k" value={access.k} />
               </>
             ) : null}
             <button type="submit" className="btn btn-gold btn-lg" data-testid="tip-confirm">
               {t("tipConfirmButton", { amount: formatted })}
             </button>
           </form>
-          <a className="text-sm text-navy underline block" href={cardUrl} data-testid="tip-use-other-card">
-            {t("tipUseOtherCard")}
-          </a>
+          <TipCardForm orderId={order.id} amountCents={cents} access={access} label={t("tipUseOtherCard")} testId="tip-use-other-card" className="text-sm text-navy underline" />
         </>
       ) : (
         <>
           {!hasCard ? <p className="text-sm text-muted">{t("tipNoCard")}</p> : null}
-          <a className="btn btn-gold btn-lg" href={cardUrl} data-testid="tip-pay-card">
-            {t("tipPayByCard", { amount: formatted })}
-          </a>
+          <TipCardForm orderId={order.id} amountCents={cents} access={access} label={t("tipPayByCard", { amount: formatted })} testId="tip-pay-card" className="btn btn-gold btn-lg" />
         </>
       )}
       <a className="text-sm text-navy underline block" href={`/order/${order.id}/tip?${accessQuery.replace(/^&/, "")}`.replace(/\?$/, "")} data-testid="tip-change">

@@ -203,14 +203,18 @@ export async function alertAdminsLateRushOrders(now = new Date()): Promise<{ che
 }
 
 /**
- * An order was refunded in full after the customer tipped (tips.refund_flagged_at was claimed first, so this goes
- * out once). The tip stays with the Linen Concierge until an admin decides otherwise.
+ * An order was refunded in full after the customer tipped (tips.refund_flagged_at was claimed first), or the tip's
+ * own charge was refunded at Stripe after the tip was sent (the first recorded refund). Each goes out once. The tip
+ * stays with the Linen Concierge until an admin decides otherwise.
  */
-export async function alertAdminsTipAfterRefund(orderId: string, tipCents: number, tipSent: boolean) {
+export async function alertAdminsTipAfterRefund(orderId: string, tipCents: number, tipSent: boolean, reason: "order_refunded" | "tip_refunded" = "order_refunded") {
   const { data: order } = await createServiceClient().from("orders").select("id, name").eq("id", orderId).maybeSingle();
   if (!order) return;
   await emailAdmins({
-    subject: `Order ${shortOrderNumber(order.id)} refunded in full after a ${formatCents(tipCents)} tip`,
+    subject:
+      reason === "tip_refunded"
+        ? `Order ${shortOrderNumber(order.id)}: the ${formatCents(tipCents)} tip was refunded after it was sent to the Linen Concierge`
+        : `Order ${shortOrderNumber(order.id)} refunded in full after a ${formatCents(tipCents)} tip`,
     template: "admin-tip-after-refund",
     relatedOrderId: order.id,
     react: createElement(AdminTipAfterRefund, {
@@ -218,6 +222,7 @@ export async function alertAdminsTipAfterRefund(orderId: string, tipCents: numbe
       customerName: order.name,
       tipFormatted: formatCents(tipCents),
       tipSent,
+      reason,
       adminOrderUrl: `${env.appUrl}/admin/orders/${order.id}`,
     }),
   });

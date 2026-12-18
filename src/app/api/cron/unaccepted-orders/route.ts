@@ -5,6 +5,7 @@ import { cancelUnpaidBookings, remindUnpaidBookings, retryDeclinedExtraCharges }
 import { remindRunnersBankAccount } from "@/lib/runners";
 import { sweepUnfinishedTransfers } from "@/lib/transfers";
 import { reconcilePendingTips, sweepTipTransfers } from "@/lib/tips";
+import { retryTipEmails } from "@/lib/tip-notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -50,8 +51,9 @@ async function run(request: NextRequest) {
     // Tips: charges whose answer was lost and payment pages left open, then tips paid but not yet sent.
     const tipsChecked = await step("tips", () => reconcilePendingTips(now));
     const tipTransfersSwept = await step("tip-transfers", () => sweepTipTransfers(now));
+    const tipEmailsRetried = await step("tip-emails", () => retryTipEmails(now));
     return NextResponse.json(
-      { ok: true, checked: result.checked, alerted: result.alerted.length, rushLate: late.alerted.length, bankReminders, unpaidReminded, unpaidCanceled, cardRetries, transfersSwept, tipsChecked, tipTransfersSwept },
+      { ok: true, checked: result.checked, alerted: result.alerted.length, rushLate: late.alerted.length, bankReminders, unpaidReminded, unpaidCanceled, cardRetries, transfersSwept, tipsChecked, tipTransfersSwept, tipEmailsRetried },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (e) {

@@ -3,7 +3,7 @@ import { translator } from "@/i18n/translate";
 import { formatDate } from "@/lib/format";
 import { formatCents } from "@/lib/pricing";
 import { TIP_PRESETS_CENTS, type TipWindow } from "@/lib/tip-logic";
-import { tipAccessQuery, tipReceiptPdfUrl, type TipAccess, type TipRow } from "@/lib/tips";
+import { tipReceiptPdfUrl, type TipAccess, type TipRow } from "@/lib/tips";
 
 /**
  * "Add a tip for your Linen Concierge" (LAUNCH_PLAN.md section 12), on the order page and the receipt page.
@@ -56,8 +56,10 @@ export function TipBox({
   }
   if (window.state !== "open" || !canAct) return null;
 
-  const failed = tip?.status === "failed" ? tip : null;
-  const hidden = access?.payment && access.t ? access : null;
+  // Only a refused card on file is "your card did not go through"; a payment page that closed unpaid is not.
+  const cardFailed = tip?.status === "failed" && tip.method === "saved_card" ? tip : null;
+  const pageClosed = tip?.status === "failed" && tip.method === "checkout";
+  const hidden = access?.payment && access.k ? access : null;
   return (
     <section id="tip" className="card space-y-3" data-testid="tip-box" aria-labelledby="tip-title">
       <h2 id="tip-title" className="text-xl text-navy">
@@ -67,19 +69,21 @@ export function TipBox({
         {t("tipAllYours")}
       </p>
       <p className="text-sm text-muted">{t("tipOptional", { date: formatDate(window.closesAt.toISOString(), locale) })}</p>
-      {failed ? (
+      {cardFailed ? (
         <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 space-y-2" role="alert" data-testid="tip-failed">
-          <p>{t("tipErrCardFailed", { amount: formatCents(failed.amount_cents) })}</p>
-          <a className="btn btn-gold" href={`/order/${orderId}/tip/card?amount=${failed.amount_cents}${tipAccessQuery(hidden)}`} data-testid="tip-other-card">
-            {t("tipUseOtherCard")}
-          </a>
+          <p>{t("tipErrCardFailed", { amount: formatCents(cardFailed.amount_cents) })}</p>
+          <TipCardForm orderId={orderId} amountCents={cardFailed.amount_cents} access={hidden} label={t("tipUseOtherCard")} testId="tip-other-card" className="btn btn-gold" />
         </div>
+      ) : pageClosed ? (
+        <p className="text-sm text-muted" role="status" data-testid="tip-page-closed">
+          {t("tipPageClosed")}
+        </p>
       ) : null}
       <form method="get" action={`/order/${orderId}/tip`} className="space-y-3">
         {hidden ? (
           <>
             <input type="hidden" name="payment" value={hidden.payment ?? ""} />
-            <input type="hidden" name="t" value={hidden.t ?? ""} />
+            <input type="hidden" name="k" value={hidden.k ?? ""} />
           </>
         ) : null}
         <fieldset className="flex flex-wrap gap-2">
@@ -111,5 +115,40 @@ export function TipBox({
         </button>
       </form>
     </section>
+  );
+}
+
+/**
+ * "Pay the tip with a different card": a form post (it opens a Stripe page and may close an older one, so it is
+ * never a plain link), checked for this site's origin like the Confirm button.
+ */
+export function TipCardForm({
+  orderId,
+  amountCents,
+  access,
+  label,
+  testId,
+  className,
+}: {
+  orderId: string;
+  amountCents: number;
+  access?: TipAccess | null;
+  label: string;
+  testId: string;
+  className: string;
+}) {
+  return (
+    <form method="post" action={`/order/${orderId}/tip/card`}>
+      <input type="hidden" name="amount_cents" value={String(amountCents)} />
+      {access?.payment && access.k ? (
+        <>
+          <input type="hidden" name="payment" value={access.payment} />
+          <input type="hidden" name="k" value={access.k} />
+        </>
+      ) : null}
+      <button type="submit" className={className} data-testid={testId}>
+        {label}
+      </button>
+    </form>
   );
 }

@@ -1,63 +1,16 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { seedApprovedRunner } from "./admin-helpers";
 import { extractLink, latestEmail, openSignInLink, service, signInAsAdmin, signInAsRunner, stripeReadyColumns } from "./helpers";
-import { bookAndPay, DECLINE_TAG, paymentsOf, sendStripeEvent } from "./payment-helpers";
+import { DECLINE_TAG, paymentsOf, sendStripeEvent } from "./payment-helpers";
+import { cron, deliverInDb, orderRow, paidOrder, postCard, postTip, receiptAccess, tipsOf, transfersOf } from "./tip-helpers";
 
 // Tips (LAUNCH_PLAN.md section 12): optional, never pre-selected, open 7 days after delivery, one per order,
 // charged on the saved card (or another card through Checkout), 100% sent to the Linen Concierge as its own
 // transfer, never part of the order total, the 90/10 split or the order's transfers, and never pulled back by a refund.
 
-const CRON_SECRET = "e2e-cron-secret";
-const cron = (request: APIRequestContext) => request.get("/api/cron/unaccepted-orders", { headers: { Authorization: `Bearer ${CRON_SECRET}` } });
-
 test.beforeAll(async () => {
   for (let i = 0; i < 3; i++) await seedApprovedRunner(`s15-launch-${i}`, ["89199"]);
 });
-
-async function orderRow(orderId: string) {
-  const { data } = await service().from("orders").select("*").eq("id", orderId).single();
-  return data!;
-}
-
-async function tipsOf(orderId: string) {
-  const { data } = await service().from("tips").select("*").eq("order_id", orderId);
-  return data ?? [];
-}
-
-async function transfersOf(orderId: string) {
-  const { data } = await service().from("transfers").select("part, amount_cents, status").eq("order_id", orderId).order("part");
-  return data ?? [];
-}
-
-/** Marks a paid order delivered by the Linen Concierge (directly in the database: the tip box only needs that). */
-async function deliverInDb(orderId: string, runnerId: string, deliveredAt = new Date()) {
-  const at = deliveredAt.toISOString();
-  const { error } = await service()
-    .from("orders")
-    .update({ status: "delivered", runner_id: runnerId, accepted_at: at, picked_up_at: at, delivered_at: at, actual_bags: 2 })
-    .eq("id", orderId);
-  if (error) throw new Error(error.message);
-}
-
-/** A paid booking whose customer is back on the receipt page Stripe returned them to (no sign-in needed). */
-async function paidOrder(page: Page, request: APIRequestContext, prefix: string, overrides: Record<string, string> = {}) {
-  const runner = await seedApprovedRunner(prefix, ["89101"]);
-  const b = await bookAndPay(page, request, overrides);
-  return { runner, b, receiptUrl: page.url() };
-}
-
-/** The hidden receipt access (payment id and token) the receipt page's tip box carries. */
-async function receiptAccess(page: Page) {
-  const box = page.getByTestId("tip-box");
-  return {
-    payment: (await box.locator('input[name="payment"]').getAttribute("value"))!,
-    t: (await box.locator('input[name="t"]').getAttribute("value"))!,
-  };
-}
-
-function postTip(request: APIRequestContext, origin: string, orderId: string, amountCents: string, access: { payment: string; t: string }) {
-  return request.post(`/order/${orderId}/tip/charge`, { form: { amount_cents: amountCents, ...access }, headers: { Origin: origin }, maxRedirects: 0 });
-}
 
 test("Tips: a $5 preset tip from the receipt page goes on the saved card, once, and 100% is sent to the Linen Concierge", async ({ page, request }) => {
   const { runner, b, receiptUrl } = await paidOrder(page, request, "s15-preset");
@@ -143,7 +96,7 @@ test("Tips: below $1 and above $100 are refused, in the page and at the server",
   await expect(page.getByTestId("tip-error")).toHaveText("The smallest tip is $1.00.");
   await expect(page.getByTestId("tip-confirm")).toHaveCount(0);
 
-  await page.goto(`/order/${b.orderId}/tip?choice=other&other=100.01&payment=${access.payment}&t=${access.t}`);
+  await page.goto(`/order/${b.orderId}/tip?choice=other&other=100.01&payment=${access.payment}&k=${access.k}`);
   await expect(page.getByTestId("tip-error")).toHaveText("The largest tip is $100.00.");
 
   // Posting the amounts directly charges nothing.
@@ -177,7 +130,7 @@ test("Tips: one tip per order, also with two requests at the same moment and a l
   // A third try with another amount, and the Checkout route, both get the tip already there.
   const again = await postTip(request, origin, b.orderId, "500", access);
   expect(again.headers()["location"]).toContain("tip=");
-  const card = await request.get(`/order/${b.orderId}/tip/card?amount=500&payment=${access.payment}&t=${access.t}`, { maxRedirects: 0 });
+  const card = await postCard(request, origin, b.orderId, "500", access);
   expect(card.headers()["location"]).not.toContain("stripe-checkout");
   const final = await tipsOf(b.orderId);
   expect(final).toHaveLength(1);
@@ -187,7 +140,7 @@ test("Tips: one tip per order, also with two requests at the same moment and a l
   const { error } = await service().from("tips").insert({ order_id: b.orderId, amount_cents: 500, method: "saved_card" });
   expect(error?.code).toBe("23505");
   // Without the receipt token, nobody else can tip on this order.
-  const stranger = await postTip(request, origin, b.orderId, "500", { payment: access.payment, t: "0".repeat(32) });
+  const stranger = await postTip(request, origin, b.orderId, "500", { payment: access.payment, k: "0".repeat(32) });
   expect(stranger.headers()["location"]).toContain("/tip?amount=");
 });
 
@@ -202,7 +155,7 @@ test("Tips: the box closes 7 days after delivery, and the server refuses a late 
 
   await page.goto(receiptUrl);
   await expect(page.getByTestId("tip-box")).toHaveCount(0);
-  await page.goto(`/order/${b.orderId}/tip?amount=500&payment=${access.payment}&t=${access.t}`);
+  await page.goto(`/order/${b.orderId}/tip?amount=500&payment=${access.payment}&k=${access.k}`);
   await expect(page.getByTestId("tip-error")).toContainText("Tipping for this order is closed");
   const res = await postTip(request, origin, b.orderId, "500", access);
   expect(res.status()).toBe(303);
