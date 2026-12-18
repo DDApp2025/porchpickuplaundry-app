@@ -475,6 +475,8 @@ const en = {
     tipProduct: "Tip for your Linen Concierge, order {number}",
     receiptKindTip: "Tip for your Linen Concierge",
     receiptTipLine: "Tip for your Linen Concierge (all of it goes to them)",
+    tipStaffNoteTitle: "Tipping is open for the customer.",
+    tipStaffNote: "You are signed in as an admin, so there is no tip box here. The customer adds a tip from the button in their \"your laundry is back\" email, or signed in with their own email.",
     tipAllYours: "100% of your tip goes to your Linen Concierge.",
     tipYourConcierge: "your Linen Concierge",
     tipTitle: "Add a tip for your Linen Concierge",

@@ -18,6 +18,7 @@ export function TipBox({
   runnerFirstName,
   canAct,
   access,
+  staffNote = false,
   locale,
 }: {
   orderId: string;
@@ -27,6 +28,8 @@ export function TipBox({
   /** The customer (signed in, or holding a receipt link). Others (an admin) only see the tip. */
   canAct: boolean;
   access?: TipAccess | null;
+  /** An admin is looking: say why there is no tip box instead of showing nothing. */
+  staffNote?: boolean;
   locale: Locale;
 }) {
   const t = translator(locale, "order");
@@ -51,6 +54,14 @@ export function TipBox({
         <p className="text-sm" role="status" data-testid="tip-confirming">
           {t("tipConfirming", { amount: formatCents(tip.amount_cents) })}
         </p>
+      </section>
+    );
+  }
+  if (window.state === "open" && !canAct && staffNote) {
+    return (
+      <section id="tip" className="card space-y-1 text-sm" data-testid="tip-staff-note">
+        <p className="font-medium text-navy">{t("tipStaffNoteTitle")}</p>
+        <p className="text-muted">{t("tipStaffNote")}</p>
       </section>
     );
   }

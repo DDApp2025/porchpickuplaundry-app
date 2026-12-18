@@ -205,7 +205,8 @@ test("Tips: the full tip reaches the Linen Concierge as its own transfer; the or
   // The "your laundry is back" email has the "Add a tip" button to the order page's tip box.
   const deliveredMail = await latestEmail(b.fields.email, { template: "customer-order-delivered-invoice" });
   expect(deliveredMail.body_text).toContain("Add a tip for your Linen Concierge");
-  expect(deliveredMail.body_text).toContain(`/order/${b.orderId}#tip`);
+  // The button carries the tipping code so the customer can tip signed out.
+  expect(deliveredMail.body_text).toMatch(new RegExp(`/order/${b.orderId}\\?payment=[0-9a-f-]{36}&k=[0-9a-f]{32}#tip`));
 
   // The Linen Concierge's Stripe account stops being able to receive money: the tip waits.
   await db.from("runners").update({ stripe_payouts_enabled: false, stripe_transfers_active: false, stripe_requirements: ["external_account"] }).eq("id", runner.id);

@@ -112,8 +112,9 @@ export async function notifyOrderStatus(order: OrderRow, to: OrderStatus, opts: 
         lines: invoiceLines(order, locale),
         totalFormatted: formatCents(invoice?.amount_cents ?? order.total_cents),
         paid,
-        // "Add a tip for your Linen Concierge": opens the order page's tip box.
-        tipUrl: order.runner_id ? `${orderUrl(order.id)}#tip` : null,
+        // "Add a tip for your Linen Concierge": opens the order page's tip box, with the tipping code so the customer
+        // can tip without signing in (the code stops working when the 7-day tip window closes).
+        tipUrl: order.runner_id ? await deliveredTipUrl(order.id) : null,
       }),
     });
   }
@@ -139,4 +140,21 @@ export async function notifyLateFee(order: OrderRow, kind: "canceled" | "no_show
       locale,
     }),
   });
+}
+
+/**
+ * The order page link for the "Add a tip" button: carries the tipping code of the order's latest card payment, bound
+ * to the stored delivery time (read back here, so the code matches the one the order page checks). An order with no
+ * card payment (booked before upfront payments) gets the plain link: the customer signs in to tip.
+ */
+async function deliveredTipUrl(orderId: string): Promise<string> {
+  const supabase = createServiceClient();
+  const [{ data: fresh }, { data: pay }] = await Promise.all([
+    supabase.from("orders").select("status, delivered_at").eq("id", orderId).single(),
+    supabase.from("payments").select("id").eq("order_id", orderId).eq("status", "succeeded").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const { tipAccessFor, tipAccessQuery } = await import("@/lib/tips");
+  const access = fresh && pay ? tipAccessFor(fresh, pay.id) : null;
+  const query = tipAccessQuery(access);
+  return query ? `${orderUrl(orderId)}?${query.slice(1)}#tip` : `${orderUrl(orderId)}#tip`;
 }

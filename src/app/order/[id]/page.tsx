@@ -20,7 +20,7 @@ import { cancelMyOrder } from "./actions";
 import { RequestLinkForm } from "./request-link-form";
 import { TipBox } from "@/components/tip-box";
 import { tipWindow } from "@/lib/tip-logic";
-import { loadTip } from "@/lib/tips";
+import { canTip, loadTip, type TipAccess } from "@/lib/tips";
 
 export async function generateMetadata() {
   const t = await getT("order");
@@ -80,10 +80,10 @@ export default async function OrderPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ new?: string; notice?: string; error?: string; paid?: string }>;
+  searchParams: Promise<{ new?: string; notice?: string; error?: string; paid?: string; payment?: string; k?: string }>;
 }) {
   const { id } = await params;
-  const { new: isNew, notice, error, paid } = await searchParams;
+  const { new: isNew, notice, error, paid, payment: tipPayment, k: tipK } = await searchParams;
   if (!UUID.test(id)) notFound();
   const locale: Locale = await getLocale();
   const t = await getT("order");
@@ -98,7 +98,12 @@ export default async function OrderPage({
   } = await supabase.auth.getUser();
   const isOwner = Boolean(user?.email && order.email && user.email.toLowerCase() === order.email.toLowerCase());
   const { data: isAdmin } = user ? await supabase.rpc("is_admin") : { data: false };
-  const canView = isOwner || Boolean(isAdmin);
+  // The "Add a tip" button in the "your laundry is back" email carries a tipping code (payment + k), valid only while
+  // the 7-day tip window is open. Its holder is the customer the email went to: they see the order and can tip
+  // without signing in. canTip refuses admins, so a code never lets an admin tip.
+  const tipAccess: TipAccess | null = tipPayment && tipK ? { payment: tipPayment, k: tipK } : null;
+  const tipByCode = tipAccess ? await canTip(order, tipAccess) : false;
+  const canView = isOwner || Boolean(isAdmin) || tipByCode;
 
   if (!canView) {
     return (
@@ -138,6 +143,23 @@ export default async function OrderPage({
   // Tips open at delivery for 7 days; only the customer can tip (an admin sees the tip, not the box).
   const tip = await loadTip(order.id);
   const window = tipWindow(order);
+  const canActOnTip = !isAdmin && (isOwner || tipByCode);
+  const staffViewing = Boolean(isAdmin);
+  const tipBox = (
+    <TipBox
+      orderId={order.id}
+      tip={tip}
+      window={window}
+      runnerFirstName={runner ? firstNameOf(runner.name) : null}
+      canAct={canActOnTip}
+      access={tipByCode ? tipAccess : null}
+      staffNote={!canActOnTip && staffViewing}
+      locale={locale}
+    />
+  );
+  // On a delivered or completed order the receipt card's big number is the order total; before that, this payment.
+  const finished = order.status === "delivered" || order.status === "completed";
+  const headlineAmount = finished && receipt ? formatCents(invoice?.amount_cents ?? order.total_cents) : receipt?.amount;
 
   return (
     <BrandShell>
@@ -185,7 +207,7 @@ export default async function OrderPage({
                 ) : null}
               </div>
               <span className="ml-auto text-2xl font-semibold text-navy" data-testid="receipt-amount">
-                {receipt.amount}
+                {headlineAmount}
               </span>
             </div>
             <p className="text-sm text-muted">
@@ -213,6 +235,8 @@ export default async function OrderPage({
                 {backLine}
               </p>
             ) : null}
+            {/* Tips open at delivery for 7 days: right under "Your laundry was delivered", above the receipt buttons. */}
+            {window.state === "open" || tip ? <div className="mb-3">{tipBox}</div> : null}
             <div className="flex flex-wrap gap-3">
               <a className="btn btn-gold" href={receiptPdfUrl(order.id, latest.id)} data-testid="receipt-download">
                 {t("receiptDownload")}
@@ -279,7 +303,8 @@ export default async function OrderPage({
           </ol>
         ) : null}
 
-        <TipBox orderId={order.id} tip={tip} window={window} runnerFirstName={runner ? firstNameOf(runner.name) : null} canAct={isOwner} locale={locale} />
+        {/* No receipt card (an order from before upfront payments): the tip box stands on its own here. */}
+        {receipt && latest ? null : tipBox}
 
         <div className="card text-sm space-y-2">
           <div className="flex justify-between gap-4">

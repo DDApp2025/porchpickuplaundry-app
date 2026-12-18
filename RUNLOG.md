@@ -682,3 +682,21 @@ Robert asked for this, choosing 3, 5, 10 or 15 miles, the ZIP of the home addres
   | C | s16, s17, s3 | 17 |
   | D | s4, s5, s6 | 20 (s6 updated for the new travel message) |
   | E | s7, s8, s9 | 16 |
+
+## 2026-12-18: Tip box shows on every device; completed receipt shows the order total
+
+Robert's report: the email's "Add a tip" button opened the tip box on his iPhone but not on his PC.
+- **Cause (not screen size):**
+  - The PC browser was signed in as info@nraai.com, an admin and the test Linen Concierge. The order belongs to info+testcustomer@nraai.com.
+  - The page showed the admin view. Admins may never tip, and the box rendered nothing.
+  - The email link carried no tipping code, so a signed-out customer would have hit a sign-in form first.
+- **Fixes:**
+  - The "your laundry is back" email's tip button now carries the tipping code (payment plus an expiring code, valid only while the 7-day tip window is open). A customer can open the order page and tip signed out, on any device.
+  - The tip box now sits in the receipt card, right under "Your laundry was delivered", above the Download receipt buttons.
+  - An admin sees a plain note ("Tipping is open for the customer...") instead of nothing.
+  - On a delivered or completed order, the receipt card's big number is the order total (for example $53.97), not the last payment.
+- **Tests:**
+  - New s18: phone width (390px) and desktop width (1440px), including the box's position and a $5 tip from the order page, plus the admin note at both widths.
+  - s15 email-link check and s12 headline total updated.
+  - Run: s15, s16, s18: 19/19. s5, s7, s12: 22/22 (after the s12 update). s3, s8, s9, s13, s14: 31/31. tsc, eslint and the em-dash check are clean.
+- **No database change.**

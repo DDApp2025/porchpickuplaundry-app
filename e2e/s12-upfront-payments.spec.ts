@@ -143,7 +143,9 @@ test("Upfront: extra bags and a comforter are charged to the saved card at picku
   // The customer's order page: tracker amount, the latest receipt and both payments.
   const confirmation = await latestEmail(b.fields.email, { template: "customer-booking-confirmation" });
   await openSignInLink(customer, extractLink(confirmation.body_text));
-  await expect(customer.getByTestId("receipt-amount")).toHaveText("$65.98");
+  // Completed order: the receipt card's big number is the order total, not the last payment ($65.98).
+  await expect(customer.getByTestId("receipt-amount")).toHaveText("$101.96");
+  await expect(customer.getByTestId("receipt-lines")).toContainText("$65.98");
   await expect(customer.getByTestId("payments-list")).toContainText("$35.98");
   await expect(customer.getByTestId("paid-so-far")).toContainText("$101.96");
   await expect(customer.getByTestId("receipt-back")).toContainText("Your laundry was delivered");

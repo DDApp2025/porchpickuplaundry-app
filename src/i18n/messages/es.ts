@@ -477,6 +477,8 @@ const es: Messages = {
     tipProduct: "Propina para su Linen Concierge, pedido {number}",
     receiptKindTip: "Propina para su Linen Concierge",
     receiptTipLine: "Propina para su Linen Concierge (se le entrega completa)",
+    tipStaffNoteTitle: "El cliente puede dejar una propina.",
+    tipStaffNote: "Usted inició sesión como administrador, así que aquí no aparece el cuadro de propina. El cliente deja la propina con el botón del correo \"su ropa está de vuelta\" o iniciando sesión con su propio correo.",
     tipAllYours: "El 100% de su propina es para su Linen Concierge.",
     tipYourConcierge: "su Linen Concierge",
     tipTitle: "Agregue una propina para su Linen Concierge",
