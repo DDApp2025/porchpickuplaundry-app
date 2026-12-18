@@ -5,7 +5,7 @@ import { toLocale, type Locale } from "@/i18n/config";
 import { translator } from "@/i18n/translate";
 import { env } from "@/lib/env";
 import { logOrderEvent, markInvoicePaid, type OrderRow } from "@/lib/orders";
-import { priceOrder } from "@/lib/pricing";
+import { orderRushPct, priceOrder } from "@/lib/pricing";
 import { getSettings, type AppSettings } from "@/lib/settings";
 import { getStripe, isDefiniteStripeRefusal, isStripeConfigured } from "@/lib/stripe";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -39,9 +39,23 @@ export async function netPaidCents(orderId: string): Promise<number> {
   return netPaid(await loadPayments(orderId));
 }
 
-/** The charge at booking: the 2-bag minimum at the booked per-bag price, plus Rush (rounded to the nearest cent). */
-export function bookingChargeCents(settings: Pick<AppSettings, "min_bags" | "per_bag_cents" | "platform_fee_pct">, rush: boolean, perBagCents = settings.per_bag_cents) {
-  return priceOrder({ bags: settings.min_bags, perBagCents, minBags: settings.min_bags, platformFeePct: settings.platform_fee_pct, rush }).totalCents;
+/**
+ * The charge at booking: the 2-bag minimum at the booked per-bag price, plus Rush at the booked Rush percent
+ * (rounded to the nearest cent). Pass the order, or nothing for a new booking at today's settings.
+ */
+export function bookingChargeCents(
+  settings: Pick<AppSettings, "min_bags" | "per_bag_cents" | "platform_fee_pct" | "rush_pct">,
+  rush: boolean,
+  order?: { per_bag_cents: number; rush_pct?: number | null },
+) {
+  return priceOrder({
+    bags: settings.min_bags,
+    perBagCents: order?.per_bag_cents ?? settings.per_bag_cents,
+    minBags: settings.min_bags,
+    platformFeePct: settings.platform_fee_pct,
+    rush,
+    rushPct: order ? orderRushPct(order) : settings.rush_pct,
+  }).totalCents;
 }
 
 const orderLabel = (orderId: string) => `PPL-${orderId.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
@@ -317,7 +331,7 @@ async function owedCents(order: OrderRow): Promise<number | null> {
       .eq("status", "succeeded")
       .order("created_at")
       .limit(1);
-    return booking?.[0]?.amount_cents ?? bookingChargeCents(await getSettings(), order.rush, order.per_bag_cents);
+    return booking?.[0]?.amount_cents ?? bookingChargeCents(await getSettings(), order.rush, order);
   }
   return null;
 }
@@ -873,7 +887,7 @@ export async function remindUnpaidBookings(now = new Date()): Promise<string[]> 
     if (!claimed) continue;
     // Paid after all (recorded part way): finish the booking instead of asking to pay again.
     if (await finishPaidBooking(o.id)) continue;
-    await notifyFinishBooking(claimed, bookingChargeCents(settings, claimed.rush, claimed.per_bag_cents));
+    await notifyFinishBooking(claimed, bookingChargeCents(settings, claimed.rush, claimed));
     await logOrderEvent({ orderId: o.id, eventType: "note", note: "Reminder emailed to finish paying the booking" });
     sent.push(o.id);
   }

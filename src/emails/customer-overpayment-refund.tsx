@@ -37,6 +37,6 @@ CustomerOverpaymentRefund.PreviewProps = {
   firstName: "Alex",
   orderNumber: "A1B2C3D4",
   orderUrl: "https://app.porchpickuplaundry.com/order/example",
-  refundFormatted: "$34.99",
-  owedFormatted: "$104.97",
+  refundFormatted: "$17.99",
+  owedFormatted: "$53.97",
 } satisfies CustomerOverpaymentRefundProps;

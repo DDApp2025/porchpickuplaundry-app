@@ -12,7 +12,7 @@ export type AvailableOrder = {
   pickup_date: string;
   window: "am" | "pm";
   estimated_bags: number;
-  /** The customer chose Rush service (+25 percent, included in runner_payout_cents). */
+  /** The customer chose Rush service (its booked Rush percent, included in runner_payout_cents). */
   rush: boolean;
   runner_payout_cents: number;
 };

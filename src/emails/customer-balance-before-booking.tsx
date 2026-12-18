@@ -38,5 +38,5 @@ CustomerBalanceBeforeBooking.PreviewProps = {
   orderNumber: "A1B2C3D4",
   orderUrl: "https://app.porchpickuplaundry.com/order/example",
   payUrl: "https://app.porchpickuplaundry.com/order/example/pay",
-  amountFormatted: "$34.99",
+  amountFormatted: "$17.99",
 } satisfies CustomerBalanceBeforeBookingProps;

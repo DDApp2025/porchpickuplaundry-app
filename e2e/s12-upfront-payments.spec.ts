@@ -3,7 +3,7 @@ import { seedApprovedRunner } from "./admin-helpers";
 import { extractLink, latestEmail, openSignInLink, service, signInAsAdmin, signInAsRunner } from "./helpers";
 import { book, bookAndPay, bookingFields, DECLINE_TAG, MARKETING_ORIGIN, payOnCheckout, paymentsOf } from "./payment-helpers";
 
-// Robert's 2026-12-17 payment changes (docs/UPFRONT_PAYMENTS.md): $34.99 a bag, the 2-bag minimum ($69.98)
+// Robert's 2026-12-17 payment changes (docs/UPFRONT_PAYMENTS.md): $17.99 a bag, the 2-bag minimum ($35.98)
 // charged at booking with the card saved, the difference charged at pickup, refunds on cancel, card only,
 // receipts after every charge.
 
@@ -37,19 +37,19 @@ test("Upfront: a booking waits for its card payment, then lands on the receipt p
   const { data: mails } = await db.from("email_log").select("template").eq("related_order_id", b.orderId);
   expect(mails ?? []).toHaveLength(0);
   const [booking] = await paymentsOf(b.orderId);
-  expect(booking).toMatchObject({ kind: "booking", amount_cents: 6998, status: "pending" });
+  expect(booking).toMatchObject({ kind: "booking", amount_cents: 3598, status: "pending" });
 
   // Card only: the payment page offers no bank account.
   await page.goto(b.checkoutUrl);
-  await expect(page.getByTestId("mock-checkout-amount")).toHaveText("$69.98");
+  await expect(page.getByTestId("mock-checkout-amount")).toHaveText("$35.98");
   await expect(page.getByRole("button", { name: "Pay by bank account (test)" })).toHaveCount(0);
   await payOnCheckout(page, b.orderId);
 
   // The receipt page (a guest: no sign-in needed coming back from Stripe).
   await expect(page.getByTestId("receipt-heading")).toHaveText("Payment received");
-  await expect(page.getByTestId("receipt-amount")).toHaveText("$69.98");
+  await expect(page.getByTestId("receipt-amount")).toHaveText("$35.98");
   await expect(page.getByTestId("receipt-method")).toHaveText("Visa ending in 4242");
-  await expect(page.getByTestId("receipt-lines")).toContainText("2 bags at $34.99");
+  await expect(page.getByTestId("receipt-lines")).toContainText("2 bags at $17.99");
   await expect(page.getByText("Your pickup is booked.")).toBeVisible();
   await expect(page.getByTestId("receipt-view-order")).toHaveAttribute("href", `/order/${b.orderId}`);
   await expect(page.getByTestId("receipt-back-site")).toHaveText("Back to porchpickuplaundry.com");
@@ -70,16 +70,16 @@ test("Upfront: a booking waits for its card payment, then lands on the receipt p
 
   // Now the emails go out: confirmation (with what was paid) and the receipt.
   const confirmation = await latestEmail(b.fields.email, { template: "customer-booking-confirmation" });
-  expect(confirmation.body_text).toContain("$69.98");
+  expect(confirmation.body_text).toContain("$35.98");
   const receipt = await latestEmail(b.fields.email, { template: "customer-payment-receipt" });
-  expect(receipt.subject).toContain("$69.98");
+  expect(receipt.subject).toContain("$35.98");
   expect(receipt.body_text).toContain("Visa ending in 4242");
   expect(receipt.body_text).toContain(`/order/${b.orderId}/receipt/pdf?payment=`);
   await latestEmail(runner.email, { template: "runner-order-available" });
 
   // The order page tracker shows the payment step with the amount.
   await openSignInLink(page, extractLink(confirmation.body_text));
-  await expect(page.getByTestId("step-paid")).toContainText("Payment received: $69.98 paid");
+  await expect(page.getByTestId("step-paid")).toContainText("Payment received: $35.98 paid");
   await expect(page.getByTestId("receipt-download")).toBeVisible();
 });
 
@@ -89,7 +89,7 @@ test("Upfront: leaving the payment page keeps the booking unconfirmed, and the u
   await page.getByRole("link", { name: "Cancel and go back" }).click();
   await expect(page).toHaveURL(new RegExp(`/order/${b.orderId}/checkout-canceled`));
   await expect(page.getByTestId("checkout-canceled")).toContainText("Your booking is not confirmed yet");
-  await expect(page.getByTestId("checkout-canceled")).toContainText("$69.98");
+  await expect(page.getByTestId("checkout-canceled")).toContainText("$35.98");
   // Pay and confirm reopens the same payment page.
   await page.getByTestId("checkout-retry").click();
   await expect(page).toHaveURL(/\/dev\/stripe-checkout\/cs_mock_/);
@@ -109,32 +109,32 @@ test("Upfront: extra bags and a comforter are charged to the saved card at picku
   const customer = await browser.newPage();
   const b = await bookAndPay(customer, request, { bags: "3 bags" });
 
-  // 4 bags x $34.99 = $139.96 + 1 comforter $30.00 = $169.96; paid $69.98 at booking, so $99.98 more.
+  // 4 bags x $17.99 = $71.96 + 1 comforter $30.00 = $101.96; paid $35.98 at booking, so $65.98 more.
   await acceptAndPickUp(page, runner.email, b.orderId, "4", "1");
-  await expect(page.getByRole("status")).toContainText("We charged the customer's saved card $99.98 for the extra. The total of $169.96 is paid.");
+  await expect(page.getByRole("status")).toContainText("We charged the customer's saved card $65.98 for the extra. The total of $101.96 is paid.");
   const payments = await paymentsOf(b.orderId);
   expect(payments.map((p) => [p.kind, p.amount_cents, p.status])).toEqual([
-    ["booking", 6998, "succeeded"],
-    ["pickup_extra", 9998, "succeeded"],
+    ["booking", 3598, "succeeded"],
+    ["pickup_extra", 6598, "succeeded"],
   ]);
   const db = service();
   const { data: invoice } = await db.from("invoices").select("status, amount_cents").eq("order_id", b.orderId).single();
-  expect(invoice).toMatchObject({ status: "paid", amount_cents: 16996 });
+  expect(invoice).toMatchObject({ status: "paid", amount_cents: 10196 });
   const pickedUp = await latestEmail(b.fields.email, { template: "customer-order-picked-up" });
-  expect(pickedUp.body_text).toContain("We charged the extra $99.98");
+  expect(pickedUp.body_text).toContain("We charged the extra $65.98");
   const extraReceipt = await latestEmail(b.fields.email, { template: "customer-payment-receipt" });
-  expect(extraReceipt.subject).toContain("$99.98");
+  expect(extraReceipt.subject).toContain("$65.98");
 
   await page.getByRole("button", { name: "Start washing" }).click();
   await page.getByRole("button", { name: "Out for delivery" }).click();
   await page.getByRole("button", { name: "Mark delivered" }).click();
   await expect(page.getByTestId("order-status")).toContainText("Completed");
 
-  // 86 percent of $169.96 = 16996 - round(16996 x 0.14 = 2379.44) = 14617, sent as $69.98 + $76.19.
+  // 90 percent of $101.96 = 10196 - round(10196 x 0.10 = 1019.6) = 9176, sent as $35.98 + $55.78.
   const { data: transfers } = await db.from("transfers").select("part, amount_cents, status, source_charge_id").eq("order_id", b.orderId).order("part");
   expect(transfers?.map((t) => [t.part, t.amount_cents, t.status])).toEqual([
-    [1, 6998, "transferred"],
-    [2, 7619, "transferred"],
+    [1, 3598, "transferred"],
+    [2, 5578, "transferred"],
   ]);
   expect(transfers?.[0].source_charge_id).toBe(payments[0].stripe_charge_id);
   expect(transfers?.[1].source_charge_id).toBe(payments[1].stripe_charge_id);
@@ -143,9 +143,9 @@ test("Upfront: extra bags and a comforter are charged to the saved card at picku
   // The customer's order page: tracker amount, the latest receipt and both payments.
   const confirmation = await latestEmail(b.fields.email, { template: "customer-booking-confirmation" });
   await openSignInLink(customer, extractLink(confirmation.body_text));
-  await expect(customer.getByTestId("receipt-amount")).toHaveText("$99.98");
-  await expect(customer.getByTestId("payments-list")).toContainText("$69.98");
-  await expect(customer.getByTestId("paid-so-far")).toContainText("$169.96");
+  await expect(customer.getByTestId("receipt-amount")).toHaveText("$65.98");
+  await expect(customer.getByTestId("payments-list")).toContainText("$35.98");
+  await expect(customer.getByTestId("paid-so-far")).toContainText("$101.96");
   await expect(customer.getByTestId("receipt-back")).toContainText("Your laundry was delivered");
   await customer.close();
 });
@@ -157,9 +157,9 @@ test("Upfront: fewer than 2 bags costs the minimum, so nothing more is charged a
   await customer.close();
   await acceptAndPickUp(page, runner.email, b.orderId, "1");
   await expect(page.getByRole("status")).toContainText("Nothing more to charge");
-  await expect(page.getByText("2 bags (minimum) at $34.99")).toBeVisible();
+  await expect(page.getByText("2 bags (minimum) at $17.99")).toBeVisible();
   const { data: order } = await service().from("orders").select("total_cents, delivery_fee_cents").eq("id", b.orderId).single();
-  expect(order).toMatchObject({ total_cents: 6998, delivery_fee_cents: 0 });
+  expect(order).toMatchObject({ total_cents: 3598, delivery_fee_cents: 0 });
   expect((await paymentsOf(b.orderId)).map((p) => p.kind)).toEqual(["booking"]);
 });
 
@@ -169,14 +169,14 @@ test("Upfront: a declined extra charge warns the Linen Concierge and emails the 
   const b = await bookAndPay(customer, request, { email: `${DECLINE_TAG}-${Date.now()}@example.com` });
 
   await acceptAndPickUp(page, runner.email, b.orderId, "3");
-  await expect(page.getByTestId("charge-declined")).toContainText("The customer's card was declined for the extra $34.99");
+  await expect(page.getByTestId("charge-declined")).toContainText("The customer's card was declined for the extra $17.99");
   await expect(page.getByTestId("charge-declined")).toContainText(
-    "We emailed the customer and will try the card again once a day for 3 days. Take the bags. After delivery you are paid 86 percent of what was collected now, and the rest once the customer pays.",
+    "We emailed the customer and will try the card again once a day for 3 days. Take the bags. After delivery you are paid 90 percent of what was collected now, and the rest once the customer pays.",
   );
   const [, extra] = await paymentsOf(b.orderId);
-  expect(extra).toMatchObject({ kind: "pickup_extra", amount_cents: 3499, status: "failed" });
+  expect(extra).toMatchObject({ kind: "pickup_extra", amount_cents: 1799, status: "failed" });
   const declined = await latestEmail(b.fields.email, { template: "customer-card-declined" });
-  expect(declined.subject).toContain("$34.99");
+  expect(declined.subject).toContain("$17.99");
   expect(declined.body_text).toContain("We will try your card again once a day, 3 more times.");
   const payLink = declined.body_text.match(/https?:\/\/\S+\/order\/[0-9a-f-]+\/pay/)![0];
 
@@ -190,7 +190,7 @@ test("Upfront: a declined extra charge warns the Linen Concierge and emails the 
   const message = "You have an unpaid balance from an earlier order. We emailed you a link to pay it.";
   expect(await again.json()).toEqual({ ok: false, blocked: true, message, errors: [{ field: "form", message }] });
   const balanceMail = await latestEmail(b.fields.email, { template: "customer-balance-before-booking" });
-  expect(balanceMail.body_text).toContain("$34.99");
+  expect(balanceMail.body_text).toContain("$17.99");
   expect(balanceMail.body_text).toContain(`/order/${b.orderId}/pay`);
   const es = await request.post("/api/bookings", { multipart: bookingFields({ email: b.fields.email, language: "es" }), headers: { Origin: MARKETING_ORIGIN, Accept: "application/json" } });
   expect(es.status()).toBe(409);
@@ -209,16 +209,16 @@ test("Upfront: a declined extra charge warns the Linen Concierge and emails the 
   const admin = await browser.newPage();
   await signInAsAdmin(admin);
   await admin.goto(`/admin/orders/${b.orderId}`);
-  await expect(admin.getByTestId("admin-balance-due")).toContainText("$34.99 due ($69.98 collected so far). Card retries: 0 of 3, last try");
+  await expect(admin.getByTestId("admin-balance-due")).toContainText("$17.99 due ($35.98 collected so far). Card retries: 0 of 3, last try");
   await admin.goto(`/admin/orders?q=${encodeURIComponent(b.fields.email)}`);
-  await expect(admin.getByTestId("balance-due")).toHaveText("Balance due $34.99 (card declined)");
+  await expect(admin.getByTestId("balance-due")).toHaveText("Balance due $17.99 (card declined)");
   await admin.close();
 
   // The customer pays the balance with another card (the Pay link needs no sign-in).
   await customer.goto(payLink);
-  await expect(customer.getByTestId("mock-checkout-amount")).toHaveText("$34.99");
+  await expect(customer.getByTestId("mock-checkout-amount")).toHaveText("$17.99");
   await payOnCheckout(customer, b.orderId);
-  await expect(customer.getByTestId("receipt-amount")).toHaveText("$34.99");
+  await expect(customer.getByTestId("receipt-amount")).toHaveText("$17.99");
   await expect(customer.getByTestId("receipt-lines")).toContainText("Paid before");
   const { data: invoice } = await service().from("invoices").select("status").eq("order_id", b.orderId).single();
   expect(invoice?.status).toBe("paid");
@@ -230,24 +230,24 @@ test("Upfront: a declined extra charge warns the Linen Concierge and emails the 
   await customer.close();
 });
 
-test("Upfront: after a decline the Linen Concierge is paid 86 percent of what was collected; the card is retried daily, 3 times; the rest is paid when it goes through", async ({ page, request, browser }) => {
+test("Upfront: after a decline the Linen Concierge is paid 90 percent of what was collected; the card is retried daily, 3 times; the rest is paid when it goes through", async ({ page, request, browser }) => {
   const db = service();
   const runner = await seedApprovedRunner("s12-retry", ["89101"]);
   const customer = await browser.newPage();
   const b = await bookAndPay(customer, request, { email: `${DECLINE_TAG}-retry-${Date.now()}@example.com` });
   await customer.close();
 
-  // 3 bags: $104.97, Linen Concierge share 9027. $69.98 collected; the extra $34.99 is declined.
+  // 3 bags: $53.97, Linen Concierge share 4857. $35.98 collected; the extra $17.99 is declined.
   await acceptAndPickUp(page, runner.email, b.orderId, "3");
   await expect(page.getByTestId("charge-declined")).toBeVisible();
   await page.getByRole("button", { name: "Start washing" }).click();
   await page.getByRole("button", { name: "Out for delivery" }).click();
   await page.getByRole("button", { name: "Mark delivered" }).click();
   await expect(page.getByTestId("order-status")).toContainText("Delivered");
-  // After delivery: 86 percent of the $69.98 collected = 6998 - round(979.72) = 6018.
+  // After delivery: 90 percent of the $35.98 collected = 3598 - round(359.8) = 3238.
   let { data: transfers } = await db.from("transfers").select("part, amount_cents, status").eq("order_id", b.orderId).order("part");
-  expect(transfers).toEqual([{ part: 1, amount_cents: 6018, status: "transferred" }]);
-  await expect(page.getByTestId("order-transfer-status")).toHaveText("$60.18 sent. The other $30.09 is sent once the customer pays.");
+  expect(transfers).toEqual([{ part: 1, amount_cents: 3238, status: "transferred" }]);
+  await expect(page.getByTestId("order-transfer-status")).toHaveText("$32.38 sent. The other $16.19 is sent once the customer pays.");
 
   const cron = () => request.get("/api/cron/unaccepted-orders", { headers: { Authorization: `Bearer ${CRON_SECRET}` } });
   const dayLater = () => db.from("orders").update({ extra_charge_last_attempt_at: new Date(Date.now() - 25 * 3600_000).toISOString() }).eq("id", b.orderId);
@@ -267,19 +267,19 @@ test("Upfront: after a decline the Linen Concierge is paid 86 percent of what wa
   expect((await db.from("orders").select("extra_charge_retries").eq("id", b.orderId).single()).data?.extra_charge_retries).toBe(1);
 
   // Day 2: the card goes through (the fake charges this saved card): the receipt is emailed, the order
-  // completes, and the rest of the share (9027 - 6018 = 3009) is sent.
+  // completes, and the rest of the share (4857 - 3238 = 1619) is sent.
   await db.from("orders").update({ stripe_payment_method_id: "pm_mock_ok_retry" }).eq("id", b.orderId);
   await dayLater();
   const since2 = new Date();
   await cron();
   const receipt = await latestEmail(b.fields.email, { template: "customer-payment-receipt", since: since2 });
-  expect(receipt.subject).toContain("$34.99");
+  expect(receipt.subject).toContain("$17.99");
   const { data: order } = await db.from("orders").select("status, extra_charge_retries").eq("id", b.orderId).single();
   expect(order).toMatchObject({ status: "completed", extra_charge_retries: 2 });
   ({ data: transfers } = await db.from("transfers").select("part, amount_cents, status").eq("order_id", b.orderId).order("part"));
   expect(transfers).toEqual([
-    { part: 1, amount_cents: 6018, status: "transferred" },
-    { part: 2, amount_cents: 3009, status: "transferred" },
+    { part: 1, amount_cents: 3238, status: "transferred" },
+    { part: 2, amount_cents: 1619, status: "transferred" },
   ]);
   await page.reload();
   await expect(page.getByTestId("order-transfer-status")).toHaveText("Sent");
@@ -321,7 +321,7 @@ test("Upfront: one reminder 1 hour after a booking that was not paid, with the P
   expect((await (await cron()).json()).unpaidReminded).toBeGreaterThanOrEqual(1);
   const mail = await latestEmail(b.fields.email, { template: "customer-booking-payment-reminder" });
   expect(mail.subject).toBe("Termine de reservar su recogida: falta el pago");
-  expect(mail.body_text).toContain("$69.98");
+  expect(mail.body_text).toContain("$35.98");
   expect(mail.body_text).toContain(`/order/${b.orderId}/pay`);
   // Once only.
   await cron();
@@ -341,11 +341,11 @@ test("Upfront: cancel before acceptance refunds in full; after acceptance the $1
   await expect(page.getByText("You can cancel for a full refund until a Linen Concierge accepts your pickup.")).toBeVisible();
   await page.getByRole("button", { name: "Cancel pickup" }).click();
   await expect(page.getByText("Your order is canceled.")).toBeVisible();
-  expect((await paymentsOf(free.orderId))[0]).toMatchObject({ amount_cents: 6998, refunded_cents: 6998 });
+  expect((await paymentsOf(free.orderId))[0]).toMatchObject({ amount_cents: 3598, refunded_cents: 3598 });
   const refundMail = await latestEmail(free.fields.email, { template: "customer-order-canceled" });
-  expect(refundMail.subject).toContain("$69.98 refunded");
+  expect(refundMail.subject).toContain("$35.98 refunded");
 
-  // After acceptance: the $10 fee is kept, $59.98 refunded, and the Linen Concierge gets their $7.
+  // After acceptance: the $10 fee is kept, $25.98 refunded, and the Linen Concierge gets their $7.
   const runner = await seedApprovedRunner("s12-cancel", ["89101"]);
   const customer = await browser.newPage();
   const late = await bookAndPay(customer, request);
@@ -354,13 +354,13 @@ test("Upfront: cancel before acceptance refunds in full; after acceptance the $1
   await openSignInLink(customer, extractLink(lateMail.body_text));
   await customer.getByRole("button", { name: "Cancel ($10.00 fee, rest refunded)" }).click();
   await expect(customer.getByText("Your order is canceled.")).toBeVisible();
-  expect((await paymentsOf(late.orderId))[0]).toMatchObject({ amount_cents: 6998, refunded_cents: 5998 });
+  expect((await paymentsOf(late.orderId))[0]).toMatchObject({ amount_cents: 3598, refunded_cents: 2598 });
   const { data: inv } = await db.from("invoices").select("status, amount_cents").eq("order_id", late.orderId).single();
   expect(inv).toMatchObject({ status: "paid", amount_cents: 1000 });
   const { data: tr } = await db.from("transfers").select("amount_cents, status").eq("order_id", late.orderId);
   expect(tr).toEqual([{ amount_cents: 700, status: "transferred" }]);
   const lateRefund = await latestEmail(late.fields.email, { template: "customer-order-canceled" });
-  expect(lateRefund.body_text).toContain("We kept the $10.00 fee and refunded $59.98 to your card.");
+  expect(lateRefund.body_text).toContain("We kept the $10.00 fee and refunded $25.98 to your card.");
   await customer.close();
 });
 
@@ -374,9 +374,9 @@ test("Upfront: a no-show keeps the $10 fee and refunds the rest", async ({ page,
   await expect(page).toHaveURL(new RegExp(`/concierge/order/${b.orderId}`));
   await page.getByRole("button", { name: "Customer not there" }).click();
   await expect(page.getByText(/^Reported\./)).toBeVisible();
-  expect((await paymentsOf(b.orderId))[0]).toMatchObject({ refunded_cents: 5998 });
+  expect((await paymentsOf(b.orderId))[0]).toMatchObject({ refunded_cents: 2598 });
   const mail = await latestEmail(b.fields.email, { template: "customer-order-canceled" });
-  expect(mail.body_text).toContain("refunded $59.98");
+  expect(mail.body_text).toContain("refunded $25.98");
 });
 
 test("Upfront: the receipt page and emails are in Spanish for a Spanish booking", async ({ page, request }) => {
@@ -390,6 +390,6 @@ test("Upfront: the receipt page and emails are in Spanish for a Spanish booking"
   await expect(page.getByTestId("receipt-view-order")).toHaveText("Ver mi pedido");
   await expect(page.getByTestId("receipt-back-site")).toHaveText("Volver a porchpickuplaundry.com");
   const mail = await latestEmail(b.fields.email, { template: "customer-payment-receipt" });
-  expect(mail.subject).toContain("Recibo: $69.98");
+  expect(mail.subject).toContain("Recibo: $35.98");
   expect(mail.body_text).toContain("Visa terminada en 4242");
 });

@@ -7,9 +7,8 @@ import { env } from "@/lib/env";
 import { formatDate, windowLabel } from "@/lib/format";
 import { firstNameOf } from "@/lib/order-notifications";
 import { logOrderEvent, orderNumber, pricingFor, type OrderRow } from "@/lib/orders";
-import { formatCents, parseBags, parseRush } from "@/lib/pricing";
+import { formatCents, orderRunnerPct, orderRushPct, parseBags, parseRush } from "@/lib/pricing";
 import { alertAdminsNewBooking } from "@/lib/admin-alerts";
-import { runnerSharePct } from "@/lib/runner-pitch";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { rushBookingProblem, rushProblemText, rushReturnLabel } from "@/lib/rush";
 import { toLocale, type Locale } from "@/i18n/config";
@@ -208,6 +207,9 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
       order_details: input.details ?? null,
       status,
       per_bag_cents: settings.per_bag_cents,
+      // The order keeps the percents it was booked at, like its price per bag.
+      rush_pct: settings.rush_pct,
+      platform_fee_pct: settings.platform_fee_pct,
       delivery_fee_cents: price.deliveryFeeCents,
       rush: input.rush,
       rush_fee_cents: price.rushFeeCents,
@@ -232,7 +234,7 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
 
   // The charge at booking: the 2-bag minimum at the booked price, plus Rush.
   try {
-    const checkout = await openCardCheckout(order, "booking", bookingChargeCents(settings, order.rush, order.per_bag_cents), raw.language);
+    const checkout = await openCardCheckout(order, "booking", bookingChargeCents(settings, order.rush, order), raw.language);
     if (checkout.kind !== "redirect") throw new Error("A new booking cannot be paid already");
     return { ok: true, order, checkoutUrl: checkout.url };
   } catch (e) {
@@ -312,7 +314,7 @@ export async function confirmPaidBooking(orderId: string): Promise<OrderRow | nu
     .maybeSingle();
   if (!confirmed) return null;
   await logOrderEvent({ orderId, eventType: "status_change", from: "awaiting_payment", to: status, note: "Booking paid" });
-  await sendBookingEmails(confirmed, settings.admin_emails, bookingChargeCents(settings, confirmed.rush, confirmed.per_bag_cents));
+  await sendBookingEmails(confirmed, settings.admin_emails, bookingChargeCents(settings, confirmed.rush, confirmed));
   return confirmed;
 }
 
@@ -336,6 +338,7 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[], paidCen
         windowLabel: win,
         bags: order.estimated_bags === 1 ? t("bagsOne") : t("bagsN", { n: order.estimated_bags }),
         rush: order.rush,
+        rushPct: orderRushPct(order),
         rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date(), locale) : null,
         estimatedTotal: formatCents(order.total_cents),
         paidToday: formatCents(paidCents),
@@ -384,7 +387,7 @@ export async function notifyRunnersOfNewOrder(order: OrderRow) {
         bags: order.estimated_bags,
         rush: order.rush,
         rushReturn: order.rush ? rushReturnLabel(order.pickup_date, new Date(), locale) : null,
-        runnerPct: runnerSharePct(settings),
+        runnerPct: orderRunnerPct(order, settings),
         payoutFormatted: formatCents(order.runner_payout_cents),
         portalUrl: `${env.appUrl}/concierge?lang=${locale}`,
         locale,

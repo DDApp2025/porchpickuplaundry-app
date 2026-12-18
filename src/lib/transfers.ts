@@ -1,5 +1,5 @@
 import "server-only";
-import { formatCents } from "@/lib/pricing";
+import { formatCents, orderPlatformFeePct } from "@/lib/pricing";
 import Stripe from "stripe";
 import { getStripe, isDefiniteStripeRefusal, isStripeConfigured } from "@/lib/stripe";
 import {
@@ -85,7 +85,7 @@ async function transferForOrderLeased(orderId: string, opts: { adminOverride?: b
   const supabase = createServiceClient();
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status, runner_id, runner_payout_cents, late_cancel_fee_cents")
+    .select("id, status, runner_id, runner_payout_cents, late_cancel_fee_cents, platform_fee_pct")
     .eq("id", orderId)
     .maybeSingle();
   if (!order) return { status: "skipped", message: "Order not found." };
@@ -108,7 +108,8 @@ async function transferForOrderLeased(orderId: string, opts: { adminOverride?: b
   const combined = combineTransfers(parts);
 
   const collectedCents = (payments ?? []).reduce((sum, p) => sum + p.amount_cents - p.refunded_cents, 0);
-  const { platform_fee_pct: platformFeePct } = await getSettings();
+  // The platform percent the order was booked at, not today's setting.
+  const platformFeePct = orderPlatformFeePct(order, await getSettings());
   const decision = decideTransfer({ order, invoice, runner, existing: combined, adminOverride: opts.adminOverride, collectedCents, platformFeePct });
   if (decision.action === "skip") {
     if (combined?.status === "transferred") return { status: "skipped", message: "Already transferred." };

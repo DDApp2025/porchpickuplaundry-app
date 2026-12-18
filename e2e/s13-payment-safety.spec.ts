@@ -47,16 +47,16 @@ test("Safety: the daily retry closes the open Pay link page first, and a payment
   await acceptAndPickUp(page, runner.email, b.orderId, "3");
   await expect(page.getByTestId("charge-declined")).toBeVisible();
 
-  // The customer opens the Pay link (a $34.99 payment page) but does not pay yet.
+  // The customer opens the Pay link (a $17.99 payment page) but does not pay yet.
   await customer.goto(`/order/${b.orderId}/pay`);
-  await expect(customer.getByTestId("mock-checkout-amount")).toHaveText("$34.99");
+  await expect(customer.getByTestId("mock-checkout-amount")).toHaveText("$17.99");
   const payPage = customer.url();
 
   // A day later the retry goes through. It closed the open payment page before charging.
   await db.from("orders").update({ stripe_payment_method_id: "pm_mock_ok_overpay", extra_charge_last_attempt_at: new Date(Date.now() - 25 * 3600_000).toISOString() }).eq("id", b.orderId);
   await cron(request);
   const { data: invoice } = await db.from("invoices").select("status, amount_cents").eq("order_id", b.orderId).single();
-  expect(invoice).toEqual({ status: "paid", amount_cents: 10497 });
+  expect(invoice).toEqual({ status: "paid", amount_cents: 5397 });
   const closed = (await paymentsOf(b.orderId)).find((p) => p.kind === "balance");
   expect(closed).toMatchObject({ status: "failed", failure_message: "Payment page closed" });
   await customer.goto(payPage);
@@ -67,15 +67,15 @@ test("Safety: the daily retry closes the open Pay link page first, and a payment
   const since = new Date();
   await customer.getByRole("button", { name: "Payment lands anyway (test)" }).click();
   await expect(customer.getByTestId("payment-receipt-page")).toBeVisible();
-  expect(await refundedTotal(b.orderId)).toBe(3499);
+  expect(await refundedTotal(b.orderId)).toBe(1799);
   const net = (await paymentsOf(b.orderId)).filter((p) => p.status === "succeeded").reduce((sum, p) => sum + p.amount_cents - p.refunded_cents, 0);
-  expect(net).toBe(10497);
+  expect(net).toBe(5397);
   const refundMail = await latestEmail(b.fields.email, { template: "customer-overpayment-refund", since });
-  expect(refundMail.subject).toBe("We refunded $34.99 to your card");
-  expect(refundMail.body_text).toContain("$104.97");
+  expect(refundMail.subject).toBe("We refunded $17.99 to your card");
+  expect(refundMail.body_text).toContain("$53.97");
   // Seeing the receipt again changes nothing (the refund is made once).
   await customer.reload();
-  expect(await refundedTotal(b.orderId)).toBe(3499);
+  expect(await refundedTotal(b.orderId)).toBe(1799);
   await customer.close();
 });
 
@@ -88,11 +88,11 @@ test("Safety: when Stripe's answer to the pickup charge is lost, the charge is l
   await acceptAndPickUp(page, runner.email, b.orderId, "3");
 
   // Not a decline: the Linen Concierge is told it is being confirmed, the customer gets no decline email.
-  await expect(page.getByText("We are confirming the charge of $34.99 with the card company.", { exact: false })).toBeVisible();
+  await expect(page.getByText("We are confirming the charge of $17.99 with the card company.", { exact: false })).toBeVisible();
   await expect(page.getByTestId("charge-declined")).toHaveCount(0);
   let extras = (await paymentsOf(b.orderId)).filter((p) => p.kind === "pickup_extra");
   expect(extras).toHaveLength(1);
-  expect(extras[0]).toMatchObject({ amount_cents: 3499, status: "pending" });
+  expect(extras[0]).toMatchObject({ amount_cents: 1799, status: "pending" });
   const { count: declineMails } = await db.from("email_log").select("id", { count: "exact", head: true }).eq("related_order_id", b.orderId).eq("template", "customer-card-declined");
   expect(declineMails).toBe(0);
 
@@ -102,10 +102,10 @@ test("Safety: when Stripe's answer to the pickup charge is lost, the charge is l
   await cron(request);
   extras = (await paymentsOf(b.orderId)).filter((p) => p.kind === "pickup_extra");
   expect(extras).toHaveLength(1);
-  expect(extras[0]).toMatchObject({ status: "succeeded", amount_cents: 3499 });
+  expect(extras[0]).toMatchObject({ status: "succeeded", amount_cents: 1799 });
   expect(extras[0].stripe_payment_intent_id).toMatch(/^pi_mock_/);
   const receipt = await latestEmail(b.fields.email, { template: "customer-payment-receipt", since });
-  expect(receipt.subject).toContain("$34.99");
+  expect(receipt.subject).toContain("$17.99");
   const { data: invoice } = await db.from("invoices").select("status").eq("order_id", b.orderId).single();
   expect(invoice?.status).toBe("paid");
   expect((await orderRow(b.orderId)).extra_charge_retries).toBe(0);
@@ -125,7 +125,7 @@ test("Safety: Stripe's payment_intent.succeeded webhook records a charge whose a
     id: `evt_e2e_${Date.now()}`,
     object: "event",
     type: "payment_intent.succeeded",
-    data: { object: { id: intentId, object: "payment_intent", status: "succeeded", amount: 3499, latest_charge: null, metadata: { order_id: b.orderId, payment_id: pending.id, kind: "pickup_extra" } } },
+    data: { object: { id: intentId, object: "payment_intent", status: "succeeded", amount: 1799, latest_charge: null, metadata: { order_id: b.orderId, payment_id: pending.id, kind: "pickup_extra" } } },
   });
   const signature = new Stripe("sk_test_e2e_signing_only").webhooks.generateTestHeaderString({ payload, secret: MOCK_WEBHOOK_SECRET });
   const res = await request.post("/api/stripe/webhook", { data: payload, headers: { "stripe-signature": signature, "content-type": "application/json" } });
@@ -172,7 +172,7 @@ test("Safety: a booking's payment page closes with its 24 hours; a payment that 
   const db = service();
   const b = await book(request, bookingFields());
   await page.goto(b.checkoutUrl);
-  await expect(page.getByTestId("mock-checkout-amount")).toHaveText("$69.98");
+  await expect(page.getByTestId("mock-checkout-amount")).toHaveText("$35.98");
 
   // 24 hours later the cron cancels it and closes its payment page.
   await db.from("orders").update({ created_at: new Date(Date.now() - 25 * 3600_000).toISOString() }).eq("id", b.orderId);
@@ -183,10 +183,10 @@ test("Safety: a booking's payment page closes with its 24 hours; a payment that 
 
   // A payment that went through anyway goes straight back, with the cancel notice instead of a receipt.
   await page.getByRole("button", { name: "Payment lands anyway (test)" }).click();
-  await expect(page.getByTestId("receipt-canceled")).toHaveText("This booking was canceled, so your payment of $69.98 was refunded to your card.");
-  expect(await refundedTotal(b.orderId)).toBe(6998);
+  await expect(page.getByTestId("receipt-canceled")).toHaveText("This booking was canceled, so your payment of $35.98 was refunded to your card.");
+  expect(await refundedTotal(b.orderId)).toBe(3598);
   const notice = await latestEmail(b.fields.email, { template: "customer-order-canceled" });
-  expect(notice.body_text).toContain("$69.98");
+  expect(notice.body_text).toContain("$35.98");
   const { count: receipts } = await db.from("email_log").select("id", { count: "exact", head: true }).eq("related_order_id", b.orderId).eq("template", "customer-payment-receipt");
   expect(receipts).toBe(0);
   expect((await orderRow(b.orderId)).status).toBe("canceled");
@@ -209,10 +209,10 @@ test("Safety: the admin status override cancels with the refund rules and never 
   await select.selectOption("canceled");
   await page.getByRole("button", { name: "Save status" }).click();
   // Canceled before a Linen Concierge accepted: the full booking payment is refunded and the customer told.
-  await expect.poll(() => refundedTotal(b.orderId)).toBe(6998);
+  await expect.poll(() => refundedTotal(b.orderId)).toBe(3598);
   expect((await orderRow(b.orderId)).status).toBe("canceled");
   const notice = await latestEmail(b.fields.email, { template: "customer-order-canceled" });
-  expect(notice.body_text).toContain("$69.98");
+  expect(notice.body_text).toContain("$35.98");
 });
 
 test("Safety: an ordinary unpaid invoice from before upfront payments does not block booking; out of area admin emails are limited", async ({ request }) => {

@@ -53,9 +53,9 @@ CustomerCardDeclined.PreviewProps = {
   payUrl: "https://app.porchpickuplaundry.com/order/example/pay",
   invoiceNumber: "PPL-A1B2C3D4",
   lines: [
-    { label: "4 bags at $34.99", amount: "$139.96" },
+    { label: "4 bags at $17.99", amount: "$71.96" },
   ],
-  totalFormatted: "$139.96",
-  dueFormatted: "$69.98",
+  totalFormatted: "$71.96",
+  dueFormatted: "$35.98",
   retriesLeft: 3,
 } satisfies CustomerCardDeclinedProps;

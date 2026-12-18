@@ -8,9 +8,8 @@ import { translator } from "@/i18n/translate";
 import { requireRunner } from "@/lib/auth/session";
 import { formatDate, formatDateTime, formatPhone, statusLabel, windowLabel } from "@/lib/format";
 import { RUNNER_NEXT_STEP } from "@/lib/orders";
-import { formatCents, invoiceLineItems, MAX_SPECIALTY_COUNT, SPECIALTY_KINDS, type SpecialtyKind } from "@/lib/pricing";
+import { formatCents, invoiceLineItems, MAX_SPECIALTY_COUNT, orderRunnerPct, SPECIALTY_KINDS, type SpecialtyKind } from "@/lib/pricing";
 import { getSettings } from "@/lib/settings";
-import { runnerSharePct } from "@/lib/runner-pitch";
 import { rushRunnerLine } from "@/lib/rush";
 import { createServiceClient } from "@/lib/supabase/service";
 import { PostForm } from "@/components/action-form";
@@ -112,7 +111,7 @@ export default async function RunnerOrderPage({
       ) : null}
       {declined ? (
         <div className="rounded-lg border-2 border-red-400 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert" data-testid="charge-declined">
-          {t("chargeFailed", { amount: formatCents(declined), pct: settings ? runnerSharePct(settings) : 86 })}
+          {t("chargeFailed", { amount: formatCents(declined), pct: settings ? orderRunnerPct(o, settings) : 100 - (o.platform_fee_pct ?? 10) })}
         </div>
       ) : null}
       {notice ? (
@@ -170,7 +169,7 @@ export default async function RunnerOrderPage({
                   </label>
                 ))}
               </div>
-              <span className="block text-xs text-muted">{t("specialtyShare", { pct: runnerSharePct(settings) })}</span>
+              <span className="block text-xs text-muted">{t("specialtyShare", { pct: orderRunnerPct(o, settings) })}</span>
             </fieldset>
           ) : null}
           <SubmitButton className="btn btn-primary w-full" pendingLabel={t("saving")}>

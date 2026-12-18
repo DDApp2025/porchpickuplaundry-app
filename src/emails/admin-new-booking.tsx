@@ -8,6 +8,8 @@ export type AdminNewBookingProps = {
   windowLabel: string;
   bags: string;
   rush: boolean;
+  /** The Rush percent the order was booked at. */
+  rushPct?: number;
   totalFormatted: string;
   statusLabel: string;
   adminOrderUrl: string;
@@ -21,6 +23,7 @@ export default function AdminNewBooking({
   windowLabel,
   bags,
   rush,
+  rushPct = 100,
   totalFormatted,
   statusLabel,
   adminOrderUrl,
@@ -36,7 +39,7 @@ export default function AdminNewBooking({
           ["Pickup day", pickupDate],
           ["Window", windowLabel],
           ["Bags", bags],
-          ["Rush service", rush ? "Yes (+25 percent)" : "No"],
+          ["Rush service", rush ? `Yes (+${rushPct} percent)` : "No"],
           ["Estimated total", totalFormatted],
           ["Status", statusLabel],
         ]}
@@ -55,7 +58,7 @@ AdminNewBooking.PreviewProps = {
   windowLabel: "AM (8am to 12pm)",
   bags: "3 bags",
   rush: true,
-  totalFormatted: "$131.25",
+  totalFormatted: "$107.94",
   statusLabel: "Pending",
   adminOrderUrl: "https://app.porchpickuplaundry.com/admin/orders/example",
 } satisfies AdminNewBookingProps;

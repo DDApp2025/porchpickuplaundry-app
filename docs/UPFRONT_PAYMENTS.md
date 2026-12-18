@@ -4,6 +4,12 @@ This is the one design for Robert's 11 changes of 2026-12-17. All work on the ap
 the legal drafts and the docs follows it. Do not use em-dashes anywhere. Everything that customers or
 Linen Concierges see is in English and Spanish. Admin pages stay English only.
 
+**Prices superseded (2026-12-17, 5:17 PM).** The amounts below are the ones this design was built with ($34.99 per
+bag, Rush +25 percent, 86/14 split). Robert's new pricing replaced them: $17.99 per bag (2-bag minimum $35.98),
+Rush is double the regular price (`rush_pct` 100, so the Rush minimum is $71.96), the Linen Concierge gets 90 percent
+and the platform 10. Every rule in this design is unchanged; only the numbers moved. Orders store the per-bag price,
+Rush percent and platform percent they were booked at (migration `20261217000010_new_pricing.sql`).
+
 ## Robert's rules (his words, summarized)
 
 1. **Price change.** Each bag is now $34.99 (3499 cents), so the 2-bag minimum is $69.98.

@@ -3,7 +3,7 @@ import { createElement, type ReactElement } from "react";
 import { sendEmail } from "@/lib/email/send";
 import { env } from "@/lib/env";
 import { formatDate, formatDateTime, formatPhone, statusLabel, windowLabel } from "@/lib/format";
-import { formatCents } from "@/lib/pricing";
+import { formatCents, orderRushPct } from "@/lib/pricing";
 import { areaForZip } from "@/lib/service-areas";
 import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -84,6 +84,7 @@ export async function alertAdminsNewBooking(order: OrderRow, adminEmails?: strin
       windowLabel: windowLabel(order.window),
       bags,
       rush: order.rush,
+      rushPct: orderRushPct(order),
       totalFormatted: formatCents(order.total_cents),
       statusLabel: statusLabel(order.status),
       adminOrderUrl: `${env.appUrl}/admin/orders/${order.id}`,

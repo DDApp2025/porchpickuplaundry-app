@@ -550,3 +550,28 @@ Robert: after paying, the order page had only a small green banner.
   - tsc, eslint and the em-dash check are clean.
 - **Database update 4:** 4 items, `20261217000006` to `20261217000009`.
 - **Robert in Stripe:** add `payment_intent.succeeded` and `payment_intent.payment_failed` to the app-payments webhook.
+
+## 2026-12-17: New pricing (LAUNCH_PLAN.md section 11)
+
+- **New pricing:** $17.99 per bag, so the 2-bag minimum charged at booking is $35.98. Rush is double the regular price ($71.96 for 2 bags). The Linen Concierge gets 90 percent and the platform 10 percent. Specialty items are unchanged.
+- **Checked against section 11:**
+  - 2 bags: $35.98, of which the Linen Concierge gets $32.38 and the platform $3.60.
+  - Rush, 2 bags: $71.96, of which $64.76 and $7.20.
+  - 3 bags: $53.97, of which $48.57.
+- **Rush percent is now a setting:** `rush_pct`, 100, editable on /admin/settings.
+- **Orders keep the prices they were booked at.** Each order now stores its `rush_pct` and `platform_fee_pct` next to `per_bag_cents`. A pickup reprice, invoice and receipt lines, the booking charge and the partial Linen Concierge share all use the order's own numbers, never today's settings. Existing orders are backfilled: Rush 25, and the platform percent is read back from each order's own stored split.
+- **Linen Concierge ad:** shows $32.38 per 2-bag order ($16.19 per bag), 90%, and "Rush orders pay double." All of it is computed from settings.
+- **Also updated:**
+  - Text that hard-coded "25 percent" for Rush now uses the order's percent or plain words.
+  - Email preview samples.
+  - Legal drafts, English and Spanish: terms 3.1 and 4.1, contractor agreement 6.1 and 6.4.
+  - README, DEPLOYMENT, LAUNCH, RESUME_HERE, and a "prices superseded" note in docs/UPFRONT_PAYMENTS.md.
+  - The marketing site (branch app-backend-form).
+- **Database update:** `20261217000010_new_pricing.sql`.
+  - Adds the per-order percents and backfills them.
+  - Changes the settings only where they still hold the old default (`per_bag_cents` 3499 to 1799, `platform_fee_pct` 14 to 10).
+  - Adds `rush_pct` 100 and sets the default `per_bag_cents` for new orders to 1799.
+- **Tests:**
+  - tsc, eslint, check:emdash and email:render (27 of 27) are clean.
+  - Full Playwright suite, run in 3 chunks because of low memory: 25 + 22 + 24 = 71 passed. s8 failed twice for test-only reasons, was fixed and was rerun at 8 of 8.
+  - The unit tests were updated but not run here (Windows Application Control blocks vitest).

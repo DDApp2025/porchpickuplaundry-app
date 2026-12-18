@@ -24,7 +24,7 @@ We currently serve Las Vegas, Henderson, Summerlin and North Las Vegas, Nevada. 
 
 ## 3. Prices
 
-3.1 The price is $34.99 per bag. The minimum order is 2 bags ($69.98). If you have fewer than 2 bags, your order is billed as the 2-bag minimum. Specialty items, such as comforters, dog beds and large blankets, are added at pickup at the posted prices. Rush service, if you choose it, adds 25 percent of the order subtotal (bags and specialty items). The 2-bag minimum with Rush is $87.48. **[ATTORNEY REVIEW]**
+3.1 The price is $17.99 per bag. The minimum order is 2 bags ($35.98). If you have fewer than 2 bags, your order is billed as the 2-bag minimum. Specialty items, such as comforters, dog beds and large blankets, are added at pickup at the posted prices. Rush service, if you choose it, doubles the price: it adds an amount equal to the order subtotal (bags and specialty items). The 2-bag minimum with Rush is $71.96. **[ATTORNEY REVIEW]**
 
 3.2 The final price is based on the number of bags and the specialty items the Linen Concierge counts at pickup. We will email you the count. The price never goes down: the final price is never less than the 2-bag minimum you paid at booking. **[ATTORNEY REVIEW]**
 
@@ -32,7 +32,7 @@ We currently serve Las Vegas, Henderson, Summerlin and North Las Vegas, Nevada. 
 
 ## 4. Payment
 
-4.1 When you book, you authorize us to charge your card for the 2-bag minimum ($69.98, or $87.48 with Rush). Your booking is confirmed only after this payment succeeds. If you have not paid 1 hour after booking, we email you one reminder. If the payment is not completed within 24 hours, we cancel the booking. Nothing was charged, so no refund is due. **[ATTORNEY REVIEW]**
+4.1 When you book, you authorize us to charge your card for the 2-bag minimum ($35.98, or $71.96 with Rush). Your booking is confirmed only after this payment succeeds. If you have not paid 1 hour after booking, we email you one reminder. If the payment is not completed within 24 hours, we cancel the booking. Nothing was charged, so no refund is due. **[ATTORNEY REVIEW]**
 
 4.2 You authorize us to save the card you pay with, with Stripe, Inc., so that we can make the charge in Section 4.3 without asking you again. Payments are processed by Stripe, which has its own terms and privacy policy. We do not see or store your full card number. **[ATTORNEY REVIEW]**
 

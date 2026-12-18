@@ -117,7 +117,7 @@ export async function payTargetForOrder(orderId: string, locale: Locale = "en"):
   if (order.status === "awaiting_payment") {
     if (!isStripeConfigured()) return { kind: "not_payable", message: t("payUnavailable") };
     const { getSettings } = await import("@/lib/settings");
-    return toTarget(await openCardCheckout(order, "booking", bookingChargeCents(await getSettings(), order.rush, order.per_bag_cents), locale));
+    return toTarget(await openCardCheckout(order, "booking", bookingChargeCents(await getSettings(), order.rush, order), locale));
   }
   // A canceled order paid upfront: whatever the cancel kept or refunded is final, nothing more is taken.
   // (Orders booked before upfront payments still pay a late fee through their invoice, below.)

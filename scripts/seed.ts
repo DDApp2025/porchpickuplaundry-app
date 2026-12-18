@@ -29,9 +29,9 @@ if (!isLocal && !process.argv.includes("--allow-remote")) {
 
 const db = createClient<Database>(url, key, { auth: { persistSession: false } });
 
-const PER_BAG = 3499;
+const PER_BAG = 1799;
 const MIN_BAGS = 2;
-const FEE_PCT = 14;
+const FEE_PCT = 10;
 /** Charged at booking: the 2-bag minimum. */
 const BOOKING_CENTS = MIN_BAGS * PER_BAG;
 
@@ -110,7 +110,7 @@ async function main() {
   // Replace previous demo orders.
   await db.from("orders").delete().eq("source", "seed");
 
-  const base = { phone: "7025550142", state: "NV", source: "seed", per_bag_cents: PER_BAG };
+  const base = { phone: "7025550142", state: "NV", source: "seed", per_bag_cents: PER_BAG, rush_pct: 100, platform_fee_pct: FEE_PCT };
   const orders = [
     { ...base, name: "Dana Pending", email: "demo-customer-1@example.com", street: "200 Fremont St", city: "Las Vegas", zip: "89101", pickup_date: dayOffset(1), window: "am" as const, estimated_bags: 2, status: "pending" as const, ...price(2) },
     { ...base, name: "Eli Accepted", email: "demo-customer-2@example.com", street: "55 Water St", city: "Henderson", zip: "89014", pickup_date: dayOffset(1), window: "pm" as const, estimated_bags: 3, status: "accepted" as const, runner_id: runnerIds[1], accepted_at: hoursAgo(2), ...price(3) },
@@ -170,7 +170,7 @@ async function main() {
         stripe_charge_id: `ch_demo_${suffix}`,
         paid_at: hoursAgo(90),
       });
-      // The Linen Concierge's 86 percent, in two parts: no part can be more than the charge it comes from.
+      // The Linen Concierge's 90 percent, in two parts: no part can be more than the charge it comes from.
       const first = Math.min(o.runner_payout_cents, BOOKING_CENTS);
       await db.from("transfers").insert([
         { order_id: o.id, part: 1, runner_id: o.runner_id!, amount_cents: first, stripe_account_id: "acct_demo_1", stripe_transfer_id: `tr_demo_${suffix}`, source_charge_id: `ch_demo_${suffix}`, status: "transferred", transferred_at: hoursAgo(89) },

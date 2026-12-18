@@ -46,10 +46,23 @@ export default async function SettingsPage() {
         <fieldset className="card space-y-4">
           <legend className="sr-only">Pricing</legend>
           <h2 className="text-xl text-navy">Pricing and fees</h2>
-          <p className="text-sm text-muted">Changes apply to new bookings. Orders already booked keep their price per bag.</p>
+          <p className="text-sm text-muted">
+            Changes apply to new bookings. Orders already booked keep their price per bag, Rush percent and platform fee percent.
+          </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Price per bag" name="per_bag" prefix="$" defaultValue={dollars(s.per_bag_cents)} />
-            <Field label="Platform fee percent" name="platform_fee_pct" defaultValue={String(s.platform_fee_pct)} hint="The Linen Concierge keeps the rest of each order." />
+            <Field
+              label="Platform fee percent"
+              name="platform_fee_pct"
+              defaultValue={String(s.platform_fee_pct)}
+              hint={`The Linen Concierge keeps the rest of each order (now ${100 - s.platform_fee_pct} percent). Default 10.`}
+            />
+            <Field
+              label="Rush extra percent"
+              name="rush_pct"
+              defaultValue={String(s.rush_pct)}
+              hint="Rush adds this percent of the order. 100 means Rush is double the regular price (the default)."
+            />
             <Field label="Minimum bags" name="min_bags" defaultValue={String(s.min_bags)} />
             <Field label="Late cancel fee" name="late_cancel_fee" prefix="$" defaultValue={dollars(s.late_cancel_fee_cents)} />
             <Field label="Linen Concierge share of the late cancel fee" name="late_cancel_runner" prefix="$" defaultValue={dollars(s.late_cancel_runner_cents)} />

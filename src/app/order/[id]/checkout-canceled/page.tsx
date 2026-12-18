@@ -25,7 +25,7 @@ export default async function CheckoutCanceledPage({ params }: { params: Promise
   if (!order) notFound();
   const t = translator(await getLocaleForOrder(order.language), "order");
   const waiting = order.status === "awaiting_payment";
-  const amount = formatCents(bookingChargeCents(await getSettings(), order.rush, order.per_bag_cents));
+  const amount = formatCents(bookingChargeCents(await getSettings(), order.rush, order));
   return (
     <BrandShell>
       <div className="mx-auto max-w-xl card mt-6 space-y-4" data-testid="checkout-canceled">

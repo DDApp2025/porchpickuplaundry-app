@@ -11,11 +11,13 @@ import type { Translator } from "@/i18n/translate";
 export type RunnerPitchNumbers = {
   /** Linen Concierge's share of each order, in percent (100 minus the platform fee percent). */
   runnerPct: number;
-  /** Linen Concierge's pay on a standard order of the minimum number of bags, formatted like $60.20. */
+  /** Linen Concierge's pay on a standard order of the minimum number of bags, formatted like $32.38. */
   standardPay: string;
   /** Bags in a standard order (the minimum). */
   standardBags: number;
-  /** Rush surcharge, in percent. */
+  /** Linen Concierge's pay for one bag at the regular price, formatted like $16.19. */
+  perBagPay: string;
+  /** Rush surcharge, in percent (100: Rush pays double). */
   rushPct: number;
 };
 
@@ -77,7 +79,7 @@ export function benefits(n: RunnerPitchNumbers, t: Translator<"pitch">) {
     { icon: ICONS.pin, title: t("benefit3Title"), body: t("benefit3Body") },
     { icon: ICONS.tag, title: t("benefit4Title"), body: t("benefit4Body") },
     { icon: ICONS.bank, title: t("benefit5Title"), body: t("benefit5Body") },
-    { icon: ICONS.up, title: t("benefit6Title"), body: t("benefit6Body", { rushPct: n.rushPct }) },
+    { icon: ICONS.up, title: t("benefit6Title"), body: n.rushPct === 100 ? t("benefit6BodyDouble") : t("benefit6Body", { rushPct: n.rushPct }) },
   ];
 }
 
@@ -88,7 +90,7 @@ const NEED_KEYS = ["need1", "need2", "need3", "need4", "need5"] as const;
 export async function RunnerHero({ n, applyHref, compact = false }: { n: RunnerPitchNumbers; applyHref: string; compact?: boolean }) {
   const t = await getT("pitch");
   const stats = [
-    { number: n.standardPay, label: t("statPay", { bags: n.standardBags }) },
+    { number: n.standardPay, label: t("statPay", { bags: n.standardBags, perBag: n.perBagPay }) },
     { number: `${n.runnerPct}%`, label: t("statPct") },
     { number: "$0", label: t("statJoin") },
   ];

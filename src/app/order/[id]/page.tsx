@@ -10,7 +10,7 @@ import { formatDate, formatDateTime, windowLabel } from "@/lib/format";
 import { firstNameOf, invoiceNumber } from "@/lib/order-notifications";
 import { estimatedReturn } from "@/lib/estimated-return";
 import { cancelQuote, orderNumber, type OrderRow } from "@/lib/orders";
-import { formatCents, invoiceLineItems, RUSH_PCT } from "@/lib/pricing";
+import { formatCents, invoiceLineItems, orderRushPct } from "@/lib/pricing";
 import { loadPayments, netPaid, receiptPdfUrl, bookingChargeCents } from "@/lib/payments";
 import { buildReceipt, cardLabel, returnLine } from "@/lib/receipt";
 import { getSettings } from "@/lib/settings";
@@ -130,7 +130,7 @@ export default async function OrderPage({
   // Paid upfront and something is still due (the extra at pickup was declined): pay it with another card.
   const due = invoice && invoice.status === "unpaid" ? Math.max(0, invoice.amount_cents - paidSoFar) : 0;
   const awaiting = order.status === "awaiting_payment";
-  const bookingCents = awaiting ? bookingChargeCents(settings, order.rush, order.per_bag_cents) : 0;
+  const bookingCents = awaiting ? bookingChargeCents(settings, order.rush, order) : 0;
   const backLine = returnLine(order, locale);
 
   return (
@@ -305,7 +305,7 @@ export default async function OrderPage({
           {order.rush ? (
             <div className="flex justify-between gap-4">
               <span className="text-muted">{t("rushService")}</span>
-              <span data-testid="order-rush">{t("rushYes", { pct: RUSH_PCT })}</span>
+              <span data-testid="order-rush">{t("rushYes", { pct: orderRushPct(order) })}</span>
             </div>
           ) : null}
           <div className="flex justify-between gap-4">

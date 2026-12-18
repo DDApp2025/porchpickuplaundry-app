@@ -3,8 +3,26 @@
 import type { Locale } from "@/i18n/config";
 import { translator, type Translator } from "@/i18n/translate";
 
-/** Rush service adds this percent to the order subtotal. */
-export const RUSH_PCT = 25;
+/** Rush service adds this percent to the order subtotal (setting `rush_pct`): 100, so Rush is double the regular price. */
+export const DEFAULT_RUSH_PCT = 100;
+
+/** The Rush percent orders were booked at before the new pricing (2026-12-17). Used when an order has none stored. */
+export const LEGACY_RUSH_PCT = 25;
+
+/** The Rush percent an order was booked at. */
+export function orderRushPct(order: { rush_pct?: number | null }): number {
+  return order.rush_pct ?? LEGACY_RUSH_PCT;
+}
+
+/** The platform fee percent an order was booked at (the current setting for an order that has none stored). */
+export function orderPlatformFeePct(order: { platform_fee_pct?: number | null }, settings: { platform_fee_pct: number }): number {
+  return order.platform_fee_pct ?? settings.platform_fee_pct;
+}
+
+/** The Linen Concierge's percent of an order: everything the platform does not keep. */
+export function orderRunnerPct(order: { platform_fee_pct?: number | null }, settings: { platform_fee_pct: number }): number {
+  return 100 - orderPlatformFeePct(order, settings);
+}
 
 /** Specialty items a Linen Concierge can add at pickup. The price of each comes from settings (key `<kind>_cents`). */
 export const SPECIALTY_KINDS = [
@@ -27,8 +45,10 @@ export type PricingInput = {
   /** Fewer bags than this are billed as this many (the 2-bag minimum). */
   minBags: number;
   platformFeePct: number;
-  /** Rush service: adds RUSH_PCT percent of the subtotal. */
+  /** Rush service: adds rushPct percent of the subtotal. */
   rush?: boolean;
+  /** The Rush percent (setting `rush_pct` for a new booking, the order's own for an order already booked). */
+  rushPct?: number;
   /** Specialty items added at pickup. */
   specialtyItems?: SpecialtyItem[];
 };
@@ -48,9 +68,9 @@ export function specialtyTotal(items: SpecialtyItem[] | null | undefined): numbe
   return (items ?? []).reduce((sum, i) => sum + Math.max(0, Math.floor(i.count)) * Math.max(0, i.unit_cents), 0);
 }
 
-/** Rush fee: RUSH_PCT percent of the subtotal, rounded to the nearest cent. */
-export function rushFee(subtotalCents: number): number {
-  return Math.round((subtotalCents * RUSH_PCT) / 100);
+/** Rush fee: rushPct percent of the subtotal, rounded to the nearest cent. */
+export function rushFee(subtotalCents: number, rushPct: number = DEFAULT_RUSH_PCT): number {
+  return Math.round((subtotalCents * rushPct) / 100);
 }
 
 /** Bags billed: the real count, but never fewer than the minimum (the price never goes below the 2-bag minimum). */
@@ -60,7 +80,7 @@ export function billedBags(bags: number, minBags: number): number {
 
 /**
  * Subtotal = billed bags x per-bag price (fewer than the minimum are billed as the minimum; there is no
- * under-minimum fee any more), plus specialty items. Rush adds RUSH_PCT percent of that subtotal, rounded to
+ * under-minimum fee any more), plus specialty items. Rush adds rushPct percent of that subtotal, rounded to
  * the nearest cent. Total = subtotal + rush fee.
  * Platform keeps platform_fee_pct of the total (rounded to the nearest cent); the Linen Concierge gets the rest,
  * so the Linen Concierge's share includes the rush fee and the specialty items.
@@ -70,7 +90,7 @@ export function priceOrder(input: PricingInput): OrderPricing {
   const deliveryFeeCents = 0;
   const specialtyCents = specialtyTotal(input.specialtyItems);
   const subtotal = bagsCents + deliveryFeeCents + specialtyCents;
-  const rushFeeCents = input.rush ? rushFee(subtotal) : 0;
+  const rushFeeCents = input.rush ? rushFee(subtotal, input.rushPct ?? DEFAULT_RUSH_PCT) : 0;
   const totalCents = subtotal + rushFeeCents;
   const platformFeeCents = Math.round((totalCents * input.platformFeePct) / 100);
   return {
@@ -144,6 +164,8 @@ export type InvoiceLineOrder = {
   delivery_fee_cents: number;
   specialty_items: unknown;
   rush_fee_cents: number;
+  /** The Rush percent the order was booked at (missing on orders booked before it was stored: 25). */
+  rush_pct?: number | null;
 };
 
 /** The 2-bag minimum, when a caller has no settings at hand. */
@@ -171,7 +193,7 @@ export function invoiceLineItems(order: InvoiceLineOrder, locale: Locale = "en",
   for (const item of readSpecialtyItems(order.specialty_items)) {
     lines.push({ label: t("lineSpecialty", { item: specialtyLabel(item, locale), price: formatCents(item.unit_cents) }), cents: item.count * item.unit_cents });
   }
-  if (order.rush_fee_cents > 0) lines.push({ label: t("lineRush", { pct: RUSH_PCT }), cents: order.rush_fee_cents });
+  if (order.rush_fee_cents > 0) lines.push({ label: t("lineRush", { pct: orderRushPct(order) }), cents: order.rush_fee_cents });
   return lines;
 }
 

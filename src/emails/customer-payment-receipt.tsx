@@ -66,15 +66,15 @@ export default function CustomerPaymentReceipt({
 CustomerPaymentReceipt.PreviewProps = {
   firstName: "Alex",
   orderNumber: "A1B2C3D4",
-  amount: "$69.98",
+  amount: "$35.98",
   paidAt: "Dec 17, 2:18 PM",
   card: "Visa ending in 4242",
   kindLabel: "2-bag minimum, charged at booking",
   booking: true,
   pickup: "Fri, Dec 18, 2026, AM (8am to 12pm)",
   lines: [
-    { label: "2 bags at $34.99", amount: "$69.98" },
-    { label: "2-bag minimum, charged at booking", amount: "$69.98" },
+    { label: "2 bags at $17.99", amount: "$35.98" },
+    { label: "2-bag minimum, charged at booking", amount: "$35.98" },
   ],
   backLine: null,
   note: "If your Linen Concierge counts more than 2 bags or adds specialty items at pickup, we charge the difference to the same card.",

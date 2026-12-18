@@ -1,5 +1,5 @@
 import "server-only";
-import { buildSpecialtyItems, priceLateCancel, priceOrder, type SpecialtyItem, type SpecialtyKind } from "@/lib/pricing";
+import { buildSpecialtyItems, orderPlatformFeePct, orderRushPct, priceLateCancel, priceOrder, type SpecialtyItem, type SpecialtyKind } from "@/lib/pricing";
 import { getSettings, specialtyPrices, type AppSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
@@ -62,14 +62,15 @@ export async function logOrderEvent(e: {
 export function pricingFor(
   settings: AppSettings,
   bags: number,
-  opts: { perBagCents?: number; rush?: boolean; specialtyItems?: SpecialtyItem[] } = {},
+  opts: { perBagCents?: number; rush?: boolean; rushPct?: number; platformFeePct?: number; specialtyItems?: SpecialtyItem[] } = {},
 ) {
   return priceOrder({
     bags,
     perBagCents: opts.perBagCents ?? settings.per_bag_cents,
     minBags: settings.min_bags,
-    platformFeePct: settings.platform_fee_pct,
+    platformFeePct: opts.platformFeePct ?? settings.platform_fee_pct,
     rush: opts.rush ?? false,
+    rushPct: opts.rushPct ?? settings.rush_pct,
     specialtyItems: opts.specialtyItems ?? [],
   });
 }
@@ -179,7 +180,14 @@ export async function runnerAdvanceOrder(opts: {
     if (!Number.isFinite(bags) || bags < 1 || bags > 30) return { ok: false, message: tr("errBags") };
     const items = buildSpecialtyItems(opts.specialtyCounts ?? {}, specialtyPrices(settings));
     if (!items) return { ok: false, message: tr("errSpecialty") };
-    const p = pricingFor(settings, bags, { perBagCents: order.per_bag_cents, rush: order.rush, specialtyItems: items });
+    const p = pricingFor(settings, bags, {
+      perBagCents: order.per_bag_cents,
+      rush: order.rush,
+      // The percents the order was booked at, never today's settings: orders keep the prices they were booked at.
+      rushPct: orderRushPct(order),
+      platformFeePct: orderPlatformFeePct(order, settings),
+      specialtyItems: items,
+    });
     patch.actual_bags = bags;
     patch.delivery_fee_cents = p.deliveryFeeCents;
     patch.specialty_items = items;

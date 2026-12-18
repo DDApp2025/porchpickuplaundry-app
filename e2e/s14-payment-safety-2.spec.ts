@@ -65,10 +65,10 @@ test("Safety 2: payment_intent.succeeded before checkout.session.completed still
   expect(["pending", "waiting_for_runners"]).toContain(confirmed.status);
   expect(confirmed.stripe_payment_method_id).toBe(card);
 
-  // 3 bags: the extra $34.99 goes on that card.
+  // 3 bags: the extra $17.99 goes on that card.
   await acceptAndPickUp(page, runner.email, b.orderId, "3");
   const extra = (await paymentsOf(b.orderId)).find((p) => p.kind === "pickup_extra");
-  expect(extra).toMatchObject({ amount_cents: 3499, status: "succeeded" });
+  expect(extra).toMatchObject({ amount_cents: 1799, status: "succeeded" });
   await expect(page.getByTestId("charge-declined")).toHaveCount(0);
   // Charged at pickup: nothing to retry, so the order is not on the daily retry list.
   expect((await orderRow(b.orderId)).extra_charge_last_attempt_at).toBeNull();
@@ -81,8 +81,8 @@ test("Safety 2: a transfer whose answer was lost is found at Stripe and never pa
   const customer = await browser.newPage();
   const b = await bookAndPay(customer, request, { email: `${DECLINE_TAG}-lost-transfer-${Date.now()}@example.com` });
 
-  // 3 bags ($104.97, share 9027), the extra is declined; delivered with the balance unpaid: 86 percent of the
-  // $69.98 collected (6018) is sent, but Stripe's answer is lost.
+  // 3 bags ($53.97, share 4857), the extra is declined; delivered with the balance unpaid: 90 percent of the
+  // $35.98 collected (3238) is sent, but Stripe's answer is lost.
   await acceptAndPickUp(page, runner.email, b.orderId, "3");
   await expect(page.getByTestId("charge-declined")).toBeVisible();
   await page.getByRole("button", { name: "Start washing" }).click();
@@ -90,17 +90,17 @@ test("Safety 2: a transfer whose answer was lost is found at Stripe and never pa
   await page.getByRole("button", { name: "Mark delivered" }).click();
   await expect(page.getByTestId("order-status")).toContainText("Delivered");
   let rows = await transfersOf(b.orderId);
-  expect(rows).toEqual([{ part: 1, amount_cents: 6018, status: "failed" }]);
+  expect(rows).toEqual([{ part: 1, amount_cents: 3238, status: "failed" }]);
 
-  // The customer pays the balance: the share is now the whole 9027. The lost 6018 is found at Stripe and recorded
-  // as it was sent; only the other 3009 is sent. Never 6018 + 9027.
+  // The customer pays the balance: the share is now the whole 4857. The lost 3238 is found at Stripe and recorded
+  // as it was sent; only the other 1619 is sent. Never 3238 + 4857.
   await customer.goto(`/order/${b.orderId}/pay`);
-  await expect(customer.getByTestId("mock-checkout-amount")).toHaveText("$34.99");
+  await expect(customer.getByTestId("mock-checkout-amount")).toHaveText("$17.99");
   await payOnCheckout(customer, b.orderId);
   await customer.close();
   await expect.poll(() => transfersOf(b.orderId)).toEqual([
-    { part: 1, amount_cents: 6018, status: "transferred" },
-    { part: 2, amount_cents: 3009, status: "transferred" },
+    { part: 1, amount_cents: 3238, status: "transferred" },
+    { part: 2, amount_cents: 1619, status: "transferred" },
   ]);
   rows = await transfersOf(b.orderId);
   expect(rows.reduce((sum, r) => sum + r.amount_cents, 0)).toBe((await orderRow(b.orderId)).runner_payout_cents);
@@ -154,7 +154,7 @@ test("Safety 2: a pickup charge that resolves after an admin cancel refunds only
   await db.from("payments").update({ created_at: new Date(Date.now() - 2 * 60_000).toISOString() }).eq("id", extra.id);
   await cron(request);
   const after = await paymentsOf(b.orderId);
-  expect(after.find((p) => p.kind === "pickup_extra")).toMatchObject({ status: "succeeded", refunded_cents: 3499 });
+  expect(after.find((p) => p.kind === "pickup_extra")).toMatchObject({ status: "succeeded", refunded_cents: 1799 });
   expect(after.find((p) => p.kind === "booking")).toMatchObject({ status: "succeeded", refunded_cents: 0 });
 });
 
@@ -183,10 +183,10 @@ test("Safety 2: the cron sends a share that is due but was never sent, and the p
   await cron(request);
   await expect.poll(() => transfersOf(order.id)).toEqual([{ part: 1, amount_cents: 6020, status: "transferred" }]);
 
-  // A share partly sent (6018 of 9027, the rest waits for a balance) shows as Partly transferred, not Transferred.
+  // A share partly sent (3238 of 4857, the rest waits for a balance) shows as Partly transferred, not Transferred.
   const { order: partial, period } = await seedDeliveredOrderLastWeek(runner.id, "unpaid");
-  await db.from("orders").update({ runner_payout_cents: 9027 }).eq("id", partial.id);
-  await db.from("transfers").insert({ order_id: partial.id, part: 1, runner_id: runner.id, amount_cents: 6018, status: "transferred", stripe_transfer_id: `tr_e2e_${Date.now()}`, transferred_at: new Date().toISOString() });
+  await db.from("orders").update({ runner_payout_cents: 4857 }).eq("id", partial.id);
+  await db.from("transfers").insert({ order_id: partial.id, part: 1, runner_id: runner.id, amount_cents: 3238, status: "transferred", stripe_transfer_id: `tr_e2e_${Date.now()}`, transferred_at: new Date().toISOString() });
   await signInAsAdmin(page);
   await page.goto(`/admin/payouts?period=${period.start}`);
   await expect(page.getByTestId(`transfer-${partial.id}`).getByTestId("transfer-state")).toHaveText("Partly transferred");

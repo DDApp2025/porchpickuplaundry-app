@@ -137,7 +137,7 @@ describe("transfer decision", () => {
     now: new Date("2026-12-16T12:00:00Z"),
   };
 
-  it("transfers 86 percent (runner_payout_cents) of a delivered, paid order from the customer's charge", () => {
+  it("transfers 90 percent (runner_payout_cents) of a delivered, paid order from the customer's charge", () => {
     expect(decideTransfer(base)).toEqual({ action: "transfer", amountCents: 6230, destination: "acct_1", sourceTransaction: "ch_1" });
     expect(decideTransfer({ ...base, order: { ...base.order, status: "completed" } }).action).toBe("transfer");
   });
@@ -154,21 +154,23 @@ describe("transfer decision", () => {
     expect(decideTransfer({ ...base, order: { ...fee, status: "canceled", late_cancel_fee_cents: 0 } })).toMatchObject({ action: "skip" });
   });
 
-  it("card declined at pickup: after delivery pays 86 percent of what was collected, the rest once the balance is paid", () => {
-    // 3 bags: $104.97 total, payout 9027. Collected $69.98 at booking; the $34.99 extra was declined.
-    const order = { ...base.order, runner_payout_cents: 9027 };
-    const unpaid = { ...base, order, invoice: { ...base.invoice!, status: "unpaid" }, collectedCents: 6998, platformFeePct: 14 };
-    // 6998 - round(979.72) = 6018
+  it("card declined at pickup: after delivery pays 90 percent of what was collected, the rest once the balance is paid", () => {
+    // 3 bags: $53.97 total, payout 4857. Collected $35.98 at booking; the $17.99 extra was declined.
+    const order = { ...base.order, runner_payout_cents: 4857 };
+    const unpaid = { ...base, order, invoice: { ...base.invoice!, status: "unpaid" }, collectedCents: 3598, platformFeePct: 10 };
+    // 3598 - round(359.8) = 3238
+    expect(shareOfCollected(3598, 10, 4857)).toBe(3238);
+    // An order booked at the old 14 percent keeps it: 6998 - round(979.72) = 6018
     expect(shareOfCollected(6998, 14, 9027)).toBe(6018);
-    expect(decideTransfer(unpaid)).toMatchObject({ action: "transfer", amountCents: 6018 });
+    expect(decideTransfer(unpaid)).toMatchObject({ action: "transfer", amountCents: 3238 });
     // That part sent: nothing more until the balance is paid.
-    const sentPart = { status: "transferred", updated_at: "2026-12-16T11:00:00Z", amount_cents: 6018 };
+    const sentPart = { status: "transferred", updated_at: "2026-12-16T11:00:00Z", amount_cents: 3238 };
     expect(decideTransfer({ ...unpaid, existing: sentPart })).toMatchObject({ action: "skip" });
-    // Balance paid: the whole share is due (the transfer code sends the 3009 still owed).
-    expect(decideTransfer({ ...unpaid, invoice: base.invoice, existing: sentPart, collectedCents: 10497 })).toMatchObject({ action: "transfer", amountCents: 9027 });
+    // Balance paid: the whole share is due (the transfer code sends the 1619 still owed).
+    expect(decideTransfer({ ...unpaid, invoice: base.invoice, existing: sentPart, collectedCents: 5397 })).toMatchObject({ action: "transfer", amountCents: 4857 });
     // Not delivered yet: nothing.
     expect(decideTransfer({ ...unpaid, order: { ...order, status: "washing" } })).toMatchObject({ action: "skip" });
-    expect(shareOfCollected(0, 14, 9027)).toBe(0);
+    expect(shareOfCollected(0, 10, 4857)).toBe(0);
   });
 
   it("never transfers twice", () => {
@@ -217,37 +219,37 @@ describe("transfer idempotency key", () => {
 
 describe("transfer parts", () => {
   it("sends the share from one charge when it fits", () => {
-    expect(planTransferParts(6018, [{ chargeId: "ch_1", netCents: 6998 }], [])).toEqual([{ sourceTransaction: "ch_1", amountCents: 6018 }]);
+    expect(planTransferParts(3238, [{ chargeId: "ch_1", netCents: 3598 }], [])).toEqual([{ sourceTransaction: "ch_1", amountCents: 3238 }]);
   });
 
   it("splits the share across the booking charge and the extra charge at pickup", () => {
-    // 4 bags: $139.96 total, $69.98 at booking + $69.98 at pickup; Linen Concierge 86 percent = $120.37.
-    const parts = planTransferParts(12037, [{ chargeId: "ch_booking", netCents: 6998 }, { chargeId: "ch_extra", netCents: 6998 }], []);
+    // 4 bags: $71.96 total, $35.98 at booking + $35.98 at pickup; Linen Concierge 90 percent = $64.76.
+    const parts = planTransferParts(6476, [{ chargeId: "ch_booking", netCents: 3598 }, { chargeId: "ch_extra", netCents: 3598 }], []);
     expect(parts).toEqual([
-      { sourceTransaction: "ch_booking", amountCents: 6998 },
-      { sourceTransaction: "ch_extra", amountCents: 5039 },
+      { sourceTransaction: "ch_booking", amountCents: 3598 },
+      { sourceTransaction: "ch_extra", amountCents: 2878 },
     ]);
   });
 
   it("only sends what is left after parts already sent", () => {
-    const parts = planTransferParts(12037, [{ chargeId: "ch_booking", netCents: 6998 }, { chargeId: "ch_extra", netCents: 6998 }], [{ amountCents: 6998, sourceTransaction: "ch_booking" }]);
-    expect(parts).toEqual([{ sourceTransaction: "ch_extra", amountCents: 5039 }]);
+    const parts = planTransferParts(6476, [{ chargeId: "ch_booking", netCents: 3598 }, { chargeId: "ch_extra", netCents: 3598 }], [{ amountCents: 3598, sourceTransaction: "ch_booking" }]);
+    expect(parts).toEqual([{ sourceTransaction: "ch_extra", amountCents: 2878 }]);
     expect(planTransferParts(700, [{ chargeId: "ch_1", netCents: 1000 }], [{ amountCents: 700, sourceTransaction: "ch_1" }])).toEqual([]);
   });
 
   it("after a part payment, the rest is one transfer from the balance charge", () => {
-    const parts = planTransferParts(9027, [{ chargeId: "ch_booking", netCents: 6998 }, { chargeId: "ch_balance", netCents: 3499 }], [{ amountCents: 6018, sourceTransaction: "ch_booking" }]);
-    expect(parts).toEqual([{ sourceTransaction: "ch_balance", amountCents: 3009 }]);
+    const parts = planTransferParts(4857, [{ chargeId: "ch_booking", netCents: 3598 }, { chargeId: "ch_balance", netCents: 1799 }], [{ amountCents: 3238, sourceTransaction: "ch_booking" }]);
+    expect(parts).toEqual([{ sourceTransaction: "ch_balance", amountCents: 1619 }]);
   });
 
   it("sends what no charge covers without a source (an invoice paid outside Stripe)", () => {
-    expect(planTransferParts(6018, [], [])).toEqual([{ sourceTransaction: null, amountCents: 6018 }]);
+    expect(planTransferParts(3238, [], [])).toEqual([{ sourceTransaction: null, amountCents: 3238 }]);
   });
 
   it("reads the parts as one line", () => {
     const row = (status: string, amount: number, id: string | null) => ({ status, amount_cents: amount, stripe_transfer_id: id, failure_reason: null, transferred_at: id ? "2026-12-17T10:00:00Z" : null, updated_at: "2026-12-17T10:00:00Z" });
-    expect(combineTransfers([row("transferred", 6998, "tr_1"), row("transferred", 5039, "tr_2")])).toMatchObject({ status: "transferred", amount_cents: 12037, stripe_transfer_id: "tr_1, tr_2" });
-    expect(combineTransfers([row("transferred", 6998, "tr_1"), row("failed", 5039, null)])).toMatchObject({ status: "failed", amount_cents: 12037 });
+    expect(combineTransfers([row("transferred", 3598, "tr_1"), row("transferred", 2878, "tr_2")])).toMatchObject({ status: "transferred", amount_cents: 6476, stripe_transfer_id: "tr_1, tr_2" });
+    expect(combineTransfers([row("transferred", 3598, "tr_1"), row("failed", 2878, null)])).toMatchObject({ status: "failed", amount_cents: 6476 });
     expect(combineTransfers([])).toBeNull();
   });
 });

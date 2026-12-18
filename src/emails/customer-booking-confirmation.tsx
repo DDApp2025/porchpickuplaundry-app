@@ -10,6 +10,8 @@ export type CustomerBookingConfirmationProps = {
   windowLabel: string;
   bags: string;
   rush: boolean;
+  /** The Rush percent the order was booked at (100: double the regular price). */
+  rushPct?: number;
   /** For a Rush order, when it comes back, like "by 8 PM on Fri, Dec 18, 2026". */
   rushReturn?: string | null;
   estimatedTotal: string;
@@ -35,6 +37,7 @@ export default function CustomerBookingConfirmation({
   windowLabel,
   bags,
   rush,
+  rushPct = 100,
   rushReturn,
   estimatedTotal,
   paidToday,
@@ -54,7 +57,7 @@ export default function CustomerBookingConfirmation({
           [t("rowPickupDay"), pickupDate],
           [t("rowPickupWindow"), windowLabel],
           [t("rowBags"), bags],
-          [t("rowRushService"), rush ? t("bkRushYes") : t("no")],
+          [t("rowRushService"), rush ? t("bkRushYes", { pct: rushPct }) : t("no")],
           ...(rush && rushReturn ? [[t("rowEstimatedReturn"), rushReturn] as [string, string]] : []),
           [t("rowEstimatedTotal"), estimatedTotal],
           [t("rowPaidToday"), paidToday],
@@ -79,8 +82,8 @@ CustomerBookingConfirmation.PreviewProps = {
   bags: "3 bags",
   rush: false,
   rushReturn: null,
-  estimatedTotal: "$104.97",
-  paidToday: "$69.98",
+  estimatedTotal: "$53.97",
+  paidToday: "$35.98",
   statusUrl: "https://app.porchpickuplaundry.com/auth/verify?token=example",
   ttlMinutes: 30,
   state: "pending",

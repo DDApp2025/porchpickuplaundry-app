@@ -4,6 +4,8 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 
 ## Part A: Fix the gaps in the code
 
+- [x] Section 11, new pricing (Robert, 2026-12-17 5:17 PM): $17.99 per bag, 2-bag minimum $35.98, Rush is double the regular price ($71.96 for 2 bags), Linen Concierge 90 percent, platform 10 percent, specialty items unchanged. Settings, pages, emails, Linen Concierge ad, admin settings, legal drafts, marketing site (app-backend-form) and docs. Orders store the prices and percents they were booked at. Database update: `20261217000010_new_pricing.sql`. The older lines below that mention 14, 86, 25 percent Rush or $60.20 are history.
+
 - [x] Item 0: platform keeps 14 percent, Linen Concierge gets 86, in the live setting, the default for a new database, every page, email, test and doc
 - [x] Item 14: Rush means same day (morning pickup, back by 8 PM; book by 8 PM the evening before; late Rush flagged and emailed to admins)
 - [x] Item 15: fixed specialty prices on the website ($30, $20, $15), live
@@ -48,7 +50,7 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
 - [x] Fixed: the Available list refresh failed (route path left behind by the rename)
 - [x] Rush test booking made (order 578167D6, customer info+testcustomer@nraai.com)
 - [ ] Waiting on Robert: set "Linen Concierges needed to launch" to 1 in /admin/settings for the test (it holds bookings until 3 are ready), and set it back to 3 afterward
-- [ ] With upfront card payments: booking payment and receipt page, accept, picked up with a specialty item (automatic extra charge and receipt), a declined extra charge and the Pay link, a cancel refund, delivered and 86 percent payout, reply-to check, clean up test data
+- [ ] With upfront card payments: booking payment and receipt page, accept, picked up with a specialty item (automatic extra charge and receipt), a declined extra charge and the Pay link, a cancel refund, delivered and 90 percent payout, reply-to check, clean up test data
 
 ## Part E: Go live
 
@@ -83,16 +85,16 @@ Tracks `LAUNCH_PLAN.md`. Updated 2026-12-17.
   - Privacy Policy 1: cookie sentence now points to Section 7
   - Privacy Policy 3: two new paragraphs (what the assigned Linen Concierge sees and may do with it; what we give Stripe for payouts)
   - Privacy Policy 3: first bullet corrected to match the app. Before accepting, Linen Concierges see only ZIP and area, date and window, estimated bags and Rush; name, phone and street only after they accept
-  - Upfront card payments, added 2026-12-17 (price $34.99 per bag, 2-bag minimum $69.98, Rush minimum $87.48, no under-2-bags fee), each marked [ATTORNEY REVIEW]:
+  - Upfront card payments, added 2026-12-17, with the new pricing of 2026-12-17 5:17 PM (price $17.99 per bag, 2-bag minimum $35.98, Rush is double the regular price so the Rush minimum is $71.96, Linen Concierge 90 percent and platform 10 percent, no under-2-bags fee), each marked [ATTORNEY REVIEW]:
   - Terms of Service 1: the ZIP is checked before payment; outside the service area no booking is taken and nothing is charged; the customer may leave email and ZIP for when we expand
   - Terms of Service 2.2: booking confirmed only after the booking payment succeeds
   - Terms of Service 3.1 and 3.2: new prices, fewer than 2 bags billed as the 2-bag minimum, specialty items and Rush, the price never goes down
   - Terms of Service 4.1 to 4.6 (replaces old 4.1 to 4.3): authorization to charge the card at booking (one reminder after 1 hour, unpaid bookings canceled after 24 hours), to save the card with Stripe, and to charge the saved card automatically at pickup for extra bags or specialty items; card payments only; a receipt after each charge; if the extra charge fails, the Linen Concierge still takes the laundry, we email a Pay link, retry the saved card once a day for 3 days with an email each time, the customer must pay within [PAYMENT TERMS] and cannot book again until it is paid. Look most closely at the automatic charge authorization in 4.3
   - Terms of Service 5.1 to 5.6 (replaces old 5.1 to 5.3): full refund before a Linen Concierge accepts; after acceptance and before pickup, refund minus the $10 late cancel fee; no refund after pickup; no show keeps $10 and refunds the rest; our cancels follow the same rules; refunds per 9.2
   - Terms of Service 9.2: refunds to the card paid with, newest charge first; 10.1: card only wording; 11.1 and 12.1: receipts added to electronic notices and transactional emails
-  - Contractor agreement 6.1: $34.99 per bag, fewer than 2 bags billed as the 2-bag minimum, under-minimum delivery fee removed
+  - Contractor agreement 6.1: 90 percent to the Linen Concierge, 10 percent platform fee (the platform pays card fees), $17.99 per bag, fewer than 2 bags billed as the 2-bag minimum, Rush is double the regular price, each order keeps the prices it was booked at, under-minimum delivery fee removed
   - Contractor agreement 6.2: the $10 late cancel or no show fee is kept from the customer's booking payment
-  - Contractor agreement 6.4: at delivery the Linen Concierge is paid 86 percent of the amount collected so far, and the rest when the customer pays a declined balance
+  - Contractor agreement 6.4: at delivery the Linen Concierge is paid 90 percent of the amount collected so far, and the rest when the customer pays a declined balance
   - Contractor agreement 6.5: customers pay by card only, charged at booking and automatically at pickup; if the extra charge is declined the Linen Concierge still takes the bags
   - Privacy Policy 1: Stripe saves the customer's card; what Stripe shares with us (customer and card identifiers, brand, last 4, receipt link); Privacy Policy 3: Stripe listed for card payments and saved cards, not bank accounts
   - Privacy Policy 1 and 2: expansion email list (email and ZIP of people outside the service area, used only to tell them when we serve their area, removed on request). Question for the attorney: whether the "we now serve your area" email is a commercial message under CAN-SPAM (Privacy Policy 8 and Terms 12.2 say we send no marketing emails), and how long to keep the list

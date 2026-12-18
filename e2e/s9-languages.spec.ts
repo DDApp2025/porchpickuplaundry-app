@@ -35,7 +35,7 @@ test("Languages: the switch changes the page and the choice is remembered", asyn
   await sw.getByRole("button", { name: "Español" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(ES_HEADLINE);
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
-  await expect(page.getByTestId("runner-stat")).toHaveText(["$60.18", "86%", "$0"]);
+  await expect(page.getByTestId("runner-stat")).toHaveText(["$32.38", "90%", "$0"]);
 
   // Remembered after a reload and on other pages.
   await page.reload();

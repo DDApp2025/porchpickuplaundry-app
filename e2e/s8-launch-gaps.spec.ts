@@ -38,9 +38,12 @@ test("Launch: home page advertises to Linen Concierges with numbers from setting
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Get paid to do laundry from home.");
   await expect(page.getByText("BECOME A LINEN CONCIERGE")).toBeVisible();
-  // Default settings: $34.99 per bag, 2 bag minimum, 14 percent platform fee: 86 percent of $69.98 is $60.18.
-  await expect(page.getByTestId("runner-stat")).toHaveText(["$60.18", "86%", "$0"]);
-  await expect(page.getByText("You keep 86% of every order.")).toBeVisible();
+  // Default settings: $17.99 per bag, 2 bag minimum, 10 percent platform fee: 90 percent of $35.98 is $32.38
+  // ($16.19 per bag), and Rush pays double.
+  await expect(page.getByTestId("runner-stat")).toHaveText(["$32.38", "90%", "$0"]);
+  await expect(page.getByText("Your pay on a standard 2-bag order ($16.19 per bag)").last()).toBeVisible();
+  await expect(page.getByText("You keep 90% of every order.")).toBeVisible();
+  await expect(page.getByText("Rush orders pay double.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Apply now" })).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Apply now" }).first()).toHaveAttribute("href", "/apply");
   await expect(page.getByRole("link", { name: "Linen Concierge sign in" })).toHaveAttribute("href", "/concierge/login");
@@ -53,7 +56,7 @@ test("Launch: home page advertises to Linen Concierges with numbers from setting
 
   await page.goto("/apply");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Get paid to do laundry from home.");
-  await expect(page.getByTestId("runner-stat")).toHaveText(["$60.18", "86%", "$0"]);
+  await expect(page.getByTestId("runner-stat")).toHaveText(["$32.38", "90%", "$0"]);
   await expect(page.getByRole("heading", { name: "Your application" })).toBeVisible();
 });
 
@@ -70,7 +73,7 @@ test("Launch: a Linen Concierge application emails every admin", async ({ page }
   expect(received.body_text.toLowerCase()).not.toContain("text us");
 });
 
-test("Launch: a Rush booking is priced 25 percent higher, charged in full at booking, and emails every admin", async ({ page, request }) => {
+test("Launch: a Rush booking is priced at double the regular price, charged in full at booking, and emails every admin", async ({ page, request }) => {
   const email = uniqueEmail("s8-rush");
   const res = await request.post("/api/bookings", {
     multipart: {
@@ -91,16 +94,16 @@ test("Launch: a Rush booking is priced 25 percent higher, charged in full at boo
   });
   expect(res.status()).toBe(201);
   const { orderId, checkoutUrl } = await res.json();
-  const { data: order } = await service().from("orders").select("rush, rush_fee_cents, total_cents, runner_payout_cents").eq("id", orderId).single();
-  // 2 bags x $34.99 = $69.98, rush 25 percent = $17.495 rounded to $17.50, total $87.48,
-  // Linen Concierge 86 percent = 8748 - round(1224.72) = 7523.
-  expect(order).toMatchObject({ rush: true, rush_fee_cents: 1750, total_cents: 8748, runner_payout_cents: 7523 });
+  const { data: order } = await service().from("orders").select("rush, rush_fee_cents, total_cents, platform_fee_cents, runner_payout_cents").eq("id", orderId).single();
+  // 2 bags x $17.99 = $35.98, Rush doubles it: total $71.96,
+  // Linen Concierge 90 percent = 7196 - round(719.6) = 6476. Platform keeps $7.20.
+  expect(order).toMatchObject({ rush: true, rush_fee_cents: 3598, total_cents: 7196, platform_fee_cents: 720, runner_payout_cents: 6476 });
   // No admin alert or confirmation until the card payment goes through.
   expect(await emailsFor({ template: "admin-new-booking", relatedOrderId: orderId }, 2)).toHaveLength(0);
   await page.goto(checkoutUrl);
-  await expect(page.getByTestId("mock-checkout-amount")).toHaveText("$87.48");
+  await expect(page.getByTestId("mock-checkout-amount")).toHaveText("$71.96");
   await payOnCheckout(page, orderId);
-  expect((await paymentsOf(orderId))[0]).toMatchObject({ kind: "booking", amount_cents: 8748, status: "succeeded" });
+  expect((await paymentsOf(orderId))[0]).toMatchObject({ kind: "booking", amount_cents: 7196, status: "succeeded" });
 
   const alerts = await emailsFor({ template: "admin-new-booking", relatedOrderId: orderId });
   expect(alerts.map((m) => m.to_email).sort()).toEqual((await adminEmails()).sort());
@@ -108,7 +111,8 @@ test("Launch: a Rush booking is priced 25 percent higher, charged in full at boo
 
   const confirmation = await latestEmail(email, { template: "customer-booking-confirmation" });
   expect(confirmation.body_text).toContain("Rush service");
-  expect(confirmation.body_text).toContain("$87.48");
+  expect(confirmation.body_text).toContain("$71.96");
+  expect(confirmation.body_text).toContain("Yes (+100 percent)");
   expect(confirmation.body_text).toContain("info@nraai.com");
   expect(confirmation.body_text.toLowerCase()).not.toContain("text us");
 });
@@ -142,12 +146,14 @@ test("Launch: Linen Concierge sees Rush before accepting and adds specialty item
       window: "am",
       estimated_bags: 2,
       status: "pending",
-      per_bag_cents: 3499,
+      per_bag_cents: 1799,
+      rush_pct: 100,
+      platform_fee_pct: 10,
       rush: true,
-      rush_fee_cents: 1750,
-      total_cents: 8748,
-      platform_fee_cents: 1225,
-      runner_payout_cents: 7523,
+      rush_fee_cents: 3598,
+      total_cents: 7196,
+      platform_fee_cents: 720,
+      runner_payout_cents: 6476,
       source: "e2e",
     })
     .select("id")
@@ -159,38 +165,38 @@ test("Launch: Linen Concierge sees Rush before accepting and adds specialty item
   const card = page.getByTestId(`available-order-${orderId}`);
   await expect(card.getByTestId("rush-badge")).toHaveText("RUSH");
   await expect(card.getByTestId("rush-deadline")).toContainText("RUSH: return by 8 PM on");
-  await expect(card).toContainText("$75.23");
+  await expect(card).toContainText("$64.76");
   await card.getByRole("button", { name: "Accept" }).click();
   await expect(page).toHaveURL(new RegExp(`/concierge/order/${orderId}`));
   await expect(page.getByTestId("rush-badge")).toBeVisible();
   await expect(page.getByTestId("rush-deadline")).toContainText("RUSH: return by 8 PM on");
 
   // (An order inserted without a card payment, as booked before upfront payments: the Pay link flow.)
-  // 3 bags ($104.97) + 1 comforter ($30) + 2 dog beds ($40) = $174.97, rush 25 percent = round(4374.25) = $43.74,
-  // total $218.71. Linen Concierge 86 percent: 21871 - round(21871 x 0.14 = 3061.94) = 18809 cents.
+  // 3 bags ($53.97) + 1 comforter ($30) + 2 dog beds ($40) = $123.97, Rush doubles it: $123.97 more,
+  // total $247.94. Linen Concierge 90 percent: 24794 - round(24794 x 0.10 = 2479.4) = 22315 cents.
   await page.getByLabel("How many bags did you pick up?").fill("3");
   await page.getByLabel("Number of comforters").fill("1");
   await page.getByLabel("Number of dog beds").fill("2");
   await page.getByRole("button", { name: "Mark picked up" }).click();
   await expect(page.getByTestId("order-status")).toContainText("Picked up");
-  await expect(page.getByTestId("order-earns")).toHaveText("$188.09");
+  await expect(page.getByTestId("order-earns")).toHaveText("$223.15");
   await expect(page.getByText("1 Comforter at $30.00")).toBeVisible();
   await expect(page.getByText("2 Dog beds at $20.00")).toBeVisible();
 
   const { data: saved } = await db.from("orders").select("specialty_cents, rush_fee_cents, total_cents, runner_payout_cents, specialty_items").eq("id", orderId).single();
-  expect(saved).toMatchObject({ specialty_cents: 7000, rush_fee_cents: 4374, total_cents: 21871, runner_payout_cents: 18809 });
+  expect(saved).toMatchObject({ specialty_cents: 7000, rush_fee_cents: 12397, total_cents: 24794, runner_payout_cents: 22315 });
   expect(saved?.specialty_items).toEqual([
     { kind: "comforter", label: "Comforter", count: 1, unit_cents: 3000 },
     { kind: "dog_bed", label: "Dog bed", count: 2, unit_cents: 2000 },
   ]);
   const { data: invoice } = await db.from("invoices").select("amount_cents").eq("order_id", orderId).single();
-  expect(invoice?.amount_cents).toBe(21871);
+  expect(invoice?.amount_cents).toBe(24794);
 
   const mail = await latestEmail(customerEmail, { template: "customer-order-picked-up" });
   expect(mail.body_text).toContain("1 Comforter at $30.00");
   expect(mail.body_text).toContain("2 Dog beds at $20.00");
-  expect(mail.body_text).toContain("Rush service (+25 percent)");
-  expect(mail.body_text).toContain("$218.71");
+  expect(mail.body_text).toContain("Rush service (+100 percent)");
+  expect(mail.body_text).toContain("$247.94");
   expect(mail.body_text).toContain(`/order/${orderId}/pay`);
 });
 
@@ -232,9 +238,9 @@ test("Launch: scheduled jobs need the cron secret; unaccepted orders alert admin
       window: "pm",
       estimated_bags: 2,
       status: "pending",
-      total_cents: 6998,
-      platform_fee_cents: 980,
-      runner_payout_cents: 6018,
+      total_cents: 3598,
+      platform_fee_cents: 360,
+      runner_payout_cents: 3238,
       source: "e2e",
     })
     .select("id, pending_since")
@@ -281,8 +287,8 @@ test("Rush: a Rush order not delivered by 8 PM shows late and alerts admins once
     .from("orders")
     .insert({
       name: "Lee Late", phone: "7025550144", email: customerEmail, street: "2 Late Ln", city: "Las Vegas", state: "NV", zip: "89101",
-      pickup_date: vegasDays(-1), window: "am", estimated_bags: 2, status: "washing", per_bag_cents: 3499,
-      rush: true, rush_fee_cents: 1750, total_cents: 8748, platform_fee_cents: 1225, runner_payout_cents: 7523, source: "e2e",
+      pickup_date: vegasDays(-1), window: "am", estimated_bags: 2, status: "washing", per_bag_cents: 1799,
+      rush: true, rush_pct: 100, platform_fee_pct: 10, rush_fee_cents: 3598, total_cents: 7196, platform_fee_cents: 720, runner_payout_cents: 6476, source: "e2e",
     })
     .select("id")
     .single();

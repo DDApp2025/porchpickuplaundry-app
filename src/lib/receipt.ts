@@ -6,7 +6,7 @@ import { formatDate, formatDateTime, windowLabel } from "@/lib/format";
 import { invoiceNumber } from "@/lib/order-notifications";
 import { orderNumber, type OrderRow } from "@/lib/orders";
 import { loadPayments, paymentNet, type PaymentRow } from "@/lib/payments";
-import { billedBags, formatCents, invoiceLineItems, RUSH_PCT, rushFee } from "@/lib/pricing";
+import { billedBags, formatCents, invoiceLineItems, orderRushPct, rushFee } from "@/lib/pricing";
 import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -84,7 +84,7 @@ export async function buildReceipt(order: OrderRow, payment: PaymentRow, locale:
     const min = settings.min_bags;
     const bagsCents = billedBags(min, min) * order.per_bag_cents;
     lines.push({ label: t("lineBagsMany", { count: min, price: formatCents(order.per_bag_cents) }), amount: formatCents(bagsCents) });
-    if (order.rush) lines.push({ label: t("lineRush", { pct: RUSH_PCT }), amount: formatCents(rushFee(bagsCents)) });
+    if (order.rush) lines.push({ label: t("lineRush", { pct: orderRushPct(order) }), amount: formatCents(rushFee(bagsCents, orderRushPct(order))) });
     lines.push({ label: t("receiptKindBooking"), amount: formatCents(payment.amount_cents), strong: true });
     note = t("receiptFinalNote", { min });
   } else {

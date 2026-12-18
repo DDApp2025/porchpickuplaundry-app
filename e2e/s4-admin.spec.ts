@@ -28,7 +28,7 @@ test("Session 4: admin home, payout report, invoices and settings", async ({ pag
   await expect(line.getByTestId("transfer-state")).toHaveText("Waiting for customer payment");
   await expect(line.getByTestId("transfer-amount")).toHaveText("$60.20");
 
-  // Invoice: mark paid outside Stripe (escape hatch). The order completes and the Linen Concierge's 86 percent is
+  // Invoice: mark paid outside Stripe (escape hatch). The order completes and the Linen Concierge's share (stored on this older order) is
   // transferred through Stripe (the test fake).
   await page.goto("/admin/invoices");
   const inv = page.getByTestId(`invoice-${order.id}`);

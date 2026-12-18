@@ -36,6 +36,7 @@ export async function saveSettingsAction(_prev: ActionResult | null, formData: F
 
     const platformFeePct = wholeNumber("Platform fee percent", formData.get("platform_fee_pct"), 0, 50);
     const perBag = dollarsToCents("Price per bag", formData.get("per_bag"), { min: 100 });
+    const rushPct = wholeNumber("Rush extra percent", formData.get("rush_pct"), 0, 300);
     const minBags = wholeNumber("Minimum bags", formData.get("min_bags"), 1, 10);
     const lateFee = dollarsToCents("Late cancel fee", formData.get("late_cancel_fee"));
     const lateRunner = dollarsToCents("Linen Concierge share of the late cancel fee", formData.get("late_cancel_runner"));
@@ -62,6 +63,7 @@ export async function saveSettingsAction(_prev: ActionResult | null, formData: F
     const next: Partial<AppSettings> = {
       platform_fee_pct: platformFeePct,
       per_bag_cents: perBag,
+      rush_pct: rushPct,
       min_bags: minBags,
       late_cancel_fee_cents: lateFee,
       late_cancel_runner_cents: lateRunner,

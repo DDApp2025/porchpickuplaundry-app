@@ -5,6 +5,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 export type AppSettings = {
   platform_fee_pct: number;
   per_bag_cents: number;
+  /** Rush adds this percent of the subtotal (100: Rush is double the regular price). */
+  rush_pct: number;
   min_bags: number;
   late_cancel_fee_cents: number;
   late_cancel_runner_cents: number;
@@ -18,8 +20,9 @@ export type AppSettings = {
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  platform_fee_pct: 14,
-  per_bag_cents: 3499,
+  platform_fee_pct: 10,
+  per_bag_cents: 1799,
+  rush_pct: 100,
   min_bags: 2,
   late_cancel_fee_cents: 1000,
   late_cancel_runner_cents: 700,

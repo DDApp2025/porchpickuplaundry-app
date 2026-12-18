@@ -25,7 +25,7 @@ Actualmente damos servicio en Las Vegas, Henderson, Summerlin y North Las Vegas,
 
 ## 3. Precios
 
-3.1 El precio es de $34.99 por bolsa. El pedido mínimo es de 2 bolsas ($69.98). Si usted tiene menos de 2 bolsas, su pedido se cobra como el mínimo de 2 bolsas. Los artículos especiales, como edredones, camas para perro y cobijas grandes, se agregan al recoger a los precios publicados. El servicio Rush, si usted lo elige, agrega el 25 por ciento del subtotal del pedido (bolsas y artículos especiales). El mínimo de 2 bolsas con Rush es de $87.48. **[REVISIÓN DEL ABOGADO]**
+3.1 El precio es de $17.99 por bolsa. El pedido mínimo es de 2 bolsas ($35.98). Si usted tiene menos de 2 bolsas, su pedido se cobra como el mínimo de 2 bolsas. Los artículos especiales, como edredones, camas para perro y cobijas grandes, se agregan al recoger a los precios publicados. El servicio Rush, si usted lo elige, duplica el precio: agrega una cantidad igual al subtotal del pedido (bolsas y artículos especiales). El mínimo de 2 bolsas con Rush es de $71.96. **[REVISIÓN DEL ABOGADO]**
 
 3.2 El precio final se basa en el número de bolsas y en los artículos especiales que el Linen Concierge cuenta al recoger. Le enviaremos el conteo por correo electrónico. El precio nunca baja: el precio final nunca es menor que el mínimo de 2 bolsas que usted pagó al reservar. **[REVISIÓN DEL ABOGADO]**
 
@@ -33,7 +33,7 @@ Actualmente damos servicio en Las Vegas, Henderson, Summerlin y North Las Vegas,
 
 ## 4. Pago
 
-4.1 Al hacer su reserva, usted nos autoriza a cobrar a su tarjeta el mínimo de 2 bolsas ($69.98, o $87.48 con Rush). Su reserva queda confirmada solo después de que este pago se realiza con éxito. Si usted no ha pagado 1 hora después de reservar, le enviamos un solo recordatorio por correo electrónico. Si el pago no se completa dentro de las 24 horas, cancelamos la reserva. No se cobró nada, así que no corresponde ningún reembolso. **[REVISIÓN DEL ABOGADO]**
+4.1 Al hacer su reserva, usted nos autoriza a cobrar a su tarjeta el mínimo de 2 bolsas ($35.98, o $71.96 con Rush). Su reserva queda confirmada solo después de que este pago se realiza con éxito. Si usted no ha pagado 1 hora después de reservar, le enviamos un solo recordatorio por correo electrónico. Si el pago no se completa dentro de las 24 horas, cancelamos la reserva. No se cobró nada, así que no corresponde ningún reembolso. **[REVISIÓN DEL ABOGADO]**
 
 4.2 Usted nos autoriza a guardar la tarjeta con la que paga, con Stripe, Inc., para que podamos hacer el cargo de la Sección 4.3 sin volver a pedirle permiso. Los pagos los procesa Stripe, que tiene sus propios términos y su propia política de privacidad. Nosotros no vemos ni guardamos el número completo de su tarjeta. **[REVISIÓN DEL ABOGADO]**
 

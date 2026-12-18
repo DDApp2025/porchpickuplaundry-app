@@ -75,11 +75,13 @@ test("Session 5: booking API accepts the marketing form fields with CORS and ret
   expect(order?.status).toBe("awaiting_payment");
   expect(order?.estimated_bags).toBe(3);
   expect(order?.window).toBe("am");
-  // 3 bags x $34.99 = $104.97 (estimate); Linen Concierge 86 percent = 10497 - round(1469.58) = 9027.
-  expect(order?.total_cents).toBe(10497);
-  expect(order?.runner_payout_cents).toBe(9027);
-  // Charged now: the 2-bag minimum, $69.98.
-  expect((await paymentsOf(json.orderId))[0]).toMatchObject({ kind: "booking", amount_cents: 6998, status: "pending" });
+  // 3 bags x $17.99 = $53.97 (estimate); Linen Concierge 90 percent = 5397 - round(539.7) = 4857.
+  expect(order?.total_cents).toBe(5397);
+  expect(order?.runner_payout_cents).toBe(4857);
+  // The order keeps the percents it was booked at.
+  expect(order).toMatchObject({ per_bag_cents: 1799, rush_pct: 100, platform_fee_pct: 10 });
+  // Charged now: the 2-bag minimum, $35.98.
+  expect((await paymentsOf(json.orderId))[0]).toMatchObject({ kind: "booking", amount_cents: 3598, status: "pending" });
 
   // A form post without JSON goes straight to the payment page.
   const plain = await request.post("/api/bookings", { multipart: bookingForm(), headers: { Origin: MARKETING_ORIGIN }, maxRedirects: 0 });
@@ -182,7 +184,7 @@ test("Session 5: customer opens the status link, sees the order, and cancels for
   await expect(page.getByText("Your order is canceled.")).toBeVisible();
   const { data } = await service().from("orders").select("status, total_cents").eq("id", orderId).single();
   expect(data?.status).toBe("canceled");
-  expect((await paymentsOf(orderId))[0]).toMatchObject({ amount_cents: 6998, refunded_cents: 6998 });
+  expect((await paymentsOf(orderId))[0]).toMatchObject({ amount_cents: 3598, refunded_cents: 3598 });
 });
 
 /** An order booked before upfront payments (no card payment on file), straight into the database. */
@@ -192,7 +194,7 @@ async function legacyOrder(email: string, fields: Record<string, unknown> = {}) 
     .insert({
       name: "Lee Legacy", phone: "7025550142", email, street: "200 Fremont St", city: "Las Vegas", state: "NV", zip: "89101",
       pickup_date: tomorrow(), window: "am", estimated_bags: 2, status: "pending", per_bag_cents: 3500,
-      total_cents: 7000, platform_fee_cents: 980, runner_payout_cents: 6020, source: "e2e",
+      total_cents: 7000, platform_fee_cents: 980, runner_payout_cents: 6020, platform_fee_pct: 14, rush_pct: 25, source: "e2e",
       ...fields,
     })
     .select("id")
@@ -325,9 +327,9 @@ test.describe("Session 5: marketing site form", () => {
     await fillMarketingForm(page, email, { rush: true });
     await expectSentToPayment(page);
     const { data } = await service().from("orders").select("id, rush, rush_fee_cents, total_cents").eq("email", email).single();
-    // $69.98 + 25 percent ($17.495, rounded to $17.50) = $87.48, all charged at booking.
-    expect(data).toMatchObject({ rush: true, rush_fee_cents: 1750, total_cents: 8748 });
-    expect((await paymentsOf(data!.id))[0]).toMatchObject({ kind: "booking", amount_cents: 8748 });
+    // Rush is double: $35.98 + $35.98 = $71.96, all charged at booking.
+    expect(data).toMatchObject({ rush: true, rush_fee_cents: 3598, total_cents: 7196 });
+    expect((await paymentsOf(data!.id))[0]).toMatchObject({ kind: "booking", amount_cents: 7196 });
   });
 
   test("outside the service area: no charge, the waitlist box takes the email", async ({ page, baseURL }) => {
@@ -368,16 +370,16 @@ test("Session 5: after paying, a Rush order in Spanish shows a receipt with the 
   const { orderId } = await res.json();
   const runner = await seedApprovedRunner("s5-receipt-runner", ["89101"]);
   const db = service();
-  // An order booked before upfront payments, picked up with 2 bags, Rush: $69.98 + 25 percent = $87.48, invoiced at pickup.
+  // An order invoiced at pickup (no booking payment on file), picked up with 2 bags, Rush: $35.98 doubled = $71.96.
   await db
     .from("orders")
     .update({
       status: "picked_up", runner_id: runner.id, accepted_at: new Date().toISOString(), picked_up_at: new Date().toISOString(),
-      actual_bags: 2, rush: true, rush_fee_cents: 1750, total_cents: 8748, platform_fee_cents: 1225, runner_payout_cents: 7523,
+      actual_bags: 2, rush: true, rush_fee_cents: 3598, total_cents: 7196, platform_fee_cents: 720, runner_payout_cents: 6476,
     })
     .eq("id", orderId);
   await db.from("payments").delete().eq("order_id", orderId);
-  await db.from("invoices").insert({ order_id: orderId, amount_cents: 8748 });
+  await db.from("invoices").insert({ order_id: orderId, amount_cents: 7196 });
 
   await signInAsCustomer(page, form.email, orderId);
   await context.addCookies([{ name: "lang", value: "es", url: baseURL! }]);
@@ -389,11 +391,12 @@ test("Session 5: after paying, a Rush order in Spanish shows a receipt with the 
 
   const receipt = page.getByTestId("payment-receipt");
   await expect(page.getByTestId("invoice-paid")).toHaveText("Pago recibido");
-  await expect(receipt.getByTestId("receipt-amount")).toHaveText("$87.48");
+  await expect(receipt.getByTestId("receipt-amount")).toHaveText("$71.96");
   await expect(receipt.getByTestId("receipt-date")).toContainText("Pagado el ");
   await expect(receipt.getByTestId("receipt-method")).toHaveText("Visa terminada en 4242");
-  await expect(receipt.getByTestId("receipt-lines")).toContainText("$69.98");
-  await expect(receipt.getByTestId("receipt-lines")).toContainText("$17.50");
+  await expect(receipt.getByTestId("receipt-lines")).toContainText("2 bolsas a $17.99");
+  await expect(receipt.getByTestId("receipt-lines")).toContainText("Servicio Rush (+100 por ciento)");
+  await expect(receipt.getByTestId("receipt-lines")).toContainText("$35.98");
   await expect(receipt.getByTestId("receipt-back")).toContainText("Su ropa estará de vuelta");
   await expect(receipt.getByTestId("receipt-back")).toContainText("8 PM");
   await expect(receipt.getByRole("link", { name: "Ver recibo" })).toHaveAttribute("href", /\/dev\/stripe-receipt\/ch_mock_/);

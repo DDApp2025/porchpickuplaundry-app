@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { latestEmail, service, signInAsRunner, stripeReadyColumns, uniqueEmail } from "./helpers";
 
-test("Session 3: Linen Concierge accepts an order, works it to delivered, and sees 86 percent in earnings", async ({ page }) => {
+test("Session 3: Linen Concierge accepts an order, works it to delivered, and sees their share in earnings (an order booked at the old 14 percent fee keeps it)", async ({ page }) => {
   const db = service();
   const runnerEmail = uniqueEmail("s3-runner");
   const { data: runner, error: runnerError } = await db
@@ -36,7 +36,10 @@ test("Session 3: Linen Concierge accepts an order, works it to delivered, and se
       window: "am",
       estimated_bags: 2,
       status: "pending",
+      // Booked before the new pricing: $35 per bag and a 14 percent platform fee, which the order keeps at pickup.
       per_bag_cents: 3500,
+      platform_fee_pct: 14,
+      rush_pct: 25,
       total_cents: 7000,
       platform_fee_cents: 980,
       runner_payout_cents: 6020,
@@ -99,7 +102,7 @@ test("Session 3: Linen Concierge accepts an order, works it to delivered, and se
   await page.getByRole("button", { name: "Mark delivered" }).click();
   await expect(page.getByTestId("order-status")).toContainText("Delivered");
 
-  // 3 bags x $35 = $105.00; Linen Concierge share 86 percent = $90.30.
+  // 3 bags x $35 = $105.00 at the order's own prices; Linen Concierge share 86 percent (booked at 14) = $90.30, not today's 90.
   await page.goto("/concierge/earnings");
   await expect(page.getByTestId("earnings-this-week")).toHaveText("$90.30");
   await expect(page.getByTestId("earnings-lifetime")).toHaveText("$90.30");

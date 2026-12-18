@@ -37,6 +37,6 @@ CustomerBookingPaymentReminder.PreviewProps = {
   orderNumber: "A1B2C3D4",
   pickupDate: "Fri, Dec 18, 2026",
   windowLabel: "AM (8am to 12pm)",
-  amountFormatted: "$69.98",
+  amountFormatted: "$35.98",
   payUrl: "https://app.porchpickuplaundry.com/order/example/pay",
 } satisfies CustomerBookingPaymentReminderProps;

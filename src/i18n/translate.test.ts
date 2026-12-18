@@ -69,14 +69,14 @@ describe("translation files", () => {
     });
   }
   it("es: the first line of the Linen Concierge ad explains the role in Spanish", () => {
-    expect(translator("es", "pitch")("line", { pct: 86 })).toMatch(/^Un Linen Concierge recoge la ropa/);
+    expect(translator("es", "pitch")("line", { pct: 90 })).toMatch(/^Un Linen Concierge recoge la ropa/);
     expect(translator("es", "order")("statePending")).toContain("(la persona de su zona que recoge, lava, dobla y le devuelve su ropa)");
   });
 });
 
 describe("translator", () => {
   it("fills placeholders and translates", () => {
-    expect(translator("es", "pitch")("line", { pct: 86 })).toContain("86%");
+    expect(translator("es", "pitch")("line", { pct: 90 })).toContain("90%");
     expect(fill("Hi {name}, {missing}", { name: "Ana" })).toBe("Hi Ana, {missing}");
   });
   it("picks the language from the browser and from stored values", () => {

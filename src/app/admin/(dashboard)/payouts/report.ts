@@ -10,7 +10,7 @@ type TransferRow = Database["public"]["Tables"]["transfers"]["Row"];
 /** What the admin sees for one order's Linen Concierge share. */
 export type TransferState =
   | "transferred"
-  /** Some of the share was sent (for example 86 percent of what was collected after a declined card); the rest is due when the balance is paid. */
+  /** Some of the share was sent (for example 90 percent of what was collected after a declined card); the rest is due when the balance is paid. */
   | "partly_transferred"
   | "processing"
   | "waiting_payment"

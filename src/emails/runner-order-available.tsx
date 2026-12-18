@@ -59,7 +59,7 @@ RunnerOrderAvailable.PreviewProps = {
   bags: 3,
   rush: true,
   rushReturn: "by 8 PM on Fri, Dec 18, 2026",
-  runnerPct: 86,
-  payoutFormatted: "$116.81",
+  runnerPct: 90,
+  payoutFormatted: "$97.15",
   portalUrl: "https://app.porchpickuplaundry.com/concierge",
 } satisfies RunnerOrderAvailableProps;

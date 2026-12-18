@@ -73,7 +73,7 @@ CustomerOrderDeliveredInvoice.PreviewProps = {
   orderUrl: "https://app.porchpickuplaundry.com/order/example",
   payUrl: "https://app.porchpickuplaundry.com/order/example/pay",
   invoiceNumber: "PPL-A1B2C3D4",
-  lines: [{ label: "3 bags at $34.99", amount: "$104.97" }],
-  totalFormatted: "$104.97",
+  lines: [{ label: "3 bags at $17.99", amount: "$53.97" }],
+  totalFormatted: "$53.97",
   paid: false,
 } satisfies CustomerOrderDeliveredInvoiceProps;

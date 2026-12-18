@@ -61,9 +61,9 @@ CustomerOrderPickedUp.PreviewProps = {
   runnerFirstName: "Jordan",
   bags: 3,
   lines: [
-    { label: "3 bags at $34.99", amount: "$104.97" },
+    { label: "3 bags at $17.99", amount: "$53.97" },
     { label: "1 Comforter at $30.00", amount: "$30.00" },
   ],
-  totalFormatted: "$134.97",
-  extraFormatted: "$64.99",
+  totalFormatted: "$83.97",
+  extraFormatted: "$47.99",
 } satisfies CustomerOrderPickedUpProps;
