@@ -20,7 +20,7 @@ import { cancelMyOrder } from "./actions";
 import { RequestLinkForm } from "./request-link-form";
 import { TipBox } from "@/components/tip-box";
 import { tipWindow } from "@/lib/tip-logic";
-import { canTip, loadTip, type TipAccess } from "@/lib/tips";
+import { loadTip, tipViewer, type TipAccess } from "@/lib/tips";
 
 export async function generateMetadata() {
   const t = await getT("order");
@@ -99,11 +99,13 @@ export default async function OrderPage({
   const isOwner = Boolean(user?.email && order.email && user.email.toLowerCase() === order.email.toLowerCase());
   const { data: isAdmin } = user ? await supabase.rpc("is_admin") : { data: false };
   // The "Add a tip" button in the "your laundry is back" email carries a tipping code (payment + k), valid only while
-  // the 7-day tip window is open. Its holder is the customer the email went to: they see the order and can tip
-  // without signing in. canTip refuses admins, so a code never lets an admin tip.
+  // the 7-day tip window is open. The link decides the view, not the sign-in (Robert, 2026-12-18): whoever opens it
+  // sees the customer's order with the tip box, signed out, as an admin or as a Linen Concierge. Only the Linen
+  // Concierge who did the order cannot tip themselves (tipViewer answers own_order).
   const tipAccess: TipAccess | null = tipPayment && tipK ? { payment: tipPayment, k: tipK } : null;
-  const tipByCode = tipAccess ? await canTip(order, tipAccess) : false;
-  const canView = isOwner || Boolean(isAdmin) || tipByCode;
+  const viewer = await tipViewer(order, tipAccess);
+  const tipByCode = Boolean(tipAccess) && viewer === "allowed" && !isOwner;
+  const canView = isOwner || Boolean(isAdmin) || tipByCode || (Boolean(tipAccess) && viewer === "own_order");
 
   if (!canView) {
     return (
@@ -143,8 +145,7 @@ export default async function OrderPage({
   // Tips open at delivery for 7 days; only the customer can tip (an admin sees the tip, not the box).
   const tip = await loadTip(order.id);
   const window = tipWindow(order);
-  const canActOnTip = !isAdmin && (isOwner || tipByCode);
-  const staffViewing = Boolean(isAdmin);
+  const canActOnTip = viewer === "allowed";
   const tipBox = (
     <TipBox
       orderId={order.id}
@@ -153,7 +154,8 @@ export default async function OrderPage({
       runnerFirstName={runner ? firstNameOf(runner.name) : null}
       canAct={canActOnTip}
       access={tipByCode ? tipAccess : null}
-      staffNote={!canActOnTip && staffViewing}
+      staffNote={viewer === "staff"}
+      ownOrderNote={viewer === "own_order"}
       locale={locale}
     />
   );

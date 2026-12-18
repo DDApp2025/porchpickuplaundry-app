@@ -10,7 +10,7 @@ import { TipBox } from "@/components/tip-box";
 import { firstNameOf } from "@/lib/order-notifications";
 import { createServiceClient } from "@/lib/supabase/service";
 import { tipWindow } from "@/lib/tip-logic";
-import { loadTip, tipAccessFor, tipReceiptPdfUrl, viewerIsAdmin } from "@/lib/tips";
+import { loadTip, tipAccessFor, tipReceiptPdfUrl, tipViewer } from "@/lib/tips";
 
 export async function generateMetadata() {
   const t = await getT("order");
@@ -92,11 +92,16 @@ export default async function ReceiptPage({
     const tip = await loadTip(access.order.id);
     if (window.state === "open" || tip) {
       // This page was opened by the payer (back from Stripe, or a valid receipt link) or by a signed-in viewer
-      // (the customer or an admin). Everyone but an admin gets the tipping code, which expires when the window closes.
-      const tipAccess = window.state === "open" && !(await viewerIsAdmin()) ? tipAccessFor(access.order, access.payment.id) : null;
-      const canAct = tipAccess !== null;
+      // (the customer or an admin). A valid receipt link decides the view, like the email's tip link: whoever holds it may tip, except the Linen
+      // Concierge who did the order. Reached only by signing in (no link), the signed-in customer may tip; an admin
+      // without a link may not.
+      const linkAccess = window.state === "open" && access.byLink ? tipAccessFor(access.order, access.payment.id) : null;
+      const viewer = await tipViewer(access.order, linkAccess);
+      const tipAccess = viewer === "allowed" ? linkAccess : null;
+      const canAct = viewer === "allowed";
+      const ownOrderNote = viewer === "own_order";
       const { data: runner } = access.order.runner_id ? await createServiceClient().from("runners").select("name").eq("id", access.order.runner_id).maybeSingle() : { data: null };
-      tipBox = <TipBox orderId={access.order.id} tip={tip} window={window} runnerFirstName={runner ? firstNameOf(runner.name) : null} canAct={canAct} access={tipAccess} locale={locale} />;
+      tipBox = <TipBox orderId={access.order.id} tip={tip} window={window} runnerFirstName={runner ? firstNameOf(runner.name) : null} canAct={canAct} access={tipAccess} ownOrderNote={ownOrderNote} locale={locale} />;
     }
   }
   return (

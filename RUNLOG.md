@@ -718,3 +718,19 @@ Robert's report: the email's "Add a tip" button opened the tip box on his iPhone
 - **Tests:**
   - New s19, 8 tests: links at 390px and 1440px in English and Spanish, the full email, link and list flow, no email for an unknown address, a refused bad email, the 3 per hour limit, and the Spanish page. s8 was updated, because the home page now has two "Linen Concierge sign in" links.
   - Run: s2, s8, s9, s11 and s19, 26/26. tsc, eslint, the em-dash check and email:render (29/29) are clean.
+
+## 2026-12-18: The tip link decides the view, not the sign-in
+
+Robert: the tip link from the customer's email opened the admin view ("no tip box here") because his browser was signed in as admin. "The link must decide the view, not the sign-in."
+- **New check, `tipViewer` in `src/lib/tips.ts`:**
+  - **allowed:** the link holds a valid tipping code, whoever is signed in (nobody, an admin or a Linen Concierge), or the viewer is signed in with the order's own email.
+  - **own_order:** the viewer is the Linen Concierge who did that order. They can never tip themselves; they see "This is your own order."
+  - **staff:** an admin with no code sees a note.
+  - `canTip`, which the tip page and the charge and card routes use, is now `tipViewer === "allowed"`.
+- **Receipt page:** it hands out a tipping code only when it was reached by a receipt link or Stripe's return (`byLink`), never to an admin who reached it only by being signed in.
+- **Tests:**
+  - s18: signed in as admin, the tip link shows the tip box at 390px and 1440px and the admin can tip $5. Without the code, the admin sees the note.
+  - s18: the Linen Concierge who did the order sees the own-order note and the server refuses the charge.
+  - s16 Review 6 updated.
+  - Run: s5, s12, s15, s16, s18: 42/42. tsc, eslint and the em-dash check are clean.
+- **Note:** Robert's browser account, info@nraai.com, is both admin and the test Linen Concierge who did 39DF6052, so on that order it shows the own-order note.

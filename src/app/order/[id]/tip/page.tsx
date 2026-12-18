@@ -50,7 +50,7 @@ export default async function TipPage({
 
   const access = { payment: q.payment ?? null, k: q.k ?? null };
   const accessQuery = tipAccessQuery(access);
-  // canTip also requires the tip window to be open (the tipping code expires with it) and refuses admins.
+  // canTip also requires the tip window to be open (the tipping code expires with it) and refuses the Linen Concierge who did the order.
   const window = tipWindow(order);
   const allowed = await canTip(order, access);
   const back = access.payment && access.k && allowed ? receiptPageUrl(order.id, access.payment).replace(/^https?:\/\/[^/]+/, "") : `/order/${order.id}#tip`;

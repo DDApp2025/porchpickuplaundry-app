@@ -160,7 +160,7 @@ test("Review 4 and 9: an unclear answer never fails a tip; a lost charge is foun
   expect(tip.stripe_payment_intent_id).toBeTruthy();
 });
 
-test("Review 6: admins cannot tip, the card route is a form post only, and receipt links cannot tip on their own", async ({ page, request, browser }) => {
+test("Review 6: the tipping code decides who may tip, the card route is a form post only, and receipt links cannot tip on their own", async ({ page, request, browser }) => {
   const customer = await browser.newPage();
   const { b, access, origin } = await readyToTip(customer, request, "s16-who");
 
@@ -186,7 +186,8 @@ test("Review 6: admins cannot tip, the card route is a form post only, and recei
   expect(oldCode.headers()["location"]).toContain("/tip?amount=");
   expect(await tipsOf(b.orderId)).toHaveLength(0);
 
-  // (a) A signed-in admin sees the receipt but no tip box, and cannot tip even with the customer's code.
+  // (a) The link decides, not the sign-in (Robert, 2026-12-18). A signed-in admin with no tipping code sees the
+  // receipt but no tip box; the same admin holding the customer's tipping code can tip, like anyone holding the link.
   await customer.goto(receiptLink.pathname + receiptLink.search);
   const fresh = await receiptAccess(customer);
   await signInAsAdmin(page);
@@ -194,10 +195,7 @@ test("Review 6: admins cannot tip, the card route is a form post only, and recei
   await expect(page.getByTestId("payment-receipt-page")).toBeVisible();
   await expect(page.getByTestId("tip-box")).toHaveCount(0);
   const asAdmin = await page.request.post(`/order/${b.orderId}/tip/charge`, { form: { amount_cents: "500", ...fresh }, headers: { Origin: origin }, maxRedirects: 0 });
-  expect(asAdmin.status()).toBe(303);
-  expect(await tipsOf(b.orderId)).toHaveLength(0);
-  // The customer, with the same code, can.
-  expect((await postTip(request, origin, b.orderId, "500", fresh)).headers()["location"]).toContain("tip=");
+  expect(asAdmin.headers()["location"]).toContain("tip=");
   expect((await tipsOf(b.orderId))[0].status).toBe("succeeded");
   await customer.close();
 });

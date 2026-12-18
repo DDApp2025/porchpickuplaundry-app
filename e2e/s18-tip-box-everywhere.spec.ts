@@ -37,7 +37,7 @@ async function deliveredOrderWithEmailLink(browser: Browser, request: APIRequest
   expect(mail.body_text).toContain("Add a tip for your Linen Concierge");
   const tipLink = extractLink(mail.body_text, `/order/${b.orderId}?payment=`);
   expect(tipLink).toMatch(/[?&]k=[0-9a-f]{32}/);
-  return { b, tipLink };
+  return { b, tipLink, runner };
 }
 
 for (const size of SIZES) {
@@ -74,7 +74,7 @@ for (const size of SIZES) {
   });
 }
 
-test("Tip box: an admin opening the customer's tip link sees a note, not the box, at phone and desktop width", async ({ browser, request }) => {
+test("Tip box: signed in as an admin, the customer's tip link shows the tip box (the link decides, not the sign-in), at phone and desktop width", async ({ browser, request }) => {
   test.setTimeout(240_000);
   const { b, tipLink } = await deliveredOrderWithEmailLink(browser, request, "s18-admin");
   for (const size of SIZES) {
@@ -83,12 +83,44 @@ test("Tip box: an admin opening the customer's tip link sees a note, not the box
     await signInAsAdmin(page);
     await page.goto(tipLink);
     await expect(page.getByTestId("payment-receipt")).toBeVisible();
+    await expect(page.getByTestId("tip-box")).toBeVisible();
+    await expect(page.getByTestId("tip-staff-note")).toHaveCount(0);
+    // Without the code, the admin sees the plain note instead.
+    await page.goto(`/order/${b.orderId}`);
     await expect(page.getByTestId("tip-staff-note")).toBeVisible();
-    await expect(page.getByTestId("tip-staff-note")).toContainText("signed in as an admin");
     await expect(page.getByTestId("tip-box")).toHaveCount(0);
     await ctx.close();
   }
+  // The admin tips $5 through the link.
+  const page = await browser.newPage();
+  await signInAsAdmin(page);
+  await page.goto(tipLink);
+  await page.getByTestId("tip-choice-500").check();
+  await page.getByTestId("tip-continue").click();
+  await page.getByTestId("tip-confirm").click();
+  await expect(page.getByTestId("tip-thanks")).toHaveText("You tipped $5.00. Thank you.");
+  expect((await tipsOf(b.orderId))[0]).toMatchObject({ amount_cents: 500, status: "succeeded", transferred_cents: 500 });
+  await page.close();
+});
+
+test("Tip box: the Linen Concierge who did the order cannot tip themselves, even with the customer's tip link", async ({ browser, request }) => {
+  test.setTimeout(240_000);
+  const { b, tipLink, runner } = await deliveredOrderWithEmailLink(browser, request, "s18-self");
+  const page = await browser.newPage();
+  await signInAsRunner(page, runner.email);
+  await page.goto(tipLink);
+  await expect(page.getByTestId("tip-own-order-note")).toBeVisible();
+  await expect(page.getByTestId("tip-box")).toHaveCount(0);
+  // The server refuses too.
+  const url = new URL(tipLink);
+  const res = await page.request.post(`/order/${b.orderId}/tip/charge`, {
+    form: { amount_cents: "500", payment: url.searchParams.get("payment")!, k: url.searchParams.get("k")! },
+    headers: { Origin: url.origin },
+    maxRedirects: 0,
+  });
+  expect(res.headers()["location"] ?? "").not.toContain("tip=");
   expect(await tipsOf(b.orderId)).toHaveLength(0);
+  await page.close();
 });
 
 test("Admin can resend the \"your laundry is back\" email; the new one carries the tipping code", async ({ browser, request }) => {

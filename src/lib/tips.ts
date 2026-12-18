@@ -109,24 +109,45 @@ export async function viewerIsAdmin(): Promise<boolean> {
 }
 
 /**
- * Only the customer may tip on their card, and only while the tip window is open: signed in with the order's email,
- * or holding the tipping code of one of the order's payments (from the receipt page of a valid receipt link). An
- * admin is always refused, even holding a receipt link.
+ * Who is looking at a tip, and what they may do (Robert, 2026-12-18: "The link must decide the view, not the sign-in"):
+ *   allowed    tips are open and this viewer may tip: they hold a valid tipping code from the customer's email
+ *              (whoever is signed in on the device: nobody, an admin or a Linen Concierge), or they are signed in
+ *              with the order's own email
+ *   own_order  the viewer is the Linen Concierge who did this order: nobody tips themselves, code or not
+ *   staff      an admin with no tipping code: they see the tip, not the box
+ *   none       anyone else, or the tip window is not open
  */
-export async function canTip(order: Pick<OrderRow, "id" | "email" | "status" | "delivered_at">, access: TipAccess | null | undefined, now = new Date()): Promise<boolean> {
-  if (await viewerIsAdmin()) return false;
+export type TipViewer = "allowed" | "own_order" | "staff" | "none";
+
+export async function tipViewer(order: Pick<OrderRow, "id" | "email" | "status" | "delivered_at" | "runner_id">, access: TipAccess | null | undefined, now = new Date()): Promise<TipViewer> {
   const window = tipWindow(order, now);
-  if (window.state !== "open") return false;
-  if (access?.payment && UUID.test(access.payment) && tipAccessCodeValid(access.payment, window.closesAt.getTime(), access.k)) {
-    const { data } = await createServiceClient().from("payments").select("id").eq("id", access.payment).eq("order_id", order.id).eq("status", "succeeded").maybeSingle();
-    if (data) return true;
-  }
+  if (window.state !== "open") return "none";
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  return Boolean(user?.email && order.email && user.email.toLowerCase() === order.email.toLowerCase());
+  const service = createServiceClient();
+  // The Linen Concierge who did the order, signed in on this device, never tips themselves.
+  if (user && order.runner_id) {
+    const { data: self } = await service.from("runners").select("id").eq("id", order.runner_id).eq("profile_id", user.id).maybeSingle();
+    if (self) return "own_order";
+  }
+  if (access?.payment && UUID.test(access.payment) && tipAccessCodeValid(access.payment, window.closesAt.getTime(), access.k)) {
+    const { data } = await service.from("payments").select("id").eq("id", access.payment).eq("order_id", order.id).eq("status", "succeeded").maybeSingle();
+    if (data) return "allowed";
+  }
+  if (user?.email && order.email && user.email.toLowerCase() === order.email.toLowerCase()) return "allowed";
+  if (user) {
+    const { data: admin } = await supabase.rpc("is_admin");
+    if (admin === true) return "staff";
+  }
+  return "none";
+}
+
+/** True when this viewer may tip on this order now (see tipViewer). */
+export async function canTip(order: Pick<OrderRow, "id" | "email" | "status" | "delivered_at" | "runner_id">, access: TipAccess | null | undefined, now = new Date()): Promise<boolean> {
+  return (await tipViewer(order, access, now)) === "allowed";
 }
 
 /** The card on file as the customer saw it last: the newest card payment of the order with a last four. */
