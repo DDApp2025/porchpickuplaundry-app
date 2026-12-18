@@ -4,6 +4,7 @@ import { approveAction, rejectAction, requestInfoAction } from "@/app/admin/(das
 import { markInvoicePaidAction, sendReminderAction, waiveInvoiceAction } from "@/app/admin/(dashboard)/invoices/actions";
 import {
   addNoteAction,
+  resendDeliveredEmailAction,
   assignRunnerAction,
   cancelOrderAction,
   overrideStatusAction,
@@ -28,6 +29,7 @@ export const ADMIN_ACTIONS = {
   "order-assign": assignRunnerAction,
   "order-unassign": unassignRunnerAction,
   "order-note": addNoteAction,
+  "order-resend-delivered": resendDeliveredEmailAction,
   "invoice-paid": markInvoicePaidAction,
   "invoice-waive": waiveInvoiceAction,
   "invoice-reminder": sendReminderAction,

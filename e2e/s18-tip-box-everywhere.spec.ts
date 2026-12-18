@@ -90,3 +90,17 @@ test("Tip box: an admin opening the customer's tip link sees a note, not the box
   }
   expect(await tipsOf(b.orderId)).toHaveLength(0);
 });
+
+test("Admin can resend the \"your laundry is back\" email; the new one carries the tipping code", async ({ browser, request }) => {
+  test.setTimeout(240_000);
+  const { b } = await deliveredOrderWithEmailLink(browser, request, "s18-resend");
+  const since = new Date();
+  const page = await browser.newPage();
+  await signInAsAdmin(page);
+  await page.goto(`/admin/orders/${b.orderId}`);
+  await page.getByRole("button", { name: 'Resend "your laundry is back" email' }).click();
+  await expect(page.getByText("Email sent again to the customer.")).toBeVisible();
+  const mail = await latestEmail(b.fields.email, { template: "customer-order-delivered-invoice", since });
+  expect(extractLink(mail.body_text, `/order/${b.orderId}?payment=`)).toMatch(/[?&]k=[0-9a-f]{32}/);
+  await page.close();
+});

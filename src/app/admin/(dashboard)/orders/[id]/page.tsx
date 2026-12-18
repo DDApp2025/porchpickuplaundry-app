@@ -259,6 +259,16 @@ export default async function AdminOrderDetail({
           </SubmitButton>
         </ActionForm>
 
+        {o.status === "delivered" || o.status === "completed" ? (
+          <ActionForm action="order-resend-delivered" className="space-y-2">
+            <input type="hidden" name="order_id" value={o.id} />
+            <p className="text-sm text-muted">Sends the customer the &quot;your laundry is back&quot; email again, with its Add a tip button.</p>
+            <SubmitButton className="btn btn-outline" pendingLabel="Sending...">
+              Resend &quot;your laundry is back&quot; email
+            </SubmitButton>
+          </ActionForm>
+        ) : null}
+
         {canAssign ? (
           <div className="grid gap-4 md:grid-cols-2">
             <ActionForm action="order-assign" className="space-y-2">

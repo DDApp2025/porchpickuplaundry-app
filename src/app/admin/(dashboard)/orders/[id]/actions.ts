@@ -4,6 +4,8 @@ import { fail, runAction, succeed, type ActionResult } from "@/lib/action-result
 import { adminAssignRunner, adminUnassignRunner } from "@/lib/admin-orders";
 import { requireAdmin } from "@/lib/auth/session";
 import { adminSetOrderStatus, cancelOrder, logOrderEvent, type OrderStatus } from "@/lib/orders";
+import { notifyOrderStatus } from "@/lib/order-notifications";
+import { createServiceClient } from "@/lib/supabase/service";
 
 const STATUSES: OrderStatus[] = [
   // Not awaiting_payment: only a booking that has not been paid is in it, never a manual target.
@@ -63,5 +65,23 @@ export async function addNoteAction(_prev: ActionResult | null, formData: FormDa
     if (!note) fail("Write a note first.");
     await logOrderEvent({ orderId, eventType: "note", note: note.slice(0, 2000), actorId: profileId });
     succeed("Note added.");
+  });
+}
+
+/**
+ * Sends the customer the "your laundry is back" email again (with its "Add a tip" button and tipping code), for a
+ * delivered or completed order. Logged on the order. Useful when the first email was lost or sent before a fix.
+ */
+export async function resendDeliveredEmailAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const orderId = String(formData.get("order_id"));
+  return runAction(async () => {
+    const { profileId } = await requireAdmin();
+    const { data: order } = await createServiceClient().from("orders").select("*").eq("id", orderId).maybeSingle();
+    if (!order) fail("Order not found.");
+    if (order.status !== "delivered" && order.status !== "completed") fail("Only a delivered order has this email.");
+    if (!order.email) fail("This order has no customer email.");
+    await notifyOrderStatus(order, "delivered");
+    await logOrderEvent({ orderId, eventType: "note", note: "Admin resent the \"your laundry is back\" email", actorId: profileId });
+    succeed("Email sent again to the customer.");
   });
 }

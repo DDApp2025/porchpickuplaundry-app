@@ -700,3 +700,8 @@ Robert's report: the email's "Add a tip" button opened the tip box on his iPhone
   - s15 email-link check and s12 headline total updated.
   - Run: s15, s16, s18: 19/19. s5, s7, s12: 22/22 (after the s12 update). s3, s8, s9, s13, s14: 31/31. tsc, eslint and the em-dash check are clean.
 - **No database change.**
+
+## 2026-12-18: Admin "Resend your laundry is back email" button
+
+- On the admin order page, delivered and completed orders now have a button to send the "your laundry is back" email again, with its Add a tip button and tipping code. It is logged on the order.
+- s18 test passes.
