@@ -83,6 +83,7 @@ export default async function TestBookingPage({ searchParams }: { searchParams: 
             <option value="3 bags">3 bags</option>
             <option value="4 bags">4 bags</option>
           </select>
+          <span className="mt-1 block text-xs text-muted">One bag is a standard 13-gallon kitchen bag, tied closed.</span>
         </label>
         <label className="block">
           <span className="field-label">Notes (optional)</span>

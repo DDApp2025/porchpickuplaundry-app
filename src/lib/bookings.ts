@@ -16,6 +16,7 @@ import { translator, type Translator } from "@/i18n/translate";
 import { saveOrderLanguage } from "@/lib/language";
 import { areaForZip, normalizeZip } from "@/lib/service-areas";
 import { bookingOpenNow } from "@/lib/launch";
+import { ADMIN_TEST_CHANNEL, channelFrom } from "@/lib/channel";
 import { bookingChargeCents, openCardCheckout, unpaidBalanceFor } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -94,8 +95,10 @@ export type AdminTestBooking = { adminEmail: string };
  * Reads the same fields the porchpickuplaundry.com pickup form submits (plus an optional email).
  * Rush is a checkbox named "rush" with value "yes": a missing field means no rush.
  * language is "en" or "es" (the language the visitor chose on the site); anything else means English.
+ * channel: the visit's advertising tag (the site's "src" field, else the app's visit cookie, else "direct";
+ * src/lib/channel.ts).
  */
-export function readBookingFields(input: Record<string, unknown>) {
+export function readBookingFields(input: Record<string, unknown>, cookieChannel?: string) {
   const pick = (k: string) => {
     const v = input[k];
     return v === undefined || v === null ? undefined : String(v);
@@ -114,6 +117,7 @@ export function readBookingFields(input: Record<string, unknown>) {
     details: pick("details") || undefined,
     rush: parseRush(input["rush"]),
     language: toLocale(input["language"]),
+    channel: channelFrom(input["src"], cookieChannel),
     honeypot: pick("_gotcha") ?? "",
   };
 }
@@ -236,6 +240,8 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>, a
       platform_fee_cents: price.platformFeeCents,
       runner_payout_cents: price.runnerPayoutCents,
       source: adminTest ? "admin_test" : "marketing_site",
+      // Stored before the Stripe payment page, so the tag survives it (it is also in the Checkout metadata).
+      channel: adminTest ? ADMIN_TEST_CHANNEL : raw.channel,
     })
     .select("*")
     .single();

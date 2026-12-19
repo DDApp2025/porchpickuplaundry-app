@@ -40,6 +40,7 @@ export default function CustomerOrderPickedUp({ firstName, orderUrl, invoiceNumb
           ...(rushReturn ? [[t("rowEstimatedReturn"), rushReturn] as [string, string]] : []),
         ]}
       />
+      <Muted>{t("bagDef")}</Muted>
       {payUrl ? (
         <>
           <P>{t("puPayNow")}</P>

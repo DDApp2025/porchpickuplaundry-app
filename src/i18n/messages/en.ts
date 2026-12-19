@@ -730,6 +730,9 @@ const en = {
     raRowArea: "Area",
     raRowWindow: "Window",
     raRowBags: "Bags (estimated)",
+    // What one bag is (Robert, 2026-12-19, LAUNCH_PLAN.md section 13 A). Bags are defined by size only, never by weight.
+    bagDef: "One bag is a standard 13-gallon kitchen bag, tied closed.",
+    bagDefConcierge: "A bag is a standard 13-gallon kitchen bag, tied closed. If a customer uses larger bags, count each 13 gallons as one bag.",
     raRowPay: "Your estimated pay",
     raRushYes: "Yes, same day. Pick up in the morning window and return {when}.",
     raSameDay: "by 8 PM the same day",
@@ -917,6 +920,9 @@ const en = {
   common: {
     languageLabel: "Language",
     footerPlace: "Porch Pickup Laundry, Las Vegas NV",
+    // What one bag is (Robert, 2026-12-19, LAUNCH_PLAN.md section 13 A). Bags are defined by size only, never by weight.
+    bagDef: "One bag is a standard 13-gallon kitchen bag, tied closed.",
+    bagDefConcierge: "A bag is a standard 13-gallon kitchen bag, tied closed. If a customer uses larger bags, count each 13 gallons as one bag.",
     terms: "Terms",
     privacy: "Privacy",
     runnerAgreement: "Linen Concierge Agreement",

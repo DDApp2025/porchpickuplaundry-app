@@ -43,7 +43,7 @@ You must keep your documents current. If your insurance or license expires or is
 
 4.3 If you cannot complete an accepted order before pickup, release it in the portal as early as possible so another Linen Concierge can take it.
 
-4.4 At pickup you must record the actual number of bags. The order price is based on that count.
+4.4 At pickup you must record the actual number of bags. The order price is based on that count. A bag is a standard 13-gallon kitchen bag, tied closed. If a customer uses larger bags, count each 13 gallons as one bag.
 
 ## 5. Quality and conduct
 

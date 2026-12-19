@@ -45,6 +45,7 @@ export default function CustomerOrderDeliveredInvoice({ firstName, orderUrl, pay
           </Column>
         </Row>
       </Section>
+      <Muted>{t("bagDef")}</Muted>
       {paid ? (
         <Callout>
           <P>

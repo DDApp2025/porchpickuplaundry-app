@@ -57,6 +57,7 @@ export default function CustomerPaymentReceipt({
           ...lines.map((l) => [l.label, l.amount] as [string, string]),
         ]}
       />
+      {tip ? null : <Muted>{t("bagDef")}</Muted>}
       {backLine ? <P>{backLine}</P> : null}
       <CTA href={pdfUrl}>{t("rcDownload")}</CTA>
       {note ? <Muted>{note}</Muted> : null}

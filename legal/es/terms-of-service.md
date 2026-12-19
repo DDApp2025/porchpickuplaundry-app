@@ -21,11 +21,11 @@ Actualmente damos servicio en Las Vegas, Henderson, Summerlin y North Las Vegas,
 
 2.2 Su reserva queda confirmada solo después de que el pago de reserva de la Sección 4.1 se realiza con éxito. Luego un Linen Concierge acepta su pedido. Mientras no tengamos suficientes Linen Concierges en su área, podemos mantener su reserva en espera hasta que haya un Linen Concierge disponible, y se lo informaremos. **[REVISIÓN DEL ABOGADO]**
 
-2.3 Deje su ropa en bolsas cerradas en el lugar de recogida antes de que empiece su horario. Use bolsas estándar de cocina o de ropa de aproximadamente [BAG SIZE, por ejemplo 13 galones]. Las bolsas demasiado llenas o demasiado grandes pueden contar como más de una bolsa.
+2.3 Deje su ropa en bolsas cerradas en el lugar de recogida antes de que empiece su horario. Una bolsa es una bolsa de cocina estándar de 13 galones, cerrada con un nudo. Si usted usa bolsas más grandes, cada 13 galones cuenta como una bolsa.
 
 ## 3. Precios
 
-3.1 El precio es de $17.99 por bolsa. El pedido mínimo es de 2 bolsas ($35.98). Si usted tiene menos de 2 bolsas, su pedido se cobra como el mínimo de 2 bolsas. Los artículos especiales, como edredones, camas para perro y cobijas grandes, se agregan al recoger a los precios publicados. El servicio Rush, si usted lo elige, duplica el precio: agrega una cantidad igual al subtotal del pedido (bolsas y artículos especiales). El mínimo de 2 bolsas con Rush es de $71.96. **[REVISIÓN DEL ABOGADO]**
+3.1 El precio es de $17.99 por bolsa. Una bolsa es una bolsa de cocina estándar de 13 galones, cerrada con un nudo (consulte la Sección 2.3). El pedido mínimo es de 2 bolsas ($35.98). Si usted tiene menos de 2 bolsas, su pedido se cobra como el mínimo de 2 bolsas. Los artículos especiales, como edredones, camas para perro y cobijas grandes, se agregan al recoger a los precios publicados. El servicio Rush, si usted lo elige, duplica el precio: agrega una cantidad igual al subtotal del pedido (bolsas y artículos especiales). El mínimo de 2 bolsas con Rush es de $71.96. **[REVISIÓN DEL ABOGADO]**
 
 3.2 El precio final se basa en el número de bolsas y en los artículos especiales que el Linen Concierge cuenta al recoger. Le enviaremos el conteo por correo electrónico. El precio nunca baja: el precio final nunca es menor que el mínimo de 2 bolsas que usted pagó al reservar. **[REVISIÓN DEL ABOGADO]**
 

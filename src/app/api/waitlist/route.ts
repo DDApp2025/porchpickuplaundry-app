@@ -3,6 +3,7 @@ import { z } from "zod";
 import { corsHeaders, readFormBody, refusedOrigin, wantsJson as wantsJsonFor } from "@/lib/cors";
 import { env } from "@/lib/env";
 import { joinWaitlist, type WaitlistSource } from "@/lib/launch";
+import { CHANNEL_COOKIE, channelFrom } from "@/lib/channel";
 import { normalizeZip } from "@/lib/service-areas";
 import { getSettings } from "@/lib/settings";
 import { localeFromAcceptLanguage, toLocale } from "@/i18n/config";
@@ -12,7 +13,8 @@ import { translator } from "@/i18n/translate";
 // ready, source "not_open") or their ZIP is outside the service area (source "out_of_area", the default).
 // No payment is ever taken here. One row per email: signing up again updates it (src/lib/launch.ts).
 // Accepts multipart form data, urlencoded forms, or JSON, with the fields name (optional), email, zip, language
-// ("en" or "es"), source and the honeypot _gotcha. Same CORS rules as /api/bookings.
+// ("en" or "es"), source, src (the visit's advertising tag, src/lib/channel.ts; else the app's visit cookie, else
+// "direct") and the honeypot _gotcha. Same CORS rules as /api/bookings.
 //
 // Answers (JSON, when the caller sends Accept: application/json or a JSON body):
 //   201 { ok: true, alreadyJoined: false, message }   added; the admins are emailed
@@ -71,7 +73,8 @@ export async function POST(request: NextRequest) {
   // A ZIP we do not serve is on the list as outside the service area, whichever box it came from (so it is not
   // told "now open in your area" when booking opens elsewhere).
   const source: WaitlistSource = asked === "not_open" && (await getSettings()).service_area_zips.includes(zip) ? "not_open" : "out_of_area";
-  const result = await joinWaitlist({ name: parsed.data.name || null, email: parsed.data.email, zip, language, source });
+  const channel = channelFrom(body["src"], request.cookies.get(CHANNEL_COOKIE)?.value);
+  const result = await joinWaitlist({ name: parsed.data.name || null, email: parsed.data.email, zip, language, source, channel });
   if (!result.ok) {
     if (!wantsJson) return NextResponse.redirect(page("error=1"), { status: 303, headers });
     return NextResponse.json({ ok: false, errors: [{ field: "form", message: t("waitlistFailed") }] }, { status: 500, headers });

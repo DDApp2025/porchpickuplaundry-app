@@ -120,6 +120,9 @@ export async function RunnerHero({ n, applyHref, compact = false }: { n: RunnerP
             </div>
           ))}
         </dl>
+        <p className="mt-5 text-xs text-cream/80" data-testid="bag-definition">
+          {(await getT("common"))("bagDefConcierge")}
+        </p>
       </div>
     </section>
   );

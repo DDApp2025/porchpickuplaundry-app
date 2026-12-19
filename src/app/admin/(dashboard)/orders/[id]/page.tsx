@@ -96,7 +96,8 @@ export default async function AdminOrderDetail({
           <Row label="Rush service" value={o.rush ? `Yes (+${orderRushPct(o)} percent), due back by 8 PM on ${formatDate(o.pickup_date)}${isRushLate(o, new Date()) ? ". LATE: not delivered by 8 PM" : ""}` : "No"} />
           <Row label="Details" value={o.order_details ?? ""} />
           <Row label="Booked" value={formatDateTime(o.created_at)} />
-          <Row label="Source" value={o.source} />
+          <Row label="Booked from" value={o.source} />
+          <Row label="Source" value={o.channel} />
         </div>
         <div className="card">
           <h2 className="text-lg text-navy mb-2">Price</h2>

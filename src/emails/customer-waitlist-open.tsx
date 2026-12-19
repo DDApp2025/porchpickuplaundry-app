@@ -17,7 +17,7 @@ export default function CustomerWaitlistOpen({ firstName, perBag, bookUrl, local
     <EmailLayout preview={t("wlOpenPreview")} heading={t("wlOpenHeading")} locale={locale}>
       <P>{t("hi", { name: firstName })}</P>
       <P>{t("wlOpenBody")}</P>
-      <P>{t("wlOpenPrice", { price: perBag })}</P>
+      <P>{`${t("wlOpenPrice", { price: perBag })} ${t("bagDef")}`}</P>
       <CTA href={bookUrl}>{t("wlOpenButton")}</CTA>
       <Muted>{t("wlOpenWhy")}</Muted>
     </EmailLayout>

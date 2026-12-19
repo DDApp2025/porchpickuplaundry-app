@@ -61,6 +61,7 @@ export default function CustomerBookingConfirmation({
           [t("rowPaidToday"), paidToday],
         ]}
       />
+      <Muted>{t("bagDef")}</Muted>
       <Callout>
         <P>{t(NEXT_STEP[state])}</P>
       </Callout>

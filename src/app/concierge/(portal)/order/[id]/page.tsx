@@ -146,6 +146,9 @@ export default async function RunnerOrderPage({
                 defaultValue={o.estimated_bags}
               />
               <span className="mt-1 block text-xs text-muted">{t("bagsCharged")}</span>
+              <span className="mt-1 block text-xs text-muted" data-testid="bag-definition">
+                {translator(await getLocale(), "common")("bagDefConcierge")}
+              </span>
             </label>
           ) : null}
           {step.to === "picked_up" && settings ? (

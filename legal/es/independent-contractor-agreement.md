@@ -44,7 +44,7 @@ Usted debe mantener sus documentos al día. Si su seguro o su licencia vence o e
 
 4.3 Si usted no puede completar un pedido aceptado antes de la recogida, libérelo en el portal lo antes posible para que otro Linen Concierge pueda tomarlo.
 
-4.4 Al recoger el pedido, usted debe registrar el número real de bolsas. El precio del pedido se basa en ese conteo.
+4.4 Al recoger el pedido, usted debe registrar el número real de bolsas. El precio del pedido se basa en ese conteo. Una bolsa es una bolsa de cocina estándar de 13 galones, cerrada con un nudo. Si un cliente usa bolsas más grandes, cuente cada 13 galones como una bolsa.
 
 ## 5. Calidad y conducta
 

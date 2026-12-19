@@ -322,6 +322,7 @@ export type Database = {
       };
       orders: {
         Row: {
+          channel: string;
           accepted_at: string | null;
           actual_bags: number | null;
           canceled_at: string | null;
@@ -372,6 +373,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          channel?: string;
           accepted_at?: string | null;
           actual_bags?: number | null;
           canceled_at?: string | null;
@@ -421,6 +423,7 @@ export type Database = {
           zip: string;
         };
         Update: {
+          channel?: string;
           accepted_at?: string | null;
           actual_bags?: number | null;
           canceled_at?: string | null;
@@ -695,6 +698,7 @@ export type Database = {
       };
       runners: {
         Row: {
+          channel: string;
           agreements: NonNullable<Json>;
           approved_at: string | null;
           approved_by: string | null;
@@ -730,6 +734,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          channel?: string;
           agreements?: NonNullable<Json>;
           approved_at?: string | null;
           approved_by?: string | null;
@@ -764,6 +769,7 @@ export type Database = {
           washer?: NonNullable<Json>;
         };
         Update: {
+          channel?: string;
           agreements?: NonNullable<Json>;
           approved_at?: string | null;
           approved_by?: string | null;
@@ -1029,6 +1035,7 @@ export type Database = {
       };
       waitlist: {
         Row: {
+          channel: string;
           created_at: string;
           email: string;
           id: string;
@@ -1041,6 +1048,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          channel?: string;
           created_at?: string;
           email: string;
           id?: string;
@@ -1052,6 +1060,7 @@ export type Database = {
           zip: string;
         };
         Update: {
+          channel?: string;
           created_at?: string;
           email?: string;
           id?: string;
@@ -1072,6 +1081,7 @@ export type Database = {
       claim_order: {
         Args: { p_order_id: string };
         Returns: {
+          channel: string;
           accepted_at: string | null;
           actual_bags: number | null;
           canceled_at: string | null;

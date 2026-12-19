@@ -20,11 +20,11 @@ We currently serve Las Vegas, Henderson, Summerlin and North Las Vegas, Nevada. 
 
 2.2 Your booking is confirmed only after the booking payment in Section 4.1 succeeds. A Linen Concierge then accepts your order. Before we have enough Linen Concierges in your area, we may hold your booking until a Linen Concierge is available and will tell you. **[ATTORNEY REVIEW]**
 
-2.3 Leave your laundry in closed bags at the pickup spot before your window starts. Use standard kitchen or laundry bags of about [BAG SIZE, for example 13 gallons]. Overstuffed or oversized bags may count as more than one bag.
+2.3 Leave your laundry in closed bags at the pickup spot before your window starts. One bag is a standard 13-gallon kitchen bag, tied closed. If you use larger bags, each 13 gallons counts as one bag.
 
 ## 3. Prices
 
-3.1 The price is $17.99 per bag. The minimum order is 2 bags ($35.98). If you have fewer than 2 bags, your order is billed as the 2-bag minimum. Specialty items, such as comforters, dog beds and large blankets, are added at pickup at the posted prices. Rush service, if you choose it, doubles the price: it adds an amount equal to the order subtotal (bags and specialty items). The 2-bag minimum with Rush is $71.96. **[ATTORNEY REVIEW]**
+3.1 The price is $17.99 per bag. One bag is a standard 13-gallon kitchen bag, tied closed (see Section 2.3). The minimum order is 2 bags ($35.98). If you have fewer than 2 bags, your order is billed as the 2-bag minimum. Specialty items, such as comforters, dog beds and large blankets, are added at pickup at the posted prices. Rush service, if you choose it, doubles the price: it adds an amount equal to the order subtotal (bags and specialty items). The 2-bag minimum with Rush is $71.96. **[ATTORNEY REVIEW]**
 
 3.2 The final price is based on the number of bags and the specialty items the Linen Concierge counts at pickup. We will email you the count. The price never goes down: the final price is never less than the 2-bag minimum you paid at booking. **[ATTORNEY REVIEW]**
 

@@ -32,6 +32,7 @@ export default function CustomerCardDeclined({ firstName, runnerFirstName, order
           [t("rowAmountDue"), dueFormatted],
         ]}
       />
+      <Muted>{t("bagDef")}</Muted>
       <P>{retriesLeft > 1 ? t("cdRetries", { n: retriesLeft }) : retriesLeft === 1 ? t("cdRetriesOne") : t("cdNoRetries")}</P>
       <Callout>
         <P>{t("cdCallout", { amount: dueFormatted })}</P>

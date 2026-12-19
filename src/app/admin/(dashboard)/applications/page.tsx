@@ -21,7 +21,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   const supabase = createServiceClient();
   let query = supabase
     .from("runners")
-    .select("id, name, email, phone, status, home_address, travel_miles, created_at")
+    .select("id, name, email, phone, status, home_address, travel_miles, created_at, channel")
     .order("created_at", { ascending: true });
   if (active.statuses.length) query = query.in("status", [...active.statuses]);
   const { data: runners, error } = await query;
@@ -58,7 +58,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                       {r.email} · {formatPhone(r.phone)}
                     </p>
                     <p className="text-xs text-muted mt-1">
-                      {homeZip ? `${areaForZip(homeZip)} ${homeZip}` : "Home ZIP unknown"} · up to {r.travel_miles} miles · applied {formatDateTime(r.created_at)}
+                      {homeZip ? `${areaForZip(homeZip)} ${homeZip}` : "Home ZIP unknown"} · up to {r.travel_miles} miles · applied {formatDateTime(r.created_at)} · source {r.channel}
                     </p>
                   </div>
                   <StatusBadge status={r.status} />

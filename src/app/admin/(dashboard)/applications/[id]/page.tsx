@@ -78,6 +78,7 @@ export default async function ApplicationDetail({
           <Row label="Home area" value={homeZip ? `${areaForZip(homeZip)} (${homeZip})` : "Home ZIP unknown"} />
           <Row label="Travels up to" value={`${r.travel_miles} miles from home`} />
           <Row label="Applied" value={formatDateTime(r.created_at)} />
+          <Row label="Source" value={r.channel} />
           <Row label="Stripe payouts" value={<StripeStatus runner={r} />} />
         </div>
         <div className="card">

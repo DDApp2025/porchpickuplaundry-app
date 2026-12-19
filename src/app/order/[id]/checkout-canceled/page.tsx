@@ -42,6 +42,11 @@ export default async function CheckoutCanceledPage({
         <p className="text-gold uppercase tracking-[0.2em] text-xs font-semibold">{t("orderLabel", { number: orderNumber(order.id) })}</p>
         <h1 className="text-3xl text-navy">{waiting ? t("checkoutCanceledTitle") : t("publicTitle")}</h1>
         <p className="text-muted">{waiting ? t("checkoutCanceledBody", { amount }) : t("checkoutCanceledGone")}</p>
+        {waiting ? (
+          <p className="text-sm text-muted" data-testid="bag-definition">
+            {translator(await getLocaleForOrder(order.language), "common")("bagDef")}
+          </p>
+        ) : null}
         <div className="flex flex-wrap gap-3">
           {waiting ? (
             <a className="btn btn-gold" href={keep(`/order/${order.id}/pay`)} data-testid="checkout-retry">

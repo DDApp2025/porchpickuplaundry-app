@@ -3,6 +3,8 @@
 import { randomUUID } from "node:crypto";
 import { createElement } from "react";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { CHANNEL_COOKIE, channelFrom } from "@/lib/channel";
 import { alertAdminsNewApplication } from "@/lib/admin-alerts";
 import { sendEmail } from "@/lib/email/send";
 import { firstName, logRunnerEvent } from "@/lib/runners";
@@ -117,6 +119,8 @@ export async function submitApplication(_prev: ApplyState, formData: FormData): 
         terms_and_privacy: now,
       },
       status: "pending",
+      // The visit's advertising tag (?src= on any page of the visit, src/lib/channel.ts), else "direct".
+      channel: channelFrom(formData.get("src"), (await cookies()).get(CHANNEL_COOKIE)?.value),
     })
     .select("id")
     .single();

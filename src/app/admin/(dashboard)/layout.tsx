@@ -22,6 +22,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <NavLink href="/admin/orders">Orders</NavLink>
           <NavLink href="/admin/payouts">Payouts</NavLink>
           <NavLink href="/admin/invoices">Invoices</NavLink>
+          <NavLink href="/admin/waitlist">Waitlist</NavLink>
+          <NavLink href="/admin/sources">Sources</NavLink>
           <NavLink href="/admin/settings">Settings</NavLink>
           <form action="/auth/signout" method="post">
             <button className="rounded-full px-3 py-1.5 text-cream/70 hover:bg-navy-mid whitespace-nowrap">Sign out</button>

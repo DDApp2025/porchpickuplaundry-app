@@ -71,6 +71,8 @@ export type Receipt = {
   stripeReceiptUrl: string | null;
   /** The note under a booking receipt: the difference at pickup goes on the same card. */
   note: string | null;
+  /** What one bag is (LAUNCH_PLAN.md section 13 A), on every receipt that prices bags; null on a tip receipt. */
+  bagDef: string | null;
 };
 
 /**
@@ -120,6 +122,7 @@ export async function buildReceipt(order: OrderRow, payment: PaymentRow, locale:
     backLine: returnLine(order, locale),
     stripeReceiptUrl: payment.receipt_url,
     note,
+    bagDef: translator(locale, "common")("bagDef"),
   };
 }
 
@@ -152,6 +155,7 @@ export async function buildTipReceipt(order: OrderRow, tip: TipRow, locale: Loca
     backLine: returnLine(order, locale),
     stripeReceiptUrl: tip.receipt_url,
     note: t("tipAllYours"),
+    bagDef: null,
   };
 }
 

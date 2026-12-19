@@ -42,6 +42,7 @@ export default function RunnerOrderAvailable({ firstName, area, zip, pickupDate,
           [t("raRowPay"), payoutFormatted],
         ]}
       />
+      <Muted>{t("bagDefConcierge")}</Muted>
       {rush ? <P>{t("raRushOnly", { when })}</P> : null}
       <P>{t("raFirst")}</P>
       <CTA href={portalUrl}>{t("raCta")}</CTA>

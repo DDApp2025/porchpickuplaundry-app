@@ -88,6 +88,7 @@ export async function receiptPdf(r: Receipt, locale: Locale): Promise<Uint8Array
   };
   if (r.backLine) paragraph(r.backLine, 10, 20);
   if (r.note) paragraph(r.note, 10, 20);
+  if (r.bagDef) paragraph(r.bagDef, 10, 20);
   y = 70;
   paragraph(te("footer"), 7.5, 12);
   return doc.save();

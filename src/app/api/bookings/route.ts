@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { customerOrderUrl } from "@/lib/order-access";
 import { createBooking, readBookingFields } from "@/lib/bookings";
+import { CHANNEL_COOKIE } from "@/lib/channel";
 import { corsHeaders, readFormBody, refusedOrigin, wantsJson as wantsJsonFor } from "@/lib/cors";
 import { env } from "@/lib/env";
 import { orderNumber } from "@/lib/orders";
@@ -56,13 +57,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ errors: [{ message: early("unreadable") }] }, { status: 400, headers });
   }
 
-  const fields = readBookingFields(body);
+  const fields = readBookingFields(body, request.cookies.get(CHANNEL_COOKIE)?.value);
+  // The visit's tag goes along to the app's own pages (a plain form post lands there), never anything personal.
+  const srcQuery = fields.channel === "direct" ? "" : `&src=${encodeURIComponent(fields.channel)}`;
   const result = await createBooking(fields);
 
   if (!result.ok) {
     if (result.outOfArea) {
       if (!wantsJson) {
-        const page = `${env.appUrl}/out-of-area?zip=${encodeURIComponent(result.zip)}&lang=${fields.language}`;
+        const page = `${env.appUrl}/out-of-area?zip=${encodeURIComponent(result.zip)}&lang=${fields.language}${srcQuery}`;
         return NextResponse.redirect(page, { status: 303, headers });
       }
       return NextResponse.json(
@@ -72,7 +75,7 @@ export async function POST(request: NextRequest) {
     }
     if (result.notOpen) {
       if (!wantsJson) {
-        const page = `${env.appUrl}/launching-soon?zip=${encodeURIComponent(result.zip)}&lang=${fields.language}`;
+        const page = `${env.appUrl}/launching-soon?zip=${encodeURIComponent(result.zip)}&lang=${fields.language}${srcQuery}`;
         return NextResponse.redirect(page, { status: 303, headers });
       }
       return NextResponse.json(

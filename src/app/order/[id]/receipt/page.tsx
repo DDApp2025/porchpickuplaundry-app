@@ -176,6 +176,11 @@ export default async function ReceiptPage({
             </p>
           ) : null}
           {r.note ? <p className="text-sm text-muted">{r.note}</p> : null}
+          {r.bagDef ? (
+            <p className="text-sm text-muted" data-testid="bag-definition">
+              {r.bagDef}
+            </p>
+          ) : null}
           {buttons(pdfUrl)}
         </section>
         {tipBox}

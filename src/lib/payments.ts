@@ -190,7 +190,8 @@ export async function openCardCheckout(order: OrderRow, kind: "booking" | "balan
 
   const t = translator(locale, "order");
   const name = kind === "booking" ? t("checkoutBookingProduct", { number: orderLabel(order.id) }) : t("checkoutProduct", { number: orderLabel(order.id) });
-  const metadata = { order_id: order.id, payment_id: payment.id, kind };
+  // channel: the advertising tag the order was booked with (LAUNCH_PLAN.md section 13 B), so Stripe shows it too.
+  const metadata = { order_id: order.id, payment_id: payment.id, kind, channel: order.channel };
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     locale: stripeCheckoutLocale(locale),

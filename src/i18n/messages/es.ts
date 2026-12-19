@@ -722,6 +722,9 @@ const es: Messages = {
     raRowArea: "Zona",
     raRowWindow: "Horario",
     raRowBags: "Bolsas (estimado)",
+    // What one bag is (Robert, 2026-12-19, LAUNCH_PLAN.md section 13 A). Bags are defined by size only, never by weight.
+    bagDef: "Una bolsa es una bolsa de cocina estándar de 13 galones, cerrada con un nudo.",
+    bagDefConcierge: "Una bolsa es una bolsa de cocina estándar de 13 galones, cerrada con un nudo. Si un cliente usa bolsas más grandes, cuente cada 13 galones como una bolsa.",
     raRowPay: "Su pago estimado",
     raRushYes: "Sí, el mismo día. Recoja en el horario de la mañana y devuélvalo {when}.",
     raSameDay: "antes de las 8 PM el mismo día",
@@ -903,6 +906,9 @@ const es: Messages = {
   common: {
     languageLabel: "Idioma",
     footerPlace: "Porch Pickup Laundry, Las Vegas NV",
+    // What one bag is (Robert, 2026-12-19, LAUNCH_PLAN.md section 13 A). Bags are defined by size only, never by weight.
+    bagDef: "Una bolsa es una bolsa de cocina estándar de 13 galones, cerrada con un nudo.",
+    bagDefConcierge: "Una bolsa es una bolsa de cocina estándar de 13 galones, cerrada con un nudo. Si un cliente usa bolsas más grandes, cuente cada 13 galones como una bolsa.",
     terms: "Términos",
     privacy: "Privacidad",
     runnerAgreement: "Acuerdo del Linen Concierge",

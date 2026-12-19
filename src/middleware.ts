@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_OVERRIDE_HEADER } from "@/i18n/config";
 import { withSessionLifetime } from "@/lib/supabase/session";
+import { CHANNEL_COOKIE, cleanChannel } from "@/lib/channel";
 
 /**
  * Refreshes the Supabase session on every request and guards the admin and Linen Concierge areas.
@@ -24,8 +25,14 @@ export async function middleware(request: NextRequest) {
     else h.delete(LOCALE_OVERRIDE_HEADER);
     return NextResponse.next({ request: { headers: h } });
   };
+  // Channel tracking (LAUNCH_PLAN.md section 13 B): a link with ?src=nextdoor keeps that tag for the visit (a
+  // session cookie), so an application or waitlist sign-up made later in the visit is stored with it. A new ?src
+  // replaces it. Only the cleaned tag is kept (src/lib/channel.ts).
+  const channel = cleanChannel(request.nextUrl.searchParams.get("src"));
+  if (channel) request.cookies.set(CHANNEL_COOKIE, channel);
   const remember = (res: NextResponse) => {
     if (chosen) res.cookies.set(LOCALE_COOKIE, chosen, { path: "/", maxAge: LOCALE_COOKIE_MAX_AGE, sameSite: "lax" });
+    if (channel) res.cookies.set(CHANNEL_COOKIE, channel, { path: "/", sameSite: "lax", httpOnly: true });
     return res;
   };
 

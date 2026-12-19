@@ -348,6 +348,9 @@ export default async function OrderPage({
             <span className="text-muted">{order.actual_bags ? t("bags") : t("estimatedBags")}</span>
             <span>{bags}</span>
           </div>
+          <p className="text-xs text-muted" data-testid="bag-definition">
+            {(await getT("common"))("bagDef")}
+          </p>
           {order.rush ? (
             <div className="flex justify-between gap-4">
               <span className="text-muted">{t("rushService")}</span>

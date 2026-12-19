@@ -152,7 +152,7 @@ export async function emailWaitlistOpen(limit: number): Promise<number> {
  * Adds someone to the waitlist. One row per email (case-insensitive): signing up again updates the name, ZIP,
  * language and reason, and makes them due the opening email again. The admins are emailed about new sign-ups only.
  */
-export async function joinWaitlist(input: { name: string | null; email: string; zip: string; language: Locale; source: WaitlistSource }): Promise<{ ok: boolean; isNew: boolean }> {
+export async function joinWaitlist(input: { name: string | null; email: string; zip: string; language: Locale; source: WaitlistSource; channel?: string }): Promise<{ ok: boolean; isNew: boolean }> {
   const supabase = createServiceClient();
   const email = input.email.trim().toLowerCase();
   const row = { name: input.name, zip: input.zip, language: input.language, source: input.source, updated_at: new Date().toISOString(), notified_at: null };
@@ -165,7 +165,9 @@ export async function joinWaitlist(input: { name: string | null; email: string; 
 
   try {
     if (await update()) return { ok: true, isNew: false };
-    const { error } = await supabase.from("waitlist").insert({ email, ...row });
+    // The advertising tag (src/lib/channel.ts) is stored with the first sign-up only: signing up again later does
+    // not move the person to another channel.
+    const { error } = await supabase.from("waitlist").insert({ email, ...row, channel: input.channel ?? "direct" });
     if (error?.code === "23505") {
       // Someone signed up with the same email at the same moment: update that row instead.
       await update();
