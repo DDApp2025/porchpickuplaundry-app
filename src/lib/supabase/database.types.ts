@@ -1033,6 +1033,10 @@ export type Database = {
           email: string;
           id: string;
           language: string;
+          name: string | null;
+          notified_at: string | null;
+          source: string;
+          updated_at: string;
           zip: string;
         };
         ComputedFields: never;
@@ -1041,6 +1045,10 @@ export type Database = {
           email: string;
           id?: string;
           language?: string;
+          name?: string | null;
+          notified_at?: string | null;
+          source?: string;
+          updated_at?: string;
           zip: string;
         };
         Update: {
@@ -1048,6 +1056,10 @@ export type Database = {
           email?: string;
           id?: string;
           language?: string;
+          name?: string | null;
+          notified_at?: string | null;
+          source?: string;
+          updated_at?: string;
           zip?: string;
         };
         Relationships: [];

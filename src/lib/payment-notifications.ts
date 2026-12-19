@@ -130,13 +130,16 @@ export async function notifyCardDeclined(order: OrderRow, dueCents: number, runn
 }
 
 /** A canceled (or missed) pickup with its refund: the full payment, or everything above the fee kept. */
-export async function notifyCanceledRefund(order: OrderRow, kind: "free" | "late_cancel" | "no_show", refundCents: number, feeCents: number | null): Promise<void> {
+export async function notifyCanceledRefund(order: OrderRow, kind: "free" | "no_concierge" | "late_cancel" | "no_show", refundCents: number, feeCents: number | null): Promise<void> {
   if (!order.email) return;
   const locale = toLocale(order.language);
   const t = translator(locale, "email");
   await sendEmail({
     to: order.email,
-    subject: kind === "free" ? t("subjCanceledRefund", { refund: formatCents(refundCents) }) : t(kind === "late_cancel" ? "subjLateCancel" : "subjNoShow", { fee: formatCents(feeCents ?? 0) }),
+    subject:
+      kind === "free" || kind === "no_concierge"
+        ? t("subjCanceledRefund", { refund: formatCents(refundCents) })
+        : t(kind === "late_cancel" ? "subjLateCancel" : "subjNoShow", { fee: formatCents(feeCents ?? 0) }),
     template: "customer-order-canceled",
     relatedOrderId: order.id,
     react: createElement(CustomerOrderCanceled, {

@@ -62,7 +62,7 @@ test("Safety 2: payment_intent.succeeded before checkout.session.completed still
   });
   expect(status).toBe(200);
   const confirmed = await orderRow(b.orderId);
-  expect(["pending", "waiting_for_runners"]).toContain(confirmed.status);
+  expect(confirmed.status).toBe("pending");
   expect(confirmed.stripe_payment_method_id).toBe(card);
 
   // 3 bags: the extra $17.99 goes on that card.

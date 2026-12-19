@@ -2,7 +2,6 @@ import "server-only";
 import { payUrl } from "@/lib/checkout";
 import { createElement } from "react";
 import { z } from "zod";
-import { createLoginLink, LINK_TTL_MINUTES } from "@/lib/auth/links";
 import { sendEmail } from "@/lib/email/send";
 import { env } from "@/lib/env";
 import { formatDate, windowLabel } from "@/lib/format";
@@ -16,7 +15,7 @@ import { toLocale, type Locale } from "@/i18n/config";
 import { translator, type Translator } from "@/i18n/translate";
 import { saveOrderLanguage } from "@/lib/language";
 import { areaForZip, normalizeZip } from "@/lib/service-areas";
-import { countReadyRunners } from "@/lib/runners";
+import { bookingOpenNow } from "@/lib/launch";
 import { bookingChargeCents, openCardCheckout, unpaidBalanceFor } from "@/lib/payments";
 import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -71,14 +70,25 @@ export type BookingResult =
   | { ok: true; spam?: false; order: OrderRow; checkoutUrl: string }
   | { ok: true; spam: true }
   /** Form problems (one message per field). */
-  | { ok: false; errors: BookingFieldError[]; outOfArea?: undefined; blocked?: undefined }
+  | { ok: false; errors: BookingFieldError[]; outOfArea?: undefined; blocked?: undefined; notOpen?: undefined }
   /** The ZIP is outside the service area: nothing was created or charged; the waitlist is offered. */
-  | { ok: false; outOfArea: true; zip: string; message: string; errors?: undefined; blocked?: undefined }
+  | { ok: false; outOfArea: true; zip: string; message: string; errors?: undefined; blocked?: undefined; notOpen?: undefined }
+  /**
+   * Booking is not open yet (fewer Linen Concierges ready than settings.launch_runner_threshold): nothing was
+   * created or charged; the waitlist is offered (src/lib/launch.ts).
+   */
+  | { ok: false; notOpen: true; zip: string; message: string; errors?: undefined; blocked?: undefined; outOfArea?: undefined }
   /**
    * The email has an unpaid balance on an earlier order: no new booking until it is paid. The answer says nothing
    * about that order (anyone can type an email); the Pay link is emailed to that address instead.
    */
-  | { ok: false; blocked: true; message: string; errors: BookingFieldError[]; outOfArea?: undefined };
+  | { ok: false; blocked: true; message: string; errors: BookingFieldError[]; outOfArea?: undefined; notOpen?: undefined };
+
+/**
+ * An admin's test booking (Robert, rule 8): booked through the normal path while the waitlist shows, marked as a
+ * test in its details and source. Never reachable from the public form (only /admin/test-booking passes it).
+ */
+export type AdminTestBooking = { adminEmail: string };
 
 /**
  * Reads the same fields the porchpickuplaundry.com pickup form submits (plus an optional email).
@@ -109,15 +119,16 @@ export function readBookingFields(input: Record<string, unknown>) {
 }
 
 /**
- * Refuses a ZIP outside settings.service_area_zips (no order, no charge; the admins are emailed) and a customer
- * with an unpaid balance on an earlier order. Otherwise creates an order from the booking and opens Stripe Checkout for the charge at booking (the 2-bag minimum,
- * plus Rush; the card is saved). The order waits in awaiting_payment, unseen by Linen Concierges and with no
- * emails sent, until that payment succeeds; then confirmPaidBooking sets its status:
- *   waiting_for_runners  if fewer than the launch threshold of Linen Concierges are approved and set up with Stripe
- *   pending              otherwise (approved Linen Concierges serving that ZIP are emailed)
+ * Refuses a ZIP outside settings.service_area_zips (no order, no charge; the admins are emailed), any booking while
+ * booking is not open yet (too few Linen Concierges ready: no order, no charge, the waitlist is offered), and a
+ * customer with an unpaid balance on an earlier order. Otherwise creates an order from the booking and opens Stripe
+ * Checkout for the charge at booking (the 2-bag minimum, plus Rush; the card is saved). The order waits in
+ * awaiting_payment, unseen by Linen Concierges and with no emails sent, until that payment succeeds; then
+ * confirmPaidBooking makes it pending (approved Linen Concierges near it are emailed).
  * A booking that is never paid is canceled by the cron after 24 hours.
+ * `adminTest`: an admin's test booking, allowed while booking is not open (see AdminTestBooking).
  */
-export async function createBooking(raw: ReturnType<typeof readBookingFields>): Promise<BookingResult> {
+export async function createBooking(raw: ReturnType<typeof readBookingFields>, adminTest?: AdminTestBooking): Promise<BookingResult> {
   // Spam bots fill the hidden honeypot field. Pretend success and store nothing.
   if (raw.honeypot) return { ok: true, spam: true };
 
@@ -152,6 +163,12 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
     const who = input.email ?? input.phone.replace(/\D/g, "");
     if (await claimNotice("out_of_area", `${who}:${zip}`, 24 * 3600_000)) await alertAdminsOutOfArea(settings.admin_emails, { ...input, zip });
     return { ok: false, outOfArea: true, zip, message: t("outOfArea") };
+  }
+
+  // Booking not open yet: nothing is created or charged; the waitlist is offered instead. Counted live, so a
+  // booking is never charged while too few Linen Concierges can take it.
+  if (!adminTest && !(await bookingOpenNow()).open) {
+    return { ok: false, notOpen: true, zip, message: t("notOpen") };
   }
 
   // A customer with an unpaid balance on an earlier order cannot book again until it is paid.
@@ -206,7 +223,7 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
       pickup_date: input.pickup_date,
       window: win,
       estimated_bags: bags,
-      order_details: input.details ?? null,
+      order_details: adminTest ? `TEST BOOKING by admin ${adminTest.adminEmail}.${input.details ? ` ${input.details}` : ""}` : (input.details ?? null),
       status,
       per_bag_cents: settings.per_bag_cents,
       // The order keeps the percents it was booked at, like its price per bag.
@@ -218,7 +235,7 @@ export async function createBooking(raw: ReturnType<typeof readBookingFields>): 
       total_cents: price.totalCents,
       platform_fee_cents: price.platformFeeCents,
       runner_payout_cents: price.runnerPayoutCents,
-      source: "marketing_site",
+      source: adminTest ? "admin_test" : "marketing_site",
     })
     .select("*")
     .single();
@@ -296,17 +313,17 @@ async function alertAdminsOutOfArea(adminEmails: string[], b: { name: string; em
 }
 
 /**
- * The booking payment succeeded: the order leaves awaiting_payment (once: the update is conditional) for
- * pending or waiting_for_runners, worked out now, and the booking emails go out. (The ZIP was checked before
- * the payment, so a paid booking is never outside the service area.)
+ * The booking payment succeeded: the order leaves awaiting_payment (once: the update is conditional) for pending,
+ * open to Linen Concierges, and the booking emails go out. (The ZIP and whether booking is open were checked before
+ * the payment, so a paid booking is never held back: it is offered to Linen Concierges at once, and the rules for
+ * an order nobody accepts take over from there, src/lib/unaccepted.ts.)
  */
 export async function confirmPaidBooking(orderId: string): Promise<OrderRow | null> {
   const supabase = createServiceClient();
   const { data: order } = await supabase.from("orders").select("*").eq("id", orderId).maybeSingle();
   if (!order || order.status !== "awaiting_payment") return null;
   const settings = await getSettings();
-  const launched = (await countReadyRunners()) >= settings.launch_runner_threshold;
-  const status = !launched ? "waiting_for_runners" : "pending";
+  const status = "pending" as const;
   const { data: confirmed } = await supabase
     .from("orders")
     .update({ status })
@@ -363,7 +380,7 @@ async function sendBookingEmails(order: OrderRow, adminEmails: string[], paidCen
  * who finished Stripe payout setup, since only they can accept. If nobody's distance covers it (or the distance
  * is unknown), every ready Linen Concierge is emailed, so no order goes unseen.
  */
-export async function notifyRunnersOfNewOrder(order: OrderRow) {
+export async function notifyRunnersOfNewOrder(order: OrderRow, opts: { excludeRunnerId?: string | null } = {}): Promise<number> {
   const supabase = createServiceClient();
   const settings = await getSettings();
   const { data: ready } = await supabase
@@ -371,7 +388,8 @@ export async function notifyRunnersOfNewOrder(order: OrderRow) {
     .select("id, name, email, language, travel_miles, home_address")
     .eq("status", "approved")
     .eq("stripe_ready", true);
-  const runners = runnersToAlert(ready ?? [], order.zip);
+  // A Linen Concierge who just gave the order back is not emailed about it again.
+  const runners = runnersToAlert((ready ?? []).filter((r) => r.id !== opts.excludeRunnerId), order.zip);
   for (const r of runners) {
     // Each Linen Concierge gets the email in their own language.
     const locale: Locale = toLocale(r.language);
@@ -397,4 +415,5 @@ export async function notifyRunnersOfNewOrder(order: OrderRow) {
       }),
     });
   }
+  return runners.length;
 }

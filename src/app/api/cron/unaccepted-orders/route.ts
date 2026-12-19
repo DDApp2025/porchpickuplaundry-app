@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { alertAdminsLateRushOrders, alertAdminsUnacceptedOrders } from "@/lib/admin-alerts";
 import { isCronAuthorized } from "@/lib/cron";
+import { refreshLaunchStateFromCron } from "@/lib/launch";
+import { cancelUnacceptedOrders } from "@/lib/orders";
 import { cancelUnpaidBookings, remindUnpaidBookings, retryDeclinedExtraCharges } from "@/lib/payments";
 import { remindRunnersBankAccount } from "@/lib/runners";
 import { sweepUnfinishedTransfers } from "@/lib/transfers";
@@ -10,7 +12,10 @@ import { retryTipEmails } from "@/lib/tip-notifications";
 export const dynamic = "force-dynamic";
 
 /**
- * Emails all admins about orders that no Linen Concierge has accepted for 2 hours. Called every 15 minutes by the
+ * Emails all admins about paid orders that no Linen Concierge has accepted (12 hours after they opened, or 6 PM the
+ * evening before pickup, whichever comes first), and cancels with a full refund those still unaccepted 2 hours before
+ * their pickup window (src/lib/unaccepted.ts). Also notices booking opening or closing (enough Linen Concierges
+ * ready) and sends the waitlist emails still owed (src/lib/launch.ts). Called every 15 minutes by the
  * GitHub Actions workflow .github/workflows/scheduled-alerts.yml (Vercel's free plan runs cron only once a
  * day, which is too slow for a 2 hour alert). Each order is alerted once per time it is open to Linen Concierges.
  * The same run emails admins once about each Rush order not delivered by 8 PM on its pickup day, and emails
@@ -43,6 +48,14 @@ async function run(request: NextRequest) {
         return "failed";
       }
     };
+    const unacceptedCanceled = await step("unaccepted-cancel", () => cancelUnacceptedOrders(now));
+    let launch: { ready: boolean; waitlistEmailed: number } | string = "failed";
+    try {
+      const r = await refreshLaunchStateFromCron();
+      launch = { ready: r.ready, waitlistEmailed: r.waitlistEmailed };
+    } catch (e) {
+      console.error("[cron:launch]", e);
+    }
     const unpaidReminded = await step("unpaid-reminders", () => remindUnpaidBookings(now));
     const unpaidCanceled = await step("unpaid-bookings", () => cancelUnpaidBookings(now));
     const cardRetries = await step("card-retries", () => retryDeclinedExtraCharges(now));
@@ -53,7 +66,7 @@ async function run(request: NextRequest) {
     const tipTransfersSwept = await step("tip-transfers", () => sweepTipTransfers(now));
     const tipEmailsRetried = await step("tip-emails", () => retryTipEmails(now));
     return NextResponse.json(
-      { ok: true, checked: result.checked, alerted: result.alerted.length, rushLate: late.alerted.length, bankReminders, unpaidReminded, unpaidCanceled, cardRetries, transfersSwept, tipsChecked, tipTransfersSwept, tipEmailsRetried },
+      { ok: true, checked: result.checked, alerted: result.alerted.length, unacceptedCanceled, launch, rushLate: late.alerted.length, bankReminders, unpaidReminded, unpaidCanceled, cardRetries, transfersSwept, tipsChecked, tipTransfersSwept, tipEmailsRetried },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (e) {

@@ -249,7 +249,9 @@ test("Launch: scheduled jobs need the cron secret; unaccepted orders alert admin
     .single();
   // The trigger stamps pending_since when an order becomes pending.
   expect(order?.pending_since).toBeTruthy();
-  await db.from("orders").update({ pending_since: new Date(Date.now() - 3 * 3600_000).toISOString() }).eq("id", order!.id);
+  // Not accepted for more than 12 hours: the admins are emailed (src/lib/unaccepted.ts). Pickup is 2 days away, so
+  // the 6 PM evening-before rule has not come due and the 12 hour rule alone decides.
+  await db.from("orders").update({ pending_since: new Date(Date.now() - 13 * 3600_000).toISOString(), pickup_date: vegasDays(2) }).eq("id", order!.id);
 
   const run = await request.get("/api/cron/unaccepted-orders", { headers: { Authorization: `Bearer ${CRON_SECRET}` } });
   expect(run.status()).toBe(200);

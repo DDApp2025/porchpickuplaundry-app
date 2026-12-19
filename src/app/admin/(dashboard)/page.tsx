@@ -40,7 +40,7 @@ export default async function AdminHome() {
         <div className="rounded-xl border-2 border-gold bg-gold-light px-5 py-4" data-testid="launch-ready" role="status">
           <p className="font-display text-2xl text-navy">LAUNCH READY</p>
           <p className="text-sm text-muted">
-            {stats.readyRunners} Linen Concierges are approved and set up with Stripe (the goal was {stats.launchThreshold}). New bookings go straight to Linen Concierges.
+            {stats.readyRunners} Linen Concierges are approved and set up with Stripe (the goal was {stats.launchThreshold}). The booking form takes paid bookings, and they go straight to Linen Concierges.
           </p>
         </div>
       ) : (
@@ -49,8 +49,13 @@ export default async function AdminHome() {
             Not launched yet: {stats.readyRunners} of {stats.launchThreshold} Linen Concierges approved and set up with Stripe.
           </p>
           <p className="text-sm text-muted">
-            New bookings wait as Waiting for Linen Concierges until enough Linen Concierges are approved and have finished Stripe payout setup
+            The booking form shows the waitlist and takes no payment until enough Linen Concierges are approved and have finished Stripe payout setup
             {stats.activeRunners > stats.readyRunners ? ` (${stats.activeRunners - stats.readyRunners} approved Linen Concierge${stats.activeRunners - stats.readyRunners === 1 ? " has" : "s have"} not finished it yet)` : ""}.
+          </p>
+          <p className="text-sm">
+            <Link className="underline text-navy" href="/admin/test-booking" data-testid="test-booking-link">
+              Make a real paid test booking
+            </Link>
           </p>
         </div>
       )}

@@ -94,7 +94,7 @@ test("Session 5: booking API accepts the marketing form fields with CORS and ret
   // The status link is the order page with the customer's own access (c), not a one-time sign-in link.
   expect(extractLink(mail.body_text, `/order/${json.orderId}`)).toMatch(new RegExp(`/order/${json.orderId}\\?c=[0-9a-f]{32}$`));
   const { data: paid } = await service().from("orders").select("status").eq("id", json.orderId).single();
-  expect(["pending", "waiting_for_runners"]).toContain(paid?.status);
+  expect(paid?.status).toBe("pending");
 });
 
 test("Session 5: an out of area ZIP is refused before any payment; admins are emailed; the waitlist takes the email", async ({ page, request }) => {
@@ -145,7 +145,7 @@ test("Session 5: an out of area ZIP is refused before any payment; admins are em
   await expect(page.getByTestId("out-of-area")).toContainText("We don't serve your area yet");
   await expect(page.getByTestId("out-of-area")).toContainText("90210");
   await page.getByLabel("Email").fill(uniqueEmail("s5-waitlist-page"));
-  await page.getByRole("button", { name: "Tell me when you serve my area" }).click();
+  await page.getByRole("button", { name: "Join the waitlist" }).click();
   await expect(page.getByTestId("waitlist-joined")).toBeVisible();
 });
 

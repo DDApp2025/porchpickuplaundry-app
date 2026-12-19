@@ -7,6 +7,8 @@ const PORT = Number(process.env.E2E_PORT || 3000);
 
 export default defineConfig({
   testDir: "./e2e",
+  // Opens booking before the tests (enough ready Linen Concierges): see e2e/global-setup.ts.
+  globalSetup: "./e2e/global-setup.ts",
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

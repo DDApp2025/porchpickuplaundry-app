@@ -17,6 +17,9 @@ import { translator } from "@/i18n/translate";
 //       The browser goes to checkoutUrl (Stripe Checkout); the booking is confirmed once that payment succeeds.
 //   200 { ok: false, outOfArea: true, zip, message, waitlistUrl }
 //       The ZIP is outside the service area. No order, no charge. Offer the waitlist (POST waitlistUrl).
+//   200 { ok: false, notOpen: true, zip, message, waitlistUrl }
+//       Booking is not open yet (too few Linen Concierges ready). No order, no charge. Offer the waitlist
+//       (POST waitlistUrl with source "not_open"). GET /api/booking-status says this before the form is filled.
 //   409 { ok: false, blocked: true, message, errors: [{ field: "form", message }] }
 //       The email has an unpaid balance on an earlier order (picked up, paid upfront). No order, no charge.
 //       Nothing about that order is in the answer; its Pay link is emailed to that address (at most hourly).
@@ -24,7 +27,8 @@ import { translator } from "@/i18n/translate";
 //   403 { errors: [{ message }] }                      cross-site post from an unknown site
 //   400 { errors: [{ message }] }                      unreadable body
 //   200 { ok: true }                                   spam (honeypot filled), nothing stored
-// A plain form post (no JSON) is redirected instead: success to checkoutUrl, out of area to /out-of-area,
+// A plain form post (no JSON) is redirected instead: success to checkoutUrl, out of area to /out-of-area, not open
+// yet to /launching-soon,
 // an unpaid balance to /booking-blocked, form problems back to the site's form.
 
 export const dynamic = "force-dynamic";
@@ -63,6 +67,16 @@ export async function POST(request: NextRequest) {
       }
       return NextResponse.json(
         { ok: false, outOfArea: true, zip: result.zip, message: result.message, waitlistUrl: `${env.appUrl}/api/waitlist` },
+        { status: 200, headers },
+      );
+    }
+    if (result.notOpen) {
+      if (!wantsJson) {
+        const page = `${env.appUrl}/launching-soon?zip=${encodeURIComponent(result.zip)}&lang=${fields.language}`;
+        return NextResponse.redirect(page, { status: 303, headers });
+      }
+      return NextResponse.json(
+        { ok: false, notOpen: true, zip: result.zip, message: result.message, waitlistUrl: `${env.appUrl}/api/waitlist` },
         { status: 200, headers },
       );
     }

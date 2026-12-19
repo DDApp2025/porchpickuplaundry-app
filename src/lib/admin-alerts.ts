@@ -9,12 +9,15 @@ import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
 import AdminNewApplication from "@/emails/admin-new-application";
+import AdminLaunchStatus from "@/emails/admin-launch-status";
 import AdminNewBooking from "@/emails/admin-new-booking";
+import AdminOrderAutoCanceled from "@/emails/admin-order-auto-canceled";
+import AdminOrderReleased from "@/emails/admin-order-released";
 import AdminOrderUnaccepted from "@/emails/admin-order-unaccepted";
 import AdminRushLate from "@/emails/admin-rush-late";
 import AdminTipAfterRefund from "@/emails/admin-tip-after-refund";
 import { isRushLate, vegasDate } from "@/lib/rush";
-import { isUnacceptedAlertDue, UNACCEPTED_ALERT_HOURS } from "@/lib/unaccepted";
+import { isUnacceptedAlertDue, unacceptedCancelTime } from "@/lib/unaccepted";
 
 type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
 
@@ -94,21 +97,22 @@ export async function alertAdminsNewBooking(order: OrderRow, adminEmails?: strin
 }
 
 /**
- * Emails admins about each order that has been open to Linen Concierges (status pending) for UNACCEPTED_ALERT_HOURS
- * without being accepted. Each order is claimed first (unaccepted_alert_at set with a conditional update),
- * so overlapping runs cannot email twice. Called by the scheduled job /api/cron/unaccepted-orders.
+ * Emails admins once about each paid order still open to Linen Concierges (status pending, nobody accepted) 12 hours
+ * after it opened, or at 6 PM Las Vegas time the evening before its pickup date if that comes first (src/lib/unaccepted.ts).
+ * Each order is claimed first (unaccepted_alert_at set with a conditional update), so overlapping runs cannot email
+ * twice; an order released by a Linen Concierge opens again and gets a fresh alert. Called by the scheduled job
+ * /api/cron/unaccepted-orders.
  */
 export async function alertAdminsUnacceptedOrders(now = new Date()): Promise<{ checked: number; alerted: string[] }> {
   const supabase = createServiceClient();
-  const cutoff = new Date(now.getTime() - UNACCEPTED_ALERT_HOURS * 3_600_000).toISOString();
   const { data, error } = await supabase
     .from("orders")
     .select("*")
     .eq("status", "pending")
     .is("runner_id", null)
-    .lte("pending_since", cutoff)
+    .not("pending_since", "is", null)
     .order("pending_since", { ascending: true })
-    .limit(200);
+    .limit(500);
   if (error) throw new Error(`Could not load open orders: ${error.message}`);
 
   const due = (data ?? []).filter((o) => isUnacceptedAlertDue(o, now));
@@ -123,7 +127,7 @@ export async function alertAdminsUnacceptedOrders(now = new Date()): Promise<{ c
     if (!claimed) continue;
     await emailAdmins({
       adminEmails,
-      subject: `No Linen Concierge has accepted order ${shortOrderNumber(o.id)} in ${UNACCEPTED_ALERT_HOURS} hours`,
+      subject: `No Linen Concierge has accepted order ${shortOrderNumber(o.id)} yet (pickup ${formatDate(o.pickup_date)})`,
       template: "admin-order-unaccepted",
       relatedOrderId: o.id,
       react: createElement(AdminOrderUnaccepted, {
@@ -135,7 +139,7 @@ export async function alertAdminsUnacceptedOrders(now = new Date()): Promise<{ c
         windowLabel: windowLabel(o.window),
         rush: o.rush,
         openSince: formatDateTime(o.pending_since),
-        hours: UNACCEPTED_ALERT_HOURS,
+        cancelAt: formatDateTime(unacceptedCancelTime(o)),
         adminOrderUrl: `${env.appUrl}/admin/orders/${o.id}`,
       }),
     });
@@ -223,6 +227,60 @@ export async function alertAdminsTipAfterRefund(orderId: string, tipCents: numbe
       tipFormatted: formatCents(tipCents),
       tipSent,
       reason,
+      adminOrderUrl: `${env.appUrl}/admin/orders/${order.id}`,
+    }),
+  });
+}
+
+/** Paid booking opened (enough Linen Concierges ready) or went back to the waitlist (src/lib/launch.ts). */
+export async function alertAdminsLaunchStatus(a: { open: boolean; readyCount: number; threshold: number; waitlistEmailed: number | null }) {
+  await emailAdmins({
+    subject: a.open
+      ? `Booking is open: ${a.readyCount} Linen Concierges are ready`
+      : `Booking is back on the waitlist: ${a.readyCount} of ${a.threshold} Linen Concierges ready`,
+    template: "admin-launch-status",
+    react: createElement(AdminLaunchStatus, { ...a, adminUrl: `${env.appUrl}/admin` }),
+  });
+}
+
+/** A Linen Concierge gave an accepted order back: it is on the Available list again. */
+export async function alertAdminsOrderReleased(order: OrderRow, a: { concierge: string; reason: string | null; notified: number }) {
+  await emailAdmins({
+    subject: `Order ${shortOrderNumber(order.id)} given back by ${a.concierge}: open to Linen Concierges again`,
+    template: "admin-order-released",
+    relatedOrderId: order.id,
+    react: createElement(AdminOrderReleased, {
+      orderNumber: shortOrderNumber(order.id),
+      customerName: order.name,
+      concierge: a.concierge,
+      reason: a.reason,
+      area: areaForZip(order.zip),
+      zip: order.zip,
+      pickupDate: formatDate(order.pickup_date),
+      windowLabel: windowLabel(order.window),
+      notified: a.notified,
+      cancelAt: formatDateTime(unacceptedCancelTime(order)),
+      adminOrderUrl: `${env.appUrl}/admin/orders/${order.id}`,
+    }),
+  });
+}
+
+/** A paid order nobody accepted by 2 hours before its window was canceled and refunded (src/lib/orders.ts). */
+export async function alertAdminsAutoCanceled(order: OrderRow, paidCents: number, refundedCents: number, refundFailed = false) {
+  await emailAdmins({
+    subject: `Order ${shortOrderNumber(order.id)} canceled and refunded: no Linen Concierge accepted it`,
+    template: "admin-order-auto-canceled",
+    relatedOrderId: order.id,
+    react: createElement(AdminOrderAutoCanceled, {
+      orderNumber: shortOrderNumber(order.id),
+      customerName: order.name,
+      area: areaForZip(order.zip),
+      zip: order.zip,
+      pickupDate: formatDate(order.pickup_date),
+      windowLabel: windowLabel(order.window),
+      paidFormatted: formatCents(paidCents),
+      refundedFormatted: formatCents(refundedCents),
+      refundShort: refundFailed || refundedCents < paidCents,
       adminOrderUrl: `${env.appUrl}/admin/orders/${order.id}`,
     }),
   });

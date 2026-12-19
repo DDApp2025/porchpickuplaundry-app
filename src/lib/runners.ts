@@ -3,7 +3,6 @@ import { createElement } from "react";
 import { createLoginLink, LINK_TTL_MINUTES } from "@/lib/auth/links";
 import { sendEmail } from "@/lib/email/send";
 import { env } from "@/lib/env";
-import { getSettings, setSetting } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
 import ApplicationApproved from "@/emails/application-approved";
@@ -56,39 +55,12 @@ export async function countReadyRunners(): Promise<number> {
 }
 
 /**
- * Launch gating (playbook Section 4): once launch_runner_threshold Linen Concierges are approved and set up with Stripe,
- * launch_ready turns on and orders queued as waiting_for_runners are released to pending so Linen Concierges can accept them.
+ * Launch gating: records whether paid booking is open (enough Linen Concierges approved and set up with Stripe)
+ * and, when that changes, emails the waitlist and the admins. See src/lib/launch.ts.
  */
 export async function refreshLaunchReady(actorId?: string | null) {
-  const supabase = createServiceClient();
-  const settings = await getSettings();
-  const count = await countReadyRunners();
-  const ready = count >= settings.launch_runner_threshold;
-  if (ready !== settings.launch_ready) await setSetting("launch_ready", ready);
-
-  if (ready) {
-    const { data: released } = await supabase
-      .from("orders")
-      .update({ status: "pending" })
-      .eq("status", "waiting_for_runners")
-      .select("*");
-    if (released?.length) {
-      await supabase.from("order_events").insert(
-        released.map((o) => ({
-          order_id: o.id,
-          event_type: "status_change" as const,
-          from_status: "waiting_for_runners" as const,
-          to_status: "pending" as const,
-          note: "Released to Linen Concierges: launch threshold reached",
-          actor_id: actorId ?? null,
-        })),
-      );
-      // Tell Linen Concierges serving each ZIP that these orders are now open (imported here to avoid a module cycle).
-      const { notifyRunnersOfNewOrder } = await import("@/lib/bookings");
-      for (const order of released) await notifyRunnersOfNewOrder(order);
-    }
-  }
-  return { ready, readyCount: count };
+  const { refreshLaunchState } = await import("@/lib/launch");
+  return refreshLaunchState(actorId);
 }
 
 async function loadRunner(runnerId: string) {

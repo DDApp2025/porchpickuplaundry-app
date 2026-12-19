@@ -151,19 +151,19 @@ test("Safety: a paid booking left waiting for payment (an error part way) is con
   const pay = await request.get(`/order/${b.orderId}/pay`, { maxRedirects: 0 });
   expect(pay.status()).toBe(303);
   expect(pay.headers()["location"]).toMatch(new RegExp(`/order/${b.orderId}\\?paid=1$`));
-  expect(["pending", "waiting_for_runners"]).toContain((await orderRow(b.orderId)).status);
+  expect((await orderRow(b.orderId)).status).toBe("pending");
 
   // After an hour: confirmed, not reminded to pay again.
   await stuck(2);
   await cron(request);
-  expect(["pending", "waiting_for_runners"]).toContain((await orderRow(b.orderId)).status);
+  expect((await orderRow(b.orderId)).status).toBe("pending");
   const { count: reminders } = await db.from("email_log").select("id", { count: "exact", head: true }).eq("related_order_id", b.orderId).eq("template", "customer-booking-payment-reminder");
   expect(reminders).toBe(0);
 
   // After 24 hours: confirmed, not canceled, nothing refunded.
   await stuck(25);
   await cron(request);
-  expect(["pending", "waiting_for_runners"]).toContain((await orderRow(b.orderId)).status);
+  expect((await orderRow(b.orderId)).status).toBe("pending");
   expect(await refundedTotal(b.orderId)).toBe(0);
   expect((await paymentsOf(b.orderId)).filter((p) => p.kind === "booking")).toHaveLength(1);
 });

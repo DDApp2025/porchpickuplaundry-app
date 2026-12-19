@@ -251,7 +251,10 @@ export async function runnerAdvanceOrder(opts: {
 
 /**
  * Linen Concierge gives an accepted order back before pickup (for example a car problem). It returns to the
- * pending pool so another Linen Concierge can accept it. No fee.
+ * pending pool (the Available list) so another Linen Concierge can accept it. No fee. The other Linen Concierges
+ * near it are emailed that it is available, and the admins are emailed (Robert, rule 5). The rules for an order
+ * nobody accepts then count from now (pending_since is stamped again): an admin email 12 hours later or at 6 PM the
+ * evening before pickup, and a cancel with a full refund 2 hours before the window (src/lib/unaccepted.ts).
  */
 export async function runnerReleaseOrder(opts: { orderId: string; runnerId: string; actorId: string; reason?: string | null; locale?: Locale }): Promise<TransitionResult> {
   const tr = translator(opts.locale ?? "en", "runner");
@@ -274,6 +277,16 @@ export async function runnerReleaseOrder(opts: { orderId: string; runnerId: stri
     note: `Released by Linen Concierge${opts.reason ? `: ${opts.reason}` : ""}`,
     actorId: opts.actorId,
   });
+  // Emails after the release is saved; a problem sending them never undoes it.
+  try {
+    const { notifyRunnersOfNewOrder } = await import("@/lib/bookings");
+    const notified = await notifyRunnersOfNewOrder(updated, { excludeRunnerId: opts.runnerId });
+    const { data: runner } = await supabase.from("runners").select("name").eq("id", opts.runnerId).maybeSingle();
+    const { alertAdminsOrderReleased } = await import("@/lib/admin-alerts");
+    await alertAdminsOrderReleased(updated, { concierge: runner?.name ?? "A Linen Concierge", reason: opts.reason ?? null, notified });
+  } catch (e) {
+    console.error(`[orders] release emails for order ${opts.orderId}:`, e instanceof Error ? e.message : e);
+  }
   return { ok: true, order: updated };
 }
 
@@ -403,6 +416,77 @@ export async function cancelOrder(opts: {
     if (refunded > 0) await notifyCanceledRefund(updated, "free", refunded, null);
   }
   return { ok: true, order: updated };
+}
+
+/**
+ * Robert, rule 4: a paid order nobody accepted by 2 hours before its pickup window is canceled and refunded in full,
+ * and the customer and the admins are emailed. Run by the 15 minute scheduled job. The cancel is a conditional update
+ * (still pending, still no Linen Concierge), so an order accepted at the last moment is left alone and two runs at
+ * once cancel it only once; refunds are idempotent (refundAbove). The customer is told only about money actually
+ * refunded; a refund Stripe refuses is logged on the order and flagged to the admins.
+ */
+export async function cancelUnacceptedOrders(now = new Date()): Promise<string[]> {
+  const supabase = createServiceClient();
+  // Pickup dates up to tomorrow in Las Vegas time are the only ones that can be within 2 hours of their window.
+  const tomorrow = new Date(now.getTime() + 36 * 3_600_000).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  const { data, error } = await supabase
+    .from("orders")
+    .select("*")
+    .eq("status", "pending")
+    .is("runner_id", null)
+    .lte("pickup_date", tomorrow)
+    .order("pickup_date")
+    .limit(50);
+  if (error) throw new Error(`Could not load open orders: ${error.message}`);
+  const { isUnacceptedCancelDue } = await import("@/lib/unaccepted");
+  const canceled: string[] = [];
+  for (const order of (data ?? []).filter((o) => isUnacceptedCancelDue(o, now))) {
+    const note = "Canceled automatically: no Linen Concierge accepted it by 2 hours before the pickup window";
+    const { data: updated } = await supabase
+      .from("orders")
+      .update({
+        status: "canceled",
+        canceled_at: now.toISOString(),
+        canceled_reason: note,
+        delivery_fee_cents: 0,
+        late_cancel_fee_cents: 0,
+        rush_fee_cents: 0,
+        specialty_items: [],
+        specialty_cents: 0,
+        total_cents: 0,
+        platform_fee_cents: 0,
+        runner_payout_cents: 0,
+      })
+      .eq("id", order.id)
+      .eq("status", "pending")
+      .is("runner_id", null)
+      .select("*")
+      .maybeSingle();
+    if (!updated) continue;
+    canceled.push(order.id);
+    await logOrderEvent({ orderId: order.id, eventType: "status_change", from: "pending", to: "canceled", note });
+    // The order is canceled now, so a refund problem must never stop the admins hearing about it: they are told
+    // what was refunded, and a shortfall is flagged in their email for a refund by hand.
+    let paid = 0;
+    let refunded = 0;
+    let refundFailed = false;
+    try {
+      paid = netPaid(await loadPayments(order.id));
+      if (paid > 0) refunded = await refundAbove(order.id, 0, "no_linen_concierge", null);
+    } catch (e) {
+      refundFailed = true;
+      console.error(`[orders] auto-cancel refund for order ${order.id}:`, e instanceof Error ? e.message : e);
+      await logOrderEvent({ orderId: order.id, eventType: "note", note: "Automatic refund failed: refund the customer by hand" });
+    }
+    try {
+      if (refunded > 0) await notifyCanceledRefund(updated, "no_concierge", refunded, null);
+    } catch (e) {
+      console.error(`[orders] auto-cancel customer email for order ${order.id}:`, e instanceof Error ? e.message : e);
+    }
+    const { alertAdminsAutoCanceled } = await import("@/lib/admin-alerts");
+    await alertAdminsAutoCanceled(updated, paid, refunded, refundFailed);
+  }
+  return canceled;
 }
 
 /**

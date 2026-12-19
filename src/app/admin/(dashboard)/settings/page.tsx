@@ -90,7 +90,7 @@ export default async function SettingsPage() {
             label="Linen Concierges needed to launch"
             name="launch_runner_threshold"
             defaultValue={String(s.launch_runner_threshold)}
-            hint={`Launch status right now: ${s.launch_ready ? "launched" : "not launched"}. Until then, new bookings wait as Waiting for Linen Concierges.`}
+            hint={`Launch status right now: ${s.launch_ready ? "launched" : "not launched"}. Until then, the booking form shows the waitlist and takes no payment; when enough are ready it opens and everyone on the waitlist is emailed once.`}
           />
         </fieldset>
 

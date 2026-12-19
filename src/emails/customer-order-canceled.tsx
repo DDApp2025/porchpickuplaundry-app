@@ -6,8 +6,11 @@ export type CustomerOrderCanceledProps = {
   firstName: string;
   orderUrl: string;
   orderNumber: string;
-  /** "free": canceled before a Linen Concierge accepted (full refund). "late_cancel" and "no_show" keep the fee. */
-  kind: "free" | "late_cancel" | "no_show";
+  /**
+   * "free": canceled before a Linen Concierge accepted (full refund). "no_concierge": no Linen Concierge accepted it by
+   * 2 hours before the pickup window, so it was canceled and refunded in full. "late_cancel" and "no_show" keep the fee.
+   */
+  kind: "free" | "no_concierge" | "late_cancel" | "no_show";
   refundFormatted: string;
   /** The fee kept (late cancel or missed pickup), or null for a free cancel. */
   feeFormatted: string | null;
@@ -21,7 +24,9 @@ export default function CustomerOrderCanceled({ firstName, orderUrl, orderNumber
   return (
     <EmailLayout preview={t("cnPreview", { refund: refundFormatted })} heading={heading} locale={locale}>
       <P>{t("hi", { name: firstName })}</P>
-      {kind === "free" ? (
+      {kind === "no_concierge" ? (
+        <P>{t("cnBodyNoConcierge", { refund: refundFormatted })}</P>
+      ) : kind === "free" ? (
         <P>{t("cnBodyFree", { refund: refundFormatted })}</P>
       ) : (
         <>
@@ -45,7 +50,7 @@ export default function CustomerOrderCanceled({ firstName, orderUrl, orderNumber
       <P>
         {t("orderDetails")} <a href={orderUrl}>{orderUrl}</a>
       </P>
-      <Muted>{kind === "free" ? t("questionsReply") : t("lfMistake")}</Muted>
+      <Muted>{kind === "free" || kind === "no_concierge" ? t("questionsReply") : t("lfMistake")}</Muted>
     </EmailLayout>
   );
 }

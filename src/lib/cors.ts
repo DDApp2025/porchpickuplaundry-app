@@ -9,7 +9,7 @@ export function corsHeaders(origin: string | null): Record<string, string> {
   const headers: Record<string, string> = { Vary: "Origin" };
   if (origin && env.allowedOrigins.includes(origin.replace(/\/$/, ""))) {
     headers["Access-Control-Allow-Origin"] = origin;
-    headers["Access-Control-Allow-Methods"] = "POST, OPTIONS";
+    headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
     headers["Access-Control-Allow-Headers"] = "Content-Type, Accept";
     headers["Access-Control-Max-Age"] = "86400";
   }
