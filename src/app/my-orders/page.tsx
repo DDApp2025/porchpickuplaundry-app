@@ -3,6 +3,7 @@ import { withOrderToken } from "@/lib/order-access";
 import { BrandShell } from "@/components/brand-shell";
 import { StatusBadge } from "@/components/status-badge";
 import { getLocale, getT } from "@/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 import { LINK_TTL_MINUTES } from "@/lib/auth/links";
 import { getCurrentUser } from "@/lib/auth/session";
 import { env } from "@/lib/env";
@@ -15,7 +16,8 @@ import { MyOrdersRequestForm } from "./request-form";
 
 export async function generateMetadata() {
   const t = await getT("myOrders");
-  return { title: t("metaTitle") };
+  const tm = await getT("meta");
+  return pageMetadata({ path: "/my-orders", title: t("metaTitle"), description: tm("myOrdersDescription"), locale: await getLocale() });
 }
 export const dynamic = "force-dynamic";
 

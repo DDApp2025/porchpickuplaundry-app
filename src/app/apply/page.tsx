@@ -3,11 +3,14 @@ import { benefits, NeedsList, RunnerHero } from "@/components/runner-pitch";
 import { runnerPitchNumbers } from "@/lib/runner-pitch";
 import { getSettings } from "@/lib/settings";
 import { ApplyForm } from "./apply-form";
-import { getT } from "@/i18n/server";
+import { getLocale, getT } from "@/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata() {
   const t = await getT("apply");
-  return { title: t("metaTitle") };
+  const tm = await getT("meta");
+  const { runnerPct } = runnerPitchNumbers(await getSettings());
+  return pageMetadata({ path: "/apply", title: t("metaTitle"), description: tm("applyDescription", { pct: runnerPct }), locale: await getLocale() });
 }
 export const dynamic = "force-dynamic";
 

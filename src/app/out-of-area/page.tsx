@@ -1,12 +1,14 @@
 import { BrandShell } from "@/components/brand-shell";
 import { WaitlistForm } from "@/components/waitlist-form";
-import { getT } from "@/i18n/server";
+import { getLocale, getT } from "@/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 import { env } from "@/lib/env";
 import { normalizeZip } from "@/lib/service-areas";
 
 export async function generateMetadata() {
   const t = await getT("booking");
-  return { title: t("outOfArea") };
+  const tm = await getT("meta");
+  return pageMetadata({ path: "/out-of-area", title: t("outOfArea"), description: tm("description"), locale: await getLocale(), index: false });
 }
 export const dynamic = "force-dynamic";
 

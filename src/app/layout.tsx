@@ -4,6 +4,8 @@ import "./globals.css";
 import { I18nProvider } from "@/i18n/client";
 import { getLocale } from "@/i18n/server";
 import { MESSAGES } from "@/i18n/messages";
+import { env } from "@/lib/env";
+import { OG_IMAGE, SITE_NAME } from "@/lib/seo";
 
 // Same Google Fonts families and weights as porchpickuplaundry.com, self-hosted by next/font.
 const playfair = Playfair_Display({
@@ -22,11 +24,19 @@ const jost = Jost({
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   return {
+    // Canonical links and Open Graph URLs are written as paths and resolved against the app's own address.
+    metadataBase: new URL(env.appUrl),
     title: {
       default: "Porch Pickup Laundry",
       template: "%s | Porch Pickup Laundry",
     },
     description: MESSAGES[locale].meta.description,
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      locale: locale === "es" ? "es_US" : "en_US",
+      images: [{ url: OG_IMAGE, alt: "Porch Pickup Laundry Co." }],
+    },
   };
 }
 

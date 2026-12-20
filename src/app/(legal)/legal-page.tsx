@@ -4,6 +4,9 @@ import type { Locale } from "@/i18n/config";
 import { getLocale } from "@/i18n/server";
 import { legalDocTitle, loadLegalDoc, type LegalDocKey } from "@/lib/legal";
 import { DraftBanner } from "./draft-banner";
+import { translator } from "@/i18n/translate";
+import { LEGAL_PATHS } from "@/lib/legal-paths";
+import { pageMetadata } from "@/lib/seo";
 
 /** Shown above a translated document: the English version is the one that governs. */
 const GOVERNING_NOTE: Partial<Record<Locale, { text: string; link: string }>> = {
@@ -15,7 +18,10 @@ const GOVERNING_NOTE: Partial<Record<Locale, { text: string; link: string }>> = 
 
 /** Page title metadata for one legal document, in the visitor's language. */
 export async function legalMetadata(doc: LegalDocKey): Promise<Metadata> {
-  return { title: legalDocTitle(doc, await getLocale()) };
+  const locale = await getLocale();
+  const title = legalDocTitle(doc, locale);
+  const tm = translator(locale, "meta");
+  return pageMetadata({ path: LEGAL_PATHS[doc], title, description: tm("legalDescription", { title }), locale });
 }
 
 /**

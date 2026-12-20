@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { BrandShell } from "@/components/brand-shell";
-import { getT } from "@/i18n/server";
+import { getLocale, getT } from "@/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata() {
   const t = await getT("apply");
-  return { title: t("thanksTitle") };
+  const tm = await getT("meta");
+  return pageMetadata({ path: "/apply/thanks", title: t("thanksTitle"), description: tm("description"), locale: await getLocale(), index: false });
 }
 
 export default async function ThanksPage() {

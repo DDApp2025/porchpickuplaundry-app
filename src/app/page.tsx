@@ -4,13 +4,20 @@ import { BenefitCards, NeedsList, RunnerHero, RunnerSignInLink, StepsList } from
 import { env } from "@/lib/env";
 import { runnerPitchNumbers } from "@/lib/runner-pitch";
 import { getSettings } from "@/lib/settings";
-import { getT } from "@/i18n/server";
+import { getLocale, getT } from "@/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 
 // Home page: an advertisement for prospective Linen Concierges (copy from LAUNCH_PLAN.md Part A item 1).
 // Customers book on the marketing site; admins sign in at /admin/login (not linked here).
 // Numbers come from settings, so they follow any price or fee change.
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const tm = await getT("meta");
+  const { runnerPct } = runnerPitchNumbers(await getSettings());
+  return pageMetadata({ path: "/", title: tm("homeTitle"), description: tm("homeDescription", { pct: runnerPct }), locale: await getLocale() });
+}
 
 export default async function Home() {
   const settings = await getSettings();

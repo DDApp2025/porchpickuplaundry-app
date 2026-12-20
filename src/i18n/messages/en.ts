@@ -916,6 +916,14 @@ const en = {
   meta: {
     name: "English",
     description: "Wash and fold with free pickup and delivery in Las Vegas, Henderson, Summerlin, and North Las Vegas.",
+    // Search and link-preview text for the public pages (LAUNCH_PLAN.md section 14 C 4).
+    homeTitle: "Become a Linen Concierge in Las Vegas",
+    homeDescription:
+      "Linen Concierges pick up laundry from Las Vegas porches, wash and fold it at home, and keep {pct}% of every order plus 100% of tips. Apply online.",
+    applyDescription:
+      "Apply to be a Linen Concierge with Porch Pickup Laundry in Las Vegas. Linen Concierges keep {pct}% of every order plus 100% of tips.",
+    myOrdersDescription: "See your Porch Pickup Laundry orders. Enter the email you booked with and we send you a sign-in link.",
+    legalDescription: "{title} for Porch Pickup Laundry, laundry pickup and delivery in Las Vegas, Nevada.",
   },
   common: {
     languageLabel: "Language",

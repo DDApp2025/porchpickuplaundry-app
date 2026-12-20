@@ -1,10 +1,12 @@
 import { BrandShell } from "@/components/brand-shell";
-import { getT } from "@/i18n/server";
+import { getLocale, getT } from "@/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 import { env } from "@/lib/env";
 
 export async function generateMetadata() {
   const t = await getT("booking");
-  return { title: t("blockedTitle") };
+  const tm = await getT("meta");
+  return pageMetadata({ path: "/booking-blocked", title: t("blockedTitle"), description: tm("description"), locale: await getLocale(), index: false });
 }
 export const dynamic = "force-dynamic";
 

@@ -902,6 +902,13 @@ const es: Messages = {
   meta: {
     name: "Español",
     description: "Lavado y doblado con recogida y entrega gratis en Las Vegas, Henderson, Summerlin y North Las Vegas.",
+    homeTitle: "Hágase Linen Concierge en Las Vegas",
+    homeDescription:
+      "Los Linen Concierges recogen ropa en porches de Las Vegas, la lavan y la doblan en casa, y se quedan con el {pct}% de cada pedido más el 100% de las propinas. Solicite en línea.",
+    applyDescription:
+      "Solicite ser Linen Concierge con Porch Pickup Laundry en Las Vegas. Los Linen Concierges se quedan con el {pct}% de cada pedido más el 100% de las propinas.",
+    myOrdersDescription: "Vea sus pedidos de Porch Pickup Laundry. Escriba el correo con el que reservó y le enviamos un enlace para entrar.",
+    legalDescription: "{title} de Porch Pickup Laundry, recogida y entrega de lavandería en Las Vegas, Nevada.",
   },
   common: {
     languageLabel: "Idioma",
