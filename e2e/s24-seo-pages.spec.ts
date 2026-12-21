@@ -200,6 +200,8 @@ test.describe("Section 15: every page on porchpickuplaundry.com", () => {
       expect(text, urlPath).not.toMatch(/\b(pounds?|lbs?|libras?|kilos?)\b/i);
       expect(text, urlPath).not.toMatch(/\b(number one|#1|the best|top-rated|award-winning)\b/i);
       expect(await page.content(), urlPath).not.toContain("\u2014");
+      // Section 17 A: no tag text shows on the page (a tag escaped by mistake shows as <span ... or </...).
+      expect(text, urlPath).not.toMatch(/<span|<\/|&lt;/i);
       await close();
     }
 
@@ -221,6 +223,14 @@ test.describe("Section 15: every page on porchpickuplaundry.com", () => {
       if (!urlPath.startsWith("/guides/")) {
         expect(text, urlPath).toContain(example);
         await expect(page.locator('a[href^="https://app.porchpickuplaundry.com/apply"]').first()).toBeVisible();
+        // Section 17 B: applicants see the apply button, never the customer waitlist banner or customer price line.
+        const es = urlPath.startsWith("/es/");
+        const label = es ? "Envíe su solicitud para ser Linen Concierge" : "Apply to be a Linen Concierge";
+        await expect(page.locator("a.btn", { hasText: label }).first()).toBeVisible();
+        expect(await page.locator(".apply-line a.btn").count(), urlPath).toBe(2);
+        await expect(page.locator("[data-booking-status]"), urlPath).toHaveCount(0);
+        expect(text, urlPath).not.toMatch(/Opening soon|Join the waitlist|Booking is open|lista de espera|reservas están abiertas/i);
+        expect(text, urlPath).not.toMatch(/Free pickup and delivery\.|Recogida y entrega gratis\./);
       }
       await close();
     }
