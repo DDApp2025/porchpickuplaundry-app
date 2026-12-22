@@ -20,7 +20,7 @@ Read `RESUME_HERE.md` for current status, `DEPLOYMENT.md` for the cloud runbook,
 | Email | Resend, templates in React Email (`src/emails/`) |
 | Payments | Stripe: Checkout for customers, Connect Express accounts and transfers for Linen Concierges (`src/lib/stripe*.ts`) |
 | Tests | Vitest (unit), Playwright (end to end) |
-| Scheduled jobs | GitHub Actions every 15 minutes (`.github/workflows/scheduled-alerts.yml` calls `/api/cron/unaccepted-orders`) and a daily Vercel Cron keepalive (`vercel.json`) |
+| Scheduled work | GitHub Actions every 15 minutes (`.github/workflows/scheduled-alerts.yml` calls `/api/cron/unaccepted-orders`) and a daily Vercel Cron keepalive (`vercel.json`) |
 | Hosting | Vercel, deploys on every push to `main` |
 
 ## Local development
