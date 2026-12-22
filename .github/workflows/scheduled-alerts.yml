@@ -1,6 +1,8 @@
 name: Scheduled alerts
 
-# Every 15 minutes, asks the live app to email admins about orders no Runner has accepted for 2 hours.
+# Every 15 minutes, runs the live app's scheduled work (/api/cron/unaccepted-orders): alerts and the cancel with full
+# refund for paid orders no Linen Concierge has accepted, the booking gate and waitlist emails, unpaid booking
+# reminders and cancels, card retries, and transfer and tip sweeps.
 # Vercel's free plan runs cron jobs only once a day, so this schedule lives on GitHub Actions (free for this
 # public repository). Needs the repository secret CRON_SECRET, the same value as CRON_SECRET in Vercel.
 # GitHub may start scheduled runs a few minutes late, and turns schedules off after 60 days without a commit.
@@ -15,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check orders no Runner has accepted
+      - name: Run the app's scheduled work
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |

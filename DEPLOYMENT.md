@@ -2,6 +2,8 @@
 
 Exact steps to put the marketplace live at `https://app.porchpickuplaundry.com`. Do them in order. Each step says what to click or run and how to check it worked.
 
+**Status (2026-12-21): every step below is done and live.** Supabase cloud, Resend with a verified domain, Vercel with the `app` domain, Stripe in live mode with both live webhooks, the marketing form posting to the app, and the booking gate. The steps stay here as the record of how it was set up and how to redo any part. What is still open is in `DEFERRED.md`; where things stand is in `RESUME_HERE.md`.
+
 Accounts needed: Supabase, Vercel, Resend (all free tiers are enough to start), Stripe, and access to the DNS for `porchpickuplaundry.com`.
 
 ## 1. Supabase cloud project
@@ -49,12 +51,12 @@ Customers pay by card only, through Stripe Checkout. The ZIP is checked first: o
 5b. **Payment methods** (**Settings > Payment methods**, in test mode and again in live mode): make sure **Cards** is on. The app asks Checkout for cards only, so no other method is shown to customers even if it is turned on here. ACH Direct Debit can stay on or be turned off; the app no longer offers it.
 6. **API keys** (**Developers > API keys**): copy the test **Secret key** (`sk_test_...`). Later, in live mode, copy the live secret key (`sk_live_...`). Never paste a secret key anywhere except Vercel.
 7. **Webhooks** (**Developers > Webhooks**, or **Workbench > Webhooks**), in test mode first. Create two endpoints with the same URL:
-   - Endpoint 1, events from **Your account**: URL `https://app.porchpickuplaundry.com/api/stripe/webhook`, events `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed` (the last two only matter for bank payments made before the app went card only; keep them so those still settle). Open it and reveal the **Signing secret** (`whsec_...`): this is `STRIPE_WEBHOOK_SECRET`.
+   - Endpoint 1, events from **Your account**: URL `https://app.porchpickuplaundry.com/api/stripe/webhook`, events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded` and `transfer.reversed`. Open it and reveal the **Signing secret** (`whsec_...`): this is `STRIPE_WEBHOOK_SECRET`. Tip: the create page accepts `?events=a,b,...` in its address to pre-select events.
    - Endpoint 2, events from **Connected accounts**: same URL, event `account.updated`. Its signing secret is `STRIPE_CONNECT_WEBHOOK_SECRET`.
-   Repeat both in live mode when you go live; live endpoints have their own signing secrets.
+   Repeat both in live mode when you go live; live endpoints have their own signing secrets. Live (done 2026-12-18): `app-payments-live` (the events above; Stripe also added `transfer.canceled`, which the app ignores) and `app-concierge-accounts-live` (`account.updated`), API version `2026-11-18.endive`.
 8. Put the keys in Vercel (step 3): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`. Use the test values for Preview and, until you launch, for Production too. Do not set `STRIPE_MOCK` in Vercel.
 9. **Test in test mode** after the deploy: approve a test Linen Concierge, sign in as that Linen Concierge, press **Set up payouts with Stripe** on the profile and use Stripe's test data (phone `000 000 0000`, SMS code `000000`, SSN `000-00-0000`, routing `110000000`, account `000123456789`). Book a test order with 3 bags: the booking goes to Stripe Checkout; pay $35.98 with card `4242 4242 4242 4242` (any future date, any CVC) and check you land on the receipt page and get the receipt email. Accept it as the Linen Concierge and mark it picked up with 3 bags: the saved card is charged the extra $17.99 automatically and a second receipt is emailed. Check `/admin/invoices` shows it paid. To test a declined extra charge, pay a second test booking with Stripe's test card `4000 0027 6000 3184` and complete the test authentication at Checkout (this card asks for authentication on every charge, so the automatic charge at pickup fails; confirm the card in Stripe's testing docs at https://docs.stripe.com/testing if it behaves differently), mark it picked up with more than 2 bags, check the Linen Concierge's warning and the customer's Pay link email, check that the customer cannot book again, and pay the balance with `4242 4242 4242 4242`. Also try a booking with a ZIP outside the service area: it must not reach Checkout and must offer the email list. Cancel a third test booking before it is accepted and check the full refund in Stripe **Payments**. Mark the first order delivered and check `/admin/payouts` shows the transfer as Transferred. In Stripe, **Payments** shows the charge and **Connect > Transfers** shows the transfer.
-10. **Go live**: switch the dashboard to live mode, repeat steps 6 and 7 with live values, replace the three Stripe variables in Vercel Production with the live ones, and redeploy. Real Linen Concierges then onboard again in live mode (test accounts do not carry over).
+10. **Go live** (done 2026-12-18 and 2026-12-19): switch the dashboard to live mode, repeat steps 6 and 7 with live values, replace the three Stripe variables in Vercel Production with the live ones, and redeploy. `/admin/settings` then shows Stripe mode `live`. Real Linen Concierges onboard again in live mode (test accounts do not carry over). The live account has Radar Lite, statement descriptor `PORCH PICKUP LAUNDRY`, and Link turned off (Settings > Payment methods), so customers see card only. The app does not use the publishable key.
 
 ## 3. Vercel (hosting)
 
@@ -75,11 +77,14 @@ Customers pay by card only, through Stripe Checkout. The ZIP is checked first: o
    | `STRIPE_SECRET_KEY` | `sk_test_...` from step 2b.6 (live key `sk_live_...` in Production at launch) |
    | `STRIPE_WEBHOOK_SECRET` | signing secret of webhook endpoint 1 (step 2b.7) |
    | `STRIPE_CONNECT_WEBHOOK_SECRET` | signing secret of webhook endpoint 2 (step 2b.7) |
+   | `CRON_SECRET` | a long random string; put the same value in GitHub (repository **Settings > Secrets and variables > Actions**, secret `CRON_SECRET`) for the 15-minute workflow |
 
 4. Click **Deploy**. When it finishes, open the `*.vercel.app` URL Vercel shows and confirm the home page loads.
 5. **Project > Settings > Domains > Add**: `app.porchpickuplaundry.com`. Vercel shows the DNS record to add (a CNAME to `cname.vercel-dns.com`).
 
-From now on every push to `main` deploys automatically.
+From now on every push to `main` deploys automatically. If the push needs a new migration, apply it first (`npx supabase db push --remote`), then push.
+
+Scheduled work: `.github/workflows/scheduled-alerts.yml` calls `/api/cron/unaccepted-orders` every 15 minutes (unaccepted order alerts and the cancel with refund, the booking gate and waitlist emails, unpaid booking reminders and cancels, card retries, transfer and tip sweeps). GitHub turns a schedule off after 60 days without a commit to the repository; if that happens, re-enable it under **Actions**. `vercel.json` runs a daily keepalive so the Supabase project is not paused.
 
 ## 4. DNS
 
@@ -103,7 +108,7 @@ Check: after a few minutes, `https://app.porchpickuplaundry.com` loads with a va
 
 ## 6. Point the marketing site form at the app
 
-The form change is ready on branch `app-backend-form` of `DDApp2025/porchpickuplaundry.com` (adds an Email field, posts to `https://app.porchpickuplaundry.com/api/bookings`, and falls back to Formspree if the app cannot be reached).
+Done 2026-12-18 (merge commit 41f1dfb in the marketing repo). The form posts to `https://app.porchpickuplaundry.com/api/bookings` and falls back to Formspree only if the app cannot be reached. Since then the marketing site's pages are generated by `scripts/build-facts.mjs` in that repo from `GET /api/public-facts` (daily GitHub Action, IndexNow), and the form shows the waitlist while booking is not open. The steps below are kept for the record.
 
 ```bash
 cd C:\Projects\porchpickuplaundry.com
@@ -120,17 +125,24 @@ GitHub Pages republishes within a minute or two. Then submit one booking on http
 
 To roll back, revert the merge commit on `main` and push; the form goes back to Formspree.
 
-## 7. Launch gating
+## 7. Booking gate (waitlist until enough Linen Concierges are ready)
 
-New bookings wait as "Waiting for Linen Concierges" until 3 Linen Concierges are approved **and** have finished Stripe payout setup. When the third such Linen Concierge is ready, the admin home shows **LAUNCH READY**, waiting orders open to Linen Concierges automatically, and Linen Concierges serving those ZIP codes get an email.
+Booking is open only while at least `launch_runner_threshold` (3, on `/admin/settings`) Linen Concierges are approved **and** have finished Stripe payout setup. Until then the booking form takes no payment and offers the waitlist, and admins are emailed for each sign-up. When the count is reached, booking opens by itself, everyone waitlisted in a served ZIP is emailed once, and admins are emailed; if it drops back, new bookings go back to the waitlist and admins are emailed. Paid orders nobody accepts are alerted (12 hours, or 6 PM the evening before) and canceled with a full refund 2 hours before the window. To make a real paid test booking while the waitlist shows, sign in as admin and use **Make a real paid test booking** on `/admin`.
+
+## 8. Search engines
+
+The marketing site carries `google52a8a4460b8acba3.html` at its root for Google Search Console (URL-prefix property `https://porchpickuplaundry.com/`). Never delete it. Submit `https://porchpickuplaundry.com/sitemap.xml` and `https://app.porchpickuplaundry.com/sitemap.xml` in Search Console, then in Bing Webmaster Tools use **Import from Google Search Console**.
 
 ## Production checklist
 
-- [ ] Supabase project created, migrations pushed, Auth URLs set
-- [ ] Resend domain verified, API key in Vercel
-- [ ] Stripe account created, Connect (Express) enabled, branding set, both webhook endpoints created, test payment and test transfer done (step 2b)
-- [ ] Vercel project deployed with all environment variables
-- [ ] `app` CNAME added; HTTPS works
-- [ ] Admin sign-in works; `/admin/settings` shows the expected Stripe mode
+- [x] Supabase project created, migrations pushed, Auth URLs set
+- [x] Resend domain verified, API key in Vercel
+- [x] Stripe account created, Connect (Express) enabled, both webhook endpoints created, test payment and test transfer done (step 2b)
+- [x] Stripe live mode: verification submitted, live key and both live webhook secrets in Vercel Production, `/admin/settings` shows `live`
+- [x] Vercel project deployed with all environment variables, including `CRON_SECRET` (also a GitHub secret)
+- [x] `app` CNAME added; HTTPS works
+- [x] Admin sign-in works
+- [x] Branch `app-backend-form` merged in the marketing repo
+- [ ] One real paid booking on the live site (use `/admin/test-booking` while the waitlist shows)
 - [ ] Attorney has reviewed `/legal/*.md`; `SHOW_DRAFT_BANNER` set to `false` in `src/app/(legal)/draft-banner.tsx`
-- [ ] Branch `app-backend-form` merged in the marketing repo; one live test booking done
+- [ ] Google Search Console verified and both sitemaps submitted; Bing imported
