@@ -37,7 +37,7 @@ async function emailsFor(filter: { template: string; relatedOrderId?: string; re
 test("Launch: home page advertises to Linen Concierges with numbers from settings", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Get paid to do laundry from home.");
-  await expect(page.getByText("BECOME A LINEN CONCIERGE")).toBeVisible();
+  await expect(page.getByTestId("runner-hero").getByText("BECOME A LINEN CONCIERGE")).toBeVisible();
   // Default settings: $17.99 per bag, 2 bag minimum, 10 percent platform fee: 90 percent of $35.98 is $32.38
   // ($16.19 per bag), and Rush pays double.
   await expect(page.getByTestId("runner-stat")).toHaveText(["$32.38", "90%", "$0"]);
