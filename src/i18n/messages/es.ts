@@ -91,6 +91,31 @@ const es: Messages = {
     uploadFailed: "No pudimos subir sus documentos. Intente de nuevo en unos minutos.",
     emailSubject: "Recibimos su solicitud para ser Linen Concierge",
 
+    // Solicitud en dos pasos (LAUNCH_PLAN.md sección 18). Paso 1: /apply. Paso 2: /apply/finish.
+    startIntro: "Paso 1 de 2. Toma como 1 minuto. Después agrega sus documentos.",
+    homeZip: "Código postal de su casa",
+    startEquipmentQ: "¿Tiene lavadora y secadora en casa?",
+    startCarQ: "¿Tiene carro, seguro de auto y licencia de manejo?",
+    yes: "Sí",
+    no: "No",
+    startSubmit: "Comenzar mi solicitud",
+    startSubmitting: "Guardando...",
+    startFixFields: "Por favor corrija los campos marcados.",
+    startNotEligible:
+      "Gracias por su interés. Para ser Linen Concierge necesita lavadora y secadora en casa, carro, seguro de auto y licencia de manejo. Puede volver cuando los tenga.",
+    startEquipmentRequired: "Por favor responda la pregunta sobre la lavadora y la secadora.",
+    startCarRequired: "Por favor responda la pregunta sobre el carro.",
+    startedTitle: "Revise su correo",
+    startedBody: "Ya comenzó una solicitud con este correo. Le acabamos de enviar el enlace para terminarla.",
+    finishTitle: "Termine su solicitud",
+    finishStep: "Paso 2 de 2",
+    finishIntro:
+      "Hola, {name}. Sus datos están guardados. Agregue el resto aquí abajo. Tenga a la mano su licencia de manejo, el registro de su vehículo, su tarjeta de seguro y una foto de su lavadora y secadora. También puede volver después con el enlace que le enviamos por correo.",
+    finishLinkInvalid: "Este enlace ya no es válido. Por favor empiece de nuevo en la página de solicitud.",
+    finishInvalidTitle: "Este enlace no funciona",
+    finishInvalidBody: "El enlace está incompleto o esta solicitud ya se terminó. Si ya la envió, no tiene que hacer nada más.",
+    finishInvalidCta: "Ir a la solicitud",
+
     // Missing documents
     attachLicense: "Adjunte la foto de su licencia de manejo.",
     attachVehicleReg: "Adjunte el registro de su vehículo.",
@@ -249,7 +274,7 @@ const es: Messages = {
     statLifetimeNote: "Todos los pedidos entregados y cargos por cancelación tardía",
     statTips: "Propina (100% para usted)",
     statTipsNote: "Todas las propinas. Esta semana: {week}",
-    yearTotals: "Enviado a su cuenta de Stripe este año: {pay} en pago por pedidos y {tips} en propinas, {total} en total. Se cuenta por la fecha en que se envió cada transferencia, el mismo total que usamos para los formularios de impuestos.",
+    yearTotals: "Enviado a su cuenta bancaria este año: {pay} en pago por pedidos y {tips} en propinas, {total} en total. Se cuenta por la fecha en que se envió cada transferencia, el mismo total que usamos para los formularios de impuestos.",
     tipsTitle: "Propinas",
     tipFromOrder: "Propina, pedido {number}",
     transfersTitle: "Transferencias",
@@ -370,8 +395,8 @@ const es: Messages = {
     yourTransfer: "Su pago",
     transferSent: "Enviada",
     tipLine: "Propina (100% para usted)",
-    tipTransferSent: "enviada a su cuenta de Stripe",
-    tipTransferWaiting: "se enviará cuando su cuenta de Stripe pueda recibir dinero",
+    tipTransferSent: "enviada a su cuenta bancaria",
+    tipTransferWaiting: "se enviará cuando su cuenta bancaria pueda recibir dinero",
     tipTransferSending: "enviándose",
     tipRefundedToCustomer: "reembolsada al cliente, no enviada",
     transferPartSent: "{sent} enviados. Los otros {rest} se envían cuando el cliente pague.",
@@ -701,6 +726,20 @@ const es: Messages = {
     rcvBody:
       "Gracias por su interés en ser Linen Concierge (la persona que recoge la ropa de los clientes, la lava y la dobla en su casa, y la devuelve) de Porch Pickup Laundry. Revisamos cada solicitud a mano, incluidos sus documentos, y normalmente respondemos en un plazo de 2 días hábiles.",
     rcvMore: "Si necesitamos algo más, le escribiremos a este correo.",
+
+    // application-finish (paso 1 guardado, y sus dos recordatorios)
+    subjFinish: "Termine su solicitud de Linen Concierge",
+    subjFinishReminder: "Recordatorio: termine su solicitud de Linen Concierge",
+    finPreview: "Falta un paso: agregue sus documentos",
+    finHeading: "Falta un paso: agregue sus documentos",
+    finBody:
+      "Gracias por comenzar su solicitud de Linen Concierge. Sus datos están guardados. El último paso es agregar su dirección, vehículo, licencia, seguro y una foto de su lavadora y secadora.",
+    finNeed: "Tenga a la mano su licencia de manejo, el registro de su vehículo, su tarjeta de seguro y una foto de su lavadora y secadora. Toma como 10 minutos.",
+    finCta: "Terminar mi solicitud",
+    finLater: "Este enlace es suyo. Funciona en cualquier momento hasta que termine su solicitud.",
+    finReminderPreview: "Su solicitud está esperando",
+    finReminderHeading: "Su solicitud está esperando",
+    finReminderBody: "Usted comenzó una solicitud de Linen Concierge y le falta un paso. Guardamos sus datos, así que solo necesita agregar el resto.",
 
     rejPreview: "Novedades sobre su solicitud de Linen Concierge",
     rejHeading: "Novedades sobre su solicitud",

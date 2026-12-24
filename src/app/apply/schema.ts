@@ -81,6 +81,33 @@ export function buildApplicationSchema(t: T) {
 
 export type ApplicationInput = z.infer<ReturnType<typeof buildApplicationSchema>>;
 
+/**
+ * Step 1 of the two-step application (LAUNCH_PLAN.md section 18): only what we need to save the person and
+ * reach them. Everything else is asked in step 2 (buildApplicationSchema).
+ */
+export function buildStartSchema(t: T) {
+  const yesNo = (key: Key) => z.enum(["yes", "no"], { error: t(key) });
+  return z.object({
+    name: z
+      .string({ error: t("nameRequired") })
+      .trim()
+      .min(1, { error: t("nameRequired") })
+      .max(120, { error: t("nameTooLong") }),
+    email: z.string().trim().toLowerCase().email({ error: t("emailInvalid") }),
+    phone: z
+      .string()
+      .trim()
+      .refine((v) => v.replace(/\D/g, "").length >= 10, { error: t("phoneInvalid") }),
+    zip: z.string().trim().regex(/^\d{5}(-\d{4})?$/, { error: t("zipInvalid") }),
+    has_equipment: yesNo("startEquipmentRequired"),
+    has_car: yesNo("startCarRequired"),
+    confirm_age: z.literal("on", { error: t("confirmAge") }),
+    agree_terms: z.literal("on", { error: t("agreeTerms") }),
+  });
+}
+
+export type StartInput = z.infer<ReturnType<typeof buildStartSchema>>;
+
 /** The four required documents. `missing` is the "apply" message shown when one is not attached. */
 export const DOCUMENT_FIELDS = [
   { field: "doc_drivers_license", type: "drivers_license", missing: "attachLicense" },
@@ -91,6 +118,8 @@ export const DOCUMENT_FIELDS = [
 
 export type ApplyState = {
   message?: string;
+  /** Step 1 only: the person answered No to the washer and dryer or the car question, so nothing was saved. */
+  notEligible?: boolean;
   fieldErrors?: Record<string, string>;
   values?: Record<string, string | string[]>;
 };

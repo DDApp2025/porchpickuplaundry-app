@@ -110,7 +110,8 @@ export const FILES = {
 
 /** Fills and submits the Linen Concierge application form. */
 export async function submitRunnerApplication(page: Page, r: { name: string; email: string; travelMiles?: 3 | 5 | 10 | 15 }) {
-  await page.goto("/apply");
+  // The whole application on one page. The two-step flow people normally use is covered by e2e/s25-two-step-application.spec.ts.
+  await page.goto("/apply?full=1");
   const nextYear = `${new Date().getFullYear() + 1}-06-30`;
   const fields: Record<string, string> = {
     name: r.name, email: r.email, phone: "7025550101", street: "100 Test Ave", city: "Las Vegas", zip: "89101",

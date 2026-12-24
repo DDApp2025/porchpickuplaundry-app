@@ -8,12 +8,12 @@ import { TRAVEL_MILES_CHOICES } from "@/lib/distance";
 import { submitApplication } from "./actions";
 import type { ApplyState } from "./schema";
 
-function val(state: ApplyState, name: string, fallback = ""): string {
+export function val(state: ApplyState, name: string, fallback = ""): string {
   const v = state.values?.[name];
   return typeof v === "string" ? v : fallback;
 }
 
-function Err({ state, name }: { state: ApplyState; name: string }) {
+export function Err({ state, name }: { state: ApplyState; name: string }) {
   const msg = state.fieldErrors?.[name];
   if (!msg) return null;
   return (
@@ -23,7 +23,7 @@ function Err({ state, name }: { state: ApplyState; name: string }) {
   );
 }
 
-function Input({
+export function Input({
   state,
   name,
   label,
@@ -33,6 +33,7 @@ function Input({
   inputMode,
   defaultValue,
   maxLength,
+  readOnly,
 }: {
   state: ApplyState;
   name: string;
@@ -43,6 +44,7 @@ function Input({
   inputMode?: "text" | "numeric" | "tel" | "email";
   defaultValue?: string;
   maxLength?: number;
+  readOnly?: boolean;
 }) {
   const invalid = Boolean(state.fieldErrors?.[name]);
   return (
@@ -56,6 +58,7 @@ function Input({
         autoComplete={autoComplete}
         inputMode={inputMode}
         maxLength={maxLength}
+        readOnly={readOnly}
         defaultValue={val(state, name, defaultValue)}
         aria-invalid={invalid}
         aria-describedby={invalid ? `${name}-error` : undefined}
@@ -100,7 +103,7 @@ function FileField({ state, name, label, hint }: { state: ApplyState; name: stri
   );
 }
 
-function Check({ state, name, children }: { state: ApplyState; name: string; children: React.ReactNode }) {
+export function Check({ state, name, children }: { state: ApplyState; name: string; children: React.ReactNode }) {
   return (
     <div>
       <label className="flex items-start gap-3">
@@ -112,7 +115,7 @@ function Check({ state, name, children }: { state: ApplyState; name: string; chi
   );
 }
 
-function Section({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
+export function Section({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
   return (
     <fieldset className="card space-y-4">
       <legend className="sr-only">{title}</legend>
@@ -125,8 +128,23 @@ function Section({ title, children, note }: { title: string; children: React.Rea
   );
 }
 
-export function ApplyForm({ runnerPct }: { runnerPct: number }) {
-  const [state, action] = useActionState(submitApplication, {} as ApplyState);
+/**
+ * The full application. On /apply?full=1 it is the whole application on one page. On /apply/finish it is step 2
+ * of the two-step application (LAUNCH_PLAN.md section 18): `finish` carries the saved step 1 row's id and access,
+ * and `initial` shows what step 1 already saved (the email cannot be changed here).
+ */
+export function ApplyForm({
+  runnerPct,
+  initial,
+  finish,
+}: {
+  runnerPct: number;
+  initial?: Record<string, string>;
+  finish?: { rid: string; c: string };
+}) {
+  const [submitted, action] = useActionState(submitApplication, {} as ApplyState);
+  // Before the first submit, show what step 1 saved. After a submit, show exactly what was sent.
+  const state: ApplyState = submitted.values || !initial ? submitted : { ...submitted, values: initial };
   // No distance is chosen for the applicant: the radio stays empty until they pick one (kept after an error).
   const chosenMiles = val(state, "travel_miles");
   const t = useT("apply");
@@ -134,6 +152,12 @@ export function ApplyForm({ runnerPct }: { runnerPct: number }) {
 
   return (
     <form action={action} className="space-y-5" noValidate>
+      {finish ? (
+        <>
+          <input type="hidden" name="rid" value={finish.rid} />
+          <input type="hidden" name="c" value={finish.c} />
+        </>
+      ) : null}
       {state.message ? (
         <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">
           {state.message}
@@ -143,7 +167,7 @@ export function ApplyForm({ runnerPct }: { runnerPct: number }) {
       <Section title={t("sectionAbout")}>
         <Input state={state} name="name" label={t("fullName")} autoComplete="name" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input state={state} name="email" label={t("email")} type="email" autoComplete="email" inputMode="email" />
+          <Input state={state} name="email" label={t("email")} type="email" autoComplete="email" inputMode="email" readOnly={Boolean(finish)} />
           <Input state={state} name="phone" label={t("mobilePhone")} type="tel" autoComplete="tel" inputMode="tel" placeholder="(702) 555-0100" />
         </div>
         <Input state={state} name="street" label={t("street")} autoComplete="address-line1" />

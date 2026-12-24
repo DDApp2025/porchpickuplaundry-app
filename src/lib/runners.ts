@@ -11,6 +11,7 @@ import ApplicationRejected from "@/emails/application-rejected";
 import RunnerBankReminder from "@/emails/runner-bank-reminder";
 import { BANK_REMINDER_HOURS, bankReminderDue } from "@/lib/bank-step";
 import { toLocale } from "@/i18n/config";
+import { isApplicationStarted } from "@/lib/application-steps";
 import { translator } from "@/i18n/translate";
 
 type RunnerStatus = Database["public"]["Enums"]["runner_status"];
@@ -74,6 +75,10 @@ export async function approveRunner(runnerId: string, actorId: string) {
   const supabase = createServiceClient();
   const runner = await loadRunner(runnerId);
   if (runner.status === "approved") return { ok: true as const };
+  // Two-step application (LAUNCH_PLAN.md section 18): nobody is approved before step 2 (documents) is done.
+  if (isApplicationStarted(runner.agreements)) {
+    return { ok: false as const, message: "This person has only done step 1. They cannot be approved until they finish the application and add their documents." };
+  }
 
   const { error } = await supabase
     .from("runners")

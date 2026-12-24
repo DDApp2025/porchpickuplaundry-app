@@ -1,4 +1,5 @@
 import "server-only";
+import { isApplicationStarted } from "@/lib/application-steps";
 import { currentPeriod } from "@/lib/payouts";
 import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -47,7 +48,8 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
 
   const [open, apps, runners, ready, delivered, fees, invoices, tips] = await Promise.all([
     supabase.from("orders").select("id", { count: "exact", head: true }).in("status", [...OPEN_ORDER_STATUSES]),
-    supabase.from("runners").select("id", { count: "exact", head: true }).in("status", ["pending", "needs_info"]),
+    // Applications to review. Step 1 only sign-ups (two-step application, section 18) are not counted: there is nothing to review yet.
+    supabase.from("runners").select("id, agreements").in("status", ["pending", "needs_info"]),
     supabase.from("runners").select("id", { count: "exact", head: true }).eq("status", "approved"),
     supabase.from("runners").select("id", { count: "exact", head: true }).eq("status", "approved").eq("stripe_ready", true),
     supabase
@@ -75,7 +77,7 @@ export async function getAdminStats(now: Date = new Date()): Promise<AdminStats>
 
   return {
     openOrders: open.count ?? 0,
-    pendingApplications: apps.count ?? 0,
+    pendingApplications: (apps.data ?? []).filter((r) => !isApplicationStarted(r.agreements)).length,
     activeRunners,
     readyRunners,
     launchThreshold: settings.launch_runner_threshold,

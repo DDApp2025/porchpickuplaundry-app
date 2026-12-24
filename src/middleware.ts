@@ -17,7 +17,10 @@ export async function middleware(request: NextRequest) {
   // Language (LAUNCH_PLAN.md item 13). A link with ?lang=es (for example from porchpickuplaundry.com) sets the
   // visitor's language. The admin dashboard always renders in English.
   const langParam = request.nextUrl.searchParams.get("lang");
-  const chosen = isLocale(langParam) ? langParam : null;
+  // A visitor from a Spanish ad (a ?src= tag ending in "-es", for example fb-ad-es) who has not picked a language
+  // yet starts in Spanish, whatever their phone's language is (LAUNCH_PLAN.md section 18 C).
+  const fromSpanishAd = /-es$/.test(cleanChannel(request.nextUrl.searchParams.get("src")) ?? "") && !request.cookies.get(LOCALE_COOKIE);
+  const chosen = isLocale(langParam) ? langParam : fromSpanishAd ? "es" : null;
   if (chosen) request.cookies.set(LOCALE_COOKIE, chosen);
   const forward = () => {
     const h = new Headers(request.headers);

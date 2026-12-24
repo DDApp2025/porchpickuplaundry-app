@@ -9,6 +9,7 @@ import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Database } from "@/lib/supabase/database.types";
 import AdminNewApplication from "@/emails/admin-new-application";
+import AdminApplicationStarted from "@/emails/admin-application-started";
 import AdminLaunchStatus from "@/emails/admin-launch-status";
 import AdminNewBooking from "@/emails/admin-new-booking";
 import AdminOrderAutoCanceled from "@/emails/admin-order-auto-canceled";
@@ -67,6 +68,24 @@ export async function alertAdminsNewApplication(a: { runnerId: string; name: str
       phone: formatPhone(a.phone),
       travel: `Up to ${a.travelMiles} miles from home ZIP ${a.homeZip ?? "(unknown)"}${a.homeZip ? ` (${areaForZip(a.homeZip)})` : ""}`,
       documents: a.documents,
+      adminApplicationUrl: `${env.appUrl}/admin/applications/${a.runnerId}`,
+    }),
+  });
+}
+
+/** Step 1 of a two-step Linen Concierge application was saved (LAUNCH_PLAN.md section 18). Never throws. */
+export async function alertAdminsApplicationStarted(a: { runnerId: string; name: string; email: string; phone: string; homeZip: string | null; source: string; language: string }) {
+  await emailAdmins({
+    subject: `New Linen Concierge sign-up (step 1): ${a.name}`,
+    template: "admin-application-started",
+    relatedRunnerId: a.runnerId,
+    react: createElement(AdminApplicationStarted, {
+      applicantName: a.name,
+      email: a.email,
+      phone: formatPhone(a.phone),
+      homeZip: a.homeZip ? `${a.homeZip} (${areaForZip(a.homeZip)})` : "(unknown)",
+      source: a.source,
+      language: a.language === "es" ? "Spanish" : "English",
       adminApplicationUrl: `${env.appUrl}/admin/applications/${a.runnerId}`,
     }),
   });

@@ -55,7 +55,7 @@ async function seedPendingOrder(zip: string, pickupInDays = 2) {
 }
 
 test("Distance: the application asks how far you will travel (no ZIP lists, nothing preselected) and saves it", async ({ page }) => {
-  await page.goto("/apply");
+  await page.goto("/apply?full=1");
   const choices = page.getByTestId("travel-miles").getByRole("radio");
   await expect(choices).toHaveCount(4);
   for (const m of [3, 5, 10, 15]) await expect(page.getByRole("radio", { name: `${m} miles`, exact: true })).not.toBeChecked();
@@ -86,7 +86,7 @@ test("Distance: the application asks how far you will travel (no ZIP lists, noth
     .toContain("Up to 5 miles from home ZIP 89101");
 
   // Spanish labels.
-  await page.goto("/apply?lang=es");
+  await page.goto("/apply?full=1&lang=es");
   await expect(page.getByText("¿Hasta qué distancia viajará para una recogida?").first()).toBeVisible();
   await expect(page.getByRole("radio", { name: "10 millas", exact: true })).toBeVisible();
 });

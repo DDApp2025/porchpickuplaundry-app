@@ -26,7 +26,7 @@ test("Session 2: Linen Concierge applies, admin reviews documents and approves",
 });
 
 test("Session 2: unsafe uploads are refused", async ({ page }) => {
-  await page.goto("/apply");
+  await page.goto("/apply?full=1");
   await page.locator('input[name="doc_drivers_license"]').setInputFiles({ name: "license.exe.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]) });
   await page.getByRole("button", { name: "Submit application" }).click();
   await expect(page.getByText("That file name looks unsafe")).toBeVisible();

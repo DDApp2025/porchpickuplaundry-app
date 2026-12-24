@@ -96,7 +96,7 @@ test.describe("Channel tracking from porchpickuplaundry.com", () => {
     expect(href).toMatch(/[?&]src=craigslist(&|$)/);
     // The link into the app (as the browser would follow it); the app keeps the tag for the visit.
     await page.unrouteAll({ behavior: "ignoreErrors" });
-    await page.goto(href!.replace(APP, baseURL!));
+    await page.goto(`${href!.replace(APP, baseURL!)}&full=1`);
     const email = uniqueEmail("s22-apply");
     await fillApplication(page, "Cory Craig", email);
     expect(await channelOf("runners", email)).toBe("craigslist");
@@ -140,7 +140,7 @@ test.describe("Channel tracking in the app", () => {
     expect(order?.channel).toBe("direct");
 
     const aEmail = uniqueEmail("s22-direct-apply");
-    await page.goto("/apply");
+    await page.goto("/apply?full=1");
     await fillApplication(page, "Dee Direct", aEmail);
     expect(await channelOf("runners", aEmail)).toBe("direct");
   });
@@ -162,7 +162,7 @@ test.describe("Channel tracking in the app", () => {
     // On an app page link: the app home with a messy tag, then an application later in the visit.
     await page.goto("/?src=Next%20Door%20AD!");
     const aEmail = uniqueEmail("s22-bad-apply");
-    await page.goto("/apply");
+    await page.goto("/apply?full=1");
     await fillApplication(page, "Bea Bad", aEmail);
     expect(await channelOf("runners", aEmail)).toBe("nextdoorad");
   });

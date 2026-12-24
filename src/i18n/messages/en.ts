@@ -89,6 +89,31 @@ const en = {
     uploadFailed: "We could not upload your documents. Please try again in a few minutes.",
     emailSubject: "We received your Linen Concierge application",
 
+    // Two-step application (LAUNCH_PLAN.md section 18). Step 1: /apply. Step 2: /apply/finish.
+    startIntro: "Step 1 of 2. Takes about 1 minute. You add your documents next.",
+    homeZip: "Home ZIP code",
+    startEquipmentQ: "Do you have a washer and dryer at home?",
+    startCarQ: "Do you have a car, car insurance and a driver's license?",
+    yes: "Yes",
+    no: "No",
+    startSubmit: "Start my application",
+    startSubmitting: "Saving...",
+    startFixFields: "Please fix the highlighted fields.",
+    startNotEligible:
+      "Thank you for your interest. To be a Linen Concierge you need a washer and dryer at home, a car, car insurance and a driver's license. You are welcome to come back when you have them.",
+    startEquipmentRequired: "Please answer the washer and dryer question.",
+    startCarRequired: "Please answer the car question.",
+    startedTitle: "Check your email",
+    startedBody: "You already started an application with this email. We just emailed you the link to finish it.",
+    finishTitle: "Finish your application",
+    finishStep: "Step 2 of 2",
+    finishIntro:
+      "Hi {name}. Your details are saved. Add the rest below. Have your driver's license, vehicle registration, insurance card and a photo of your washer and dryer ready. You can also come back later with the link we emailed you.",
+    finishLinkInvalid: "This link is no longer valid. Please start again at the application page.",
+    finishInvalidTitle: "This link does not work",
+    finishInvalidBody: "The link is incomplete, or this application is already finished. If you already sent it, there is nothing more to do.",
+    finishInvalidCta: "Go to the application",
+
     // Missing documents
     attachLicense: "Please attach your driver's license photo.",
     attachVehicleReg: "Please attach your vehicle registration.",
@@ -247,7 +272,7 @@ const en = {
     statLifetimeNote: "All delivered orders and late fees",
     statTips: "Tip (100% yours)",
     statTipsNote: "All tips. This week: {week}",
-    yearTotals: "Sent to your Stripe account this year: {pay} in order pay and {tips} in tips, {total} in all. Counted by the date each transfer was sent, the same total we use for tax forms.",
+    yearTotals: "Sent to your bank account this year: {pay} in order pay and {tips} in tips, {total} in all. Counted by the date each transfer was sent, the same total we use for tax forms.",
     tipsTitle: "Tips",
     tipFromOrder: "Tip, order {number}",
     transfersTitle: "Transfers",
@@ -368,8 +393,8 @@ const en = {
     yourTransfer: "Your pay",
     transferSent: "Sent",
     tipLine: "Tip (100% yours)",
-    tipTransferSent: "sent to your Stripe account",
-    tipTransferWaiting: "sent once your Stripe account can receive money",
+    tipTransferSent: "sent to your bank account",
+    tipTransferWaiting: "sent once your bank account can receive money",
     tipTransferSending: "being sent",
     tipRefundedToCustomer: "refunded to the customer, not sent",
     transferPartSent: "{sent} sent. The other {rest} is sent once the customer pays.",
@@ -706,6 +731,20 @@ const en = {
     rcvBody:
       "Thanks for applying to be a Porch Pickup Laundry Linen Concierge. We review every application by hand, including your documents, and usually reply within 2 business days.",
     rcvMore: "If we need anything else, we will email you at this address.",
+
+    // application-finish (step 1 saved, and its two reminders)
+    subjFinish: "Finish your Linen Concierge application",
+    subjFinishReminder: "Reminder: finish your Linen Concierge application",
+    finPreview: "One step left: add your documents",
+    finHeading: "One step left: add your documents",
+    finBody:
+      "Thanks for starting your Linen Concierge application. Your details are saved. The last step is to add your address, vehicle, license, insurance and a photo of your washer and dryer.",
+    finNeed: "Have these ready: your driver's license, vehicle registration, insurance card and a photo of your washer and dryer. It takes about 10 minutes.",
+    finCta: "Finish my application",
+    finLater: "This link is yours. It works any time until your application is finished.",
+    finReminderPreview: "Your application is waiting",
+    finReminderHeading: "Your application is waiting",
+    finReminderBody: "You started a Linen Concierge application and have one step left. We saved your details, so you only need to add the rest.",
 
     // application-rejected
     rejPreview: "An update on your Linen Concierge application",

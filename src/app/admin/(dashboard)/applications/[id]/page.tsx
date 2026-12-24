@@ -9,6 +9,9 @@ import { homeZipOf } from "@/lib/distance";
 import { areaForZip } from "@/lib/service-areas";
 import { createServiceClient } from "@/lib/supabase/service";
 import { ActionForm } from "@/components/action-form";
+import { applicationToken } from "@/lib/application-access";
+import { finishRemindersSent, isApplicationStarted } from "@/lib/application-steps";
+import { env } from "@/lib/env";
 
 export const metadata = { title: "Application" };
 
@@ -68,6 +71,18 @@ export default async function ApplicationDetail({
         <h1 className="text-3xl text-navy">{r.name}</h1>
         <StatusBadge status={r.status} />
       </div>
+
+      {isApplicationStarted(r.agreements) ? (
+        <div className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm text-navy" data-testid="started-notice">
+          <p className="font-medium">Started, not finished (step 1 of 2).</p>
+          <p className="mt-1">
+            This person gave their name, phone, email and home ZIP. They have not added their address, vehicle, license, insurance, washer and dryer or
+            documents yet, so there is nothing to approve. Reminder emails sent: {finishRemindersSent(r.agreements)} of 2. You can call or text them, or
+            send them their own link to finish:
+          </p>
+          <p className="mt-1 break-all font-mono text-xs">{`${env.appUrl}/apply/finish?r=${r.id}&c=${applicationToken(r.id)}&lang=${r.language === "es" ? "es" : "en"}`}</p>
+        </div>
+      ) : null}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="card">

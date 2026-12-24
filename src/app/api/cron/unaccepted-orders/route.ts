@@ -5,6 +5,7 @@ import { refreshLaunchStateFromCron } from "@/lib/launch";
 import { cancelUnacceptedOrders } from "@/lib/orders";
 import { cancelUnpaidBookings, remindUnpaidBookings, retryDeclinedExtraCharges } from "@/lib/payments";
 import { remindRunnersBankAccount } from "@/lib/runners";
+import { remindUnfinishedApplications } from "@/lib/application-reminders";
 import { sweepUnfinishedTransfers } from "@/lib/transfers";
 import { reconcilePendingTips, sweepTipTransfers } from "@/lib/tips";
 import { retryTipEmails } from "@/lib/tip-notifications";
@@ -65,8 +66,10 @@ async function run(request: NextRequest) {
     const tipsChecked = await step("tips", () => reconcilePendingTips(now));
     const tipTransfersSwept = await step("tip-transfers", () => sweepTipTransfers(now));
     const tipEmailsRetried = await step("tip-emails", () => retryTipEmails(now));
+    // Two-step application (LAUNCH_PLAN.md section 18): people who saved step 1 and have not finished step 2.
+    const applicationReminders = await step("application-reminders", async () => (await remindUnfinishedApplications(now)).reminded);
     return NextResponse.json(
-      { ok: true, checked: result.checked, alerted: result.alerted.length, unacceptedCanceled, launch, rushLate: late.alerted.length, bankReminders, unpaidReminded, unpaidCanceled, cardRetries, transfersSwept, tipsChecked, tipTransfersSwept, tipEmailsRetried },
+      { ok: true, checked: result.checked, alerted: result.alerted.length, unacceptedCanceled, launch, rushLate: late.alerted.length, bankReminders, unpaidReminded, unpaidCanceled, cardRetries, transfersSwept, tipsChecked, tipTransfersSwept, tipEmailsRetried, applicationReminders },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (e) {

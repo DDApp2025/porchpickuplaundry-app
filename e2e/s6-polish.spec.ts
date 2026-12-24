@@ -21,7 +21,7 @@ test("Session 6: unknown pages show the branded 404", async ({ page }) => {
 });
 
 test("Session 6: application form explains problems in plain words", async ({ page }) => {
-  await page.goto("/apply");
+  await page.goto("/apply?full=1");
   await page.getByRole("button", { name: "Submit application" }).click();
   await expect(page.getByText("Please enter your full name.")).toBeVisible();
   await expect(page.getByText("Choose how far you will travel for a pickup.")).toBeVisible();
