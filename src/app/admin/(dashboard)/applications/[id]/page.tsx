@@ -98,6 +98,9 @@ export default async function ApplicationDetail({
         </div>
         <div className="card">
           <h2 className="text-lg text-navy mb-2">Vehicle, license, insurance</h2>
+          {!s(vehicle.plate) && !s(dl.number) ? (
+            <p className="text-xs text-muted mb-2">Two-step applications do not type these in: read them from the photos under Documents.</p>
+          ) : null}
           <Row label="Vehicle" value={`${s(vehicle.year)} ${s(vehicle.make)} ${s(vehicle.model)}`} />
           <Row label="Plate" value={s(vehicle.plate)} />
           <Row label="License" value={`${s(dl.number)} (${s(dl.state)})`} />

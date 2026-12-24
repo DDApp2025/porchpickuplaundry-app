@@ -6,11 +6,9 @@ import { applicationTokenValid } from "@/lib/application-access";
 import { isApplicationStarted } from "@/lib/application-steps";
 import { homeZipOf } from "@/lib/distance";
 import { firstName } from "@/lib/runners";
-import { runnerPitchNumbers } from "@/lib/runner-pitch";
 import { pageMetadata } from "@/lib/seo";
-import { getSettings } from "@/lib/settings";
 import { createServiceClient } from "@/lib/supabase/service";
-import { ApplyForm } from "../apply-form";
+import { FinishForm } from "./finish-form";
 
 export async function generateMetadata() {
   const t = await getT("apply");
@@ -21,8 +19,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * Step 2 of the two-step Linen Concierge application (LAUNCH_PLAN.md section 18). Opened only by the applicant's
- * own link (`r` and `c`, src/lib/application-access.ts), from step 1 or from the emails. Shows the full
- * application with what step 1 saved already filled in.
+ * own link (`r` and `c`, src/lib/application-access.ts), from step 1 or from the emails. Two short screens
+ * (finish-form.tsx): home and travel distance, then photos, a reference and the agreements.
  */
 export default async function FinishPage({ searchParams }: { searchParams: Promise<{ r?: string; c?: string }> }) {
   const { r, c } = await searchParams;
@@ -49,25 +47,12 @@ export default async function FinishPage({ searchParams }: { searchParams: Promi
     );
   }
 
-  const n = runnerPitchNumbers(await getSettings());
-  const initial: Record<string, string> = {
-    name: row.name,
-    email: row.email,
-    phone: row.phone,
-    zip: homeZipOf(row.home_address) ?? "",
-    confirm_age: "on",
-    agree_terms: "on",
-  };
-
   return (
     <BrandShell badge="CONCIERGE">
-      <div className="mx-auto max-w-3xl mt-6">
-        <p className="text-gold uppercase tracking-[0.2em] text-xs font-semibold mb-2" data-testid="finish-step">
-          {t("finishStep")}
-        </p>
+      <div className="mx-auto max-w-xl mt-6">
         <h1 className="text-3xl text-navy mb-2">{t("finishTitle")}</h1>
         <p className="text-muted mb-6">{t("finishIntro", { name: firstName(row.name) })}</p>
-        <ApplyForm runnerPct={n.runnerPct} initial={initial} finish={{ rid: row.id, c: c! }} />
+        <FinishForm rid={row.id} c={c!} zip={homeZipOf(row.home_address) ?? ""} />
       </div>
     </BrandShell>
   );

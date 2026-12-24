@@ -37,7 +37,7 @@ test("Two-step application: step 1 saves the person and emails their link, step 
   await fillStepOne(page, { name: "Tessa Twostep", email });
 
   await expect(page).toHaveURL(/\/apply\/finish\?r=[0-9a-f-]{36}&c=[0-9a-f]{32}$/);
-  await expect(page.getByTestId("finish-step")).toHaveText("Step 2 of 2");
+  await expect(page.getByTestId("finish-screen")).toHaveText("Screen 1 of 2");
 
   // Saved right away, with the visit's source, and not reviewable yet.
   const started = await rowFor(email);
@@ -58,32 +58,40 @@ test("Two-step application: step 1 saves the person and emails their link, step 
     })
     .toBe("New Linen Concierge sign-up (step 1): Tessa Twostep");
 
-  // Step 2 opens from the emailed link with step 1 already filled in. The email cannot be changed.
+  // Step 2 opens from the emailed link: two short screens. Screen 1 is the home and the travel distance,
+  // with the ZIP from step 1 already there. Nothing asks again for the name, phone or email.
   await page.goto(link.pathname + link.search);
-  await expect(page.locator('[name="name"]')).toHaveValue("Tessa Twostep");
-  await expect(page.locator('[name="email"]')).toHaveValue(email);
-  await expect(page.locator('[name="email"]')).toHaveAttribute("readonly", "");
-  await expect(page.locator('[name="zip"]')).toHaveValue("89101");
+  const form = page.getByTestId("finish-form");
+  await expect(form.locator('[name="zip"]')).toHaveValue("89101");
+  await expect(form.locator('[name="name"]')).toHaveCount(0);
+  await expect(form.locator('[name="email"]')).toHaveCount(0);
+  await expect(page.getByTestId("finish-screen-2")).toBeHidden();
+  await expect(form).toHaveAttribute("data-ready", "1");
 
+  // Next does not move on until the screen is filled in.
+  await form.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByTestId("finish-missing")).toBeVisible();
+  await form.locator('[name="street"]').fill("100 Test Ave");
+  await form.locator('[name="city"]').fill("Las Vegas");
+  await form.getByRole("radio", { name: "5 miles", exact: true }).check();
+  await form.getByRole("button", { name: "Next" }).click();
+
+  // Screen 2: four photos, the insurance date, a reference and the agreements. No vehicle or license typing.
+  await expect(page.getByTestId("finish-screen")).toHaveText("Screen 2 of 2");
+  await expect(page.getByTestId("finish-screen-1")).toBeHidden();
+  await expect(form.locator('[name="vehicle_make"]')).toHaveCount(0);
+  await expect(form.locator('[name="dl_number"]')).toHaveCount(0);
   const nextYear = `${new Date().getFullYear() + 1}-06-30`;
-  const fields: Record<string, string> = {
-    street: "100 Test Ave", city: "Las Vegas",
-    vehicle_make: "Toyota", vehicle_model: "Camry", vehicle_year: "2019", vehicle_plate: "ABC123",
-    dl_number: "1234567890", dl_expires: nextYear,
-    insurance_carrier: "Test Mutual", insurance_policy: "POL-1", insurance_expires: nextYear,
-    washer_brand: "Maytag", dryer_brand: "Maytag",
-    ref_name: "Pat Reference", ref_phone: "7025550199", ref_relationship: "Former manager",
-  };
-  for (const [n, v] of Object.entries(fields)) await page.locator(`[name="${n}"]`).fill(v);
-  await page.getByRole("radio", { name: "5 miles", exact: true }).check();
-  await page.locator('select[name="washer_type"]').selectOption("front_load");
-  await page.locator('select[name="dryer_type"]').selectOption("electric");
-  await page.locator('input[name="doc_drivers_license"]').setInputFiles(FILES.jpg("license.jpg"));
-  await page.locator('input[name="doc_vehicle_reg"]').setInputFiles(FILES.pdf("registration.pdf"));
-  await page.locator('input[name="doc_insurance_card"]').setInputFiles(FILES.png("insurance.png"));
-  await page.locator('input[name="doc_equipment_photo"]').setInputFiles(FILES.jpg("washer.jpg"));
-  for (const n of ["confirm_age", "confirm_equipment", "consent_verify", "agree_ic", "agree_terms"]) await page.locator(`input[name="${n}"]`).check();
-  await page.getByRole("button", { name: "Submit application" }).click();
+  await form.locator('input[name="doc_drivers_license"]').setInputFiles(FILES.jpg("license.jpg"));
+  await form.locator('input[name="doc_vehicle_reg"]').setInputFiles(FILES.pdf("registration.pdf"));
+  await form.locator('input[name="doc_insurance_card"]').setInputFiles(FILES.png("insurance.png"));
+  await form.locator('input[name="doc_equipment_photo"]').setInputFiles(FILES.jpg("washer.jpg"));
+  await form.locator('[name="insurance_expires"]').fill(nextYear);
+  await form.locator('[name="ref_name"]').fill("Pat Reference");
+  await form.locator('[name="ref_phone"]').fill("7025550199");
+  await form.locator('[name="ref_relationship"]').fill("Former manager");
+  for (const n of ["confirm_equipment", "consent_verify", "agree_ic"]) await form.locator(`input[name="${n}"]`).check();
+  await form.getByRole("button", { name: "Send my application" }).click();
   await expect(page).toHaveURL(/\/apply\/thanks$/);
 
   // The same row is now a normal application waiting for review, with its documents and its source kept.
@@ -93,8 +101,13 @@ test("Two-step application: step 1 saves the person and emails their link, step 
   expect((done?.agreements as Agreements).application_step).toBe("complete");
   expect(done?.travel_miles).toBe(5);
   expect(done?.channel).toBe("fb-ad");
+  expect((done?.home_address as { street?: string; state?: string }).street).toBe("100 Test Ave");
+  expect((done?.home_address as { street?: string; state?: string }).state).toBe("NV");
   const { data: docs } = await service().from("runner_documents").select("id").eq("runner_id", started!.id);
   expect(docs).toHaveLength(4);
+  const { data: more } = await service().from("runners").select("insurance, reference").eq("id", started!.id).single();
+  expect((more?.insurance as { expires_on?: string }).expires_on).toBe(nextYear);
+  expect((more?.reference as { name?: string }).name).toBe("Pat Reference");
   await latestEmail(email, { template: "application-received" });
 
   // The link is used up: it now lands where a finished application lands.
@@ -138,7 +151,7 @@ test("Two-step application: Spanish from a Spanish ad link, and starting twice e
   await form.locator('input[name="confirm_age"]').check();
   await form.locator('input[name="agree_terms"]').check();
   await form.getByRole("button", { name: "Comenzar mi solicitud" }).click();
-  await expect(page.getByTestId("finish-step")).toHaveText("Paso 2 de 2");
+  await expect(page.getByTestId("finish-screen")).toHaveText("Pantalla 1 de 2");
   const mail = await latestEmail(email, { template: "application-finish" });
   expect(mail.subject).toBe("Termine su solicitud de Linen Concierge");
   expect(extractLink(mail.body_text, "/apply/finish?r=")).toContain("lang=es");

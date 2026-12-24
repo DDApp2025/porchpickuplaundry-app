@@ -108,6 +108,45 @@ export function buildStartSchema(t: T) {
 
 export type StartInput = z.infer<ReturnType<typeof buildStartSchema>>;
 
+/**
+ * Step 2 of the two-step application: only what step 1 did not ask and the photos do not already show.
+ * The photos themselves are checked in the action (DOCUMENT_FIELDS).
+ */
+export function buildFinishSchema(t: T) {
+  const text = (required: Key, tooLong: Key, max = 120) =>
+    z
+      .string({ error: t(required) })
+      .trim()
+      .min(1, { error: t(required) })
+      .max(max, { error: t(tooLong) });
+  const mustAccept = (key: Key) => z.literal("on", { error: t(key) });
+  return z.object({
+    street: text("streetRequired", "streetTooLong", 200),
+    city: text("cityRequired", "cityTooLong"),
+    state: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, { error: t("stateInvalid") }),
+    zip: z.string().trim().regex(/^\d{5}(-\d{4})?$/, { error: t("zipInvalid") }),
+    travel_miles: z.coerce
+      .number({ error: t("travelRequired") })
+      .refine((n) => (TRAVEL_MILES_CHOICES as readonly number[]).includes(n), { error: t("travelRequired") }),
+    insurance_expires: z
+      .string({ error: t("insuranceExpiresRequired") })
+      .regex(/^\d{4}-\d{2}-\d{2}$/, { error: t("insuranceExpiresRequired") })
+      .refine((v) => new Date(`${v}T23:59:59`) >= new Date(), { error: t("insuranceExpired") }),
+    ref_name: text("refNameRequired", "refNameTooLong"),
+    ref_phone: z
+      .string()
+      .trim()
+      .refine((v) => v.replace(/\D/g, "").length >= 10, { error: t("refPhoneInvalid") }),
+    ref_relationship: text("refRelationshipRequired", "refRelationshipTooLong"),
+    confirm_equipment: mustAccept("confirmEquipment"),
+    consent_verify: mustAccept("consentVerify"),
+    agree_ic: mustAccept("agreeIc"),
+  });
+}
+
+/** Which screen of step 2 each field is on (src/app/apply/finish/finish-form.tsx), so an error opens the right one. */
+export const FINISH_SCREEN_ONE_FIELDS = ["street", "city", "state", "zip", "travel_miles"] as const;
+
 /** The four required documents. `missing` is the "apply" message shown when one is not attached. */
 export const DOCUMENT_FIELDS = [
   { field: "doc_drivers_license", type: "drivers_license", missing: "attachLicense" },

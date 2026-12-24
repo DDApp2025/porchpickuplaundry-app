@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { useT } from "@/i18n/client";
 import { TRAVEL_MILES_CHOICES } from "@/lib/distance";
+import { MAX_FORM_UPLOAD_BYTES, shrinkInputFile, totalUploadBytes } from "@/lib/shrink-image";
 import { submitApplication } from "./actions";
 import type { ApplyState } from "./schema";
 
@@ -33,7 +34,6 @@ export function Input({
   inputMode,
   defaultValue,
   maxLength,
-  readOnly,
 }: {
   state: ApplyState;
   name: string;
@@ -44,7 +44,6 @@ export function Input({
   inputMode?: "text" | "numeric" | "tel" | "email";
   defaultValue?: string;
   maxLength?: number;
-  readOnly?: boolean;
 }) {
   const invalid = Boolean(state.fieldErrors?.[name]);
   return (
@@ -58,7 +57,6 @@ export function Input({
         autoComplete={autoComplete}
         inputMode={inputMode}
         maxLength={maxLength}
-        readOnly={readOnly}
         defaultValue={val(state, name, defaultValue)}
         aria-invalid={invalid}
         aria-describedby={invalid ? `${name}-error` : undefined}
@@ -86,7 +84,7 @@ function Select({ state, name, label, options }: { state: ApplyState; name: stri
   );
 }
 
-function FileField({ state, name, label, hint }: { state: ApplyState; name: string; label: string; hint: string }) {
+export function FileField({ state, name, label, hint }: { state: ApplyState; name: string; label: string; hint: string }) {
   return (
     <label className="block">
       <span className="field-label">{label}</span>
@@ -96,6 +94,8 @@ function FileField({ state, name, label, hint }: { state: ApplyState; name: stri
         type="file"
         accept="image/jpeg,image/png,application/pdf"
         aria-invalid={Boolean(state.fieldErrors?.[name])}
+        // Large phone photos are made smaller in the browser before sending (src/lib/shrink-image.ts).
+        onChange={(e) => void shrinkInputFile(e.currentTarget)}
       />
       <span className="mt-1 block text-xs text-muted">{hint}</span>
       <Err state={state} name={name} />
@@ -128,35 +128,30 @@ export function Section({ title, children, note }: { title: string; children: Re
   );
 }
 
-/**
- * The full application. On /apply?full=1 it is the whole application on one page. On /apply/finish it is step 2
- * of the two-step application (LAUNCH_PLAN.md section 18): `finish` carries the saved step 1 row's id and access,
- * and `initial` shows what step 1 already saved (the email cannot be changed here).
- */
-export function ApplyForm({
-  runnerPct,
-  initial,
-  finish,
-}: {
-  runnerPct: number;
-  initial?: Record<string, string>;
-  finish?: { rid: string; c: string };
-}) {
-  const [submitted, action] = useActionState(submitApplication, {} as ApplyState);
-  // Before the first submit, show what step 1 saved. After a submit, show exactly what was sent.
-  const state: ApplyState = submitted.values || !initial ? submitted : { ...submitted, values: initial };
+export function ApplyForm({ runnerPct }: { runnerPct: number }) {
+  const [state, action] = useActionState(submitApplication, {} as ApplyState);
   // No distance is chosen for the applicant: the radio stays empty until they pick one (kept after an error).
   const chosenMiles = val(state, "travel_miles");
   const t = useT("apply");
   const fileHint = t("fileHint");
+  const [tooBig, setTooBig] = useState(false);
 
   return (
-    <form action={action} className="space-y-5" noValidate>
-      {finish ? (
-        <>
-          <input type="hidden" name="rid" value={finish.rid} />
-          <input type="hidden" name="c" value={finish.c} />
-        </>
+    <form
+      action={action}
+      className="space-y-5"
+      noValidate
+      onSubmit={(e) => {
+        // The host refuses a form post over 4.5 MB in all: say so here instead of failing after a long wait.
+        const over = totalUploadBytes(e.currentTarget) > MAX_FORM_UPLOAD_BYTES;
+        setTooBig(over);
+        if (over) e.preventDefault();
+      }}
+    >
+      {tooBig ? (
+        <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">
+          {t("filesTooBig")}
+        </div>
       ) : null}
       {state.message ? (
         <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">
@@ -167,7 +162,7 @@ export function ApplyForm({
       <Section title={t("sectionAbout")}>
         <Input state={state} name="name" label={t("fullName")} autoComplete="name" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input state={state} name="email" label={t("email")} type="email" autoComplete="email" inputMode="email" readOnly={Boolean(finish)} />
+          <Input state={state} name="email" label={t("email")} type="email" autoComplete="email" inputMode="email" />
           <Input state={state} name="phone" label={t("mobilePhone")} type="tel" autoComplete="tel" inputMode="tel" placeholder="(702) 555-0100" />
         </div>
         <Input state={state} name="street" label={t("street")} autoComplete="address-line1" />
