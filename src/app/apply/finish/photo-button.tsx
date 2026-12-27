@@ -56,8 +56,8 @@ export function PhotoButton({ state, name, number, label }: { state: ApplyState;
         name={name}
         type="file"
         accept="image/jpeg,image/png,application/pdf"
-        aria-label={label}
-        aria-invalid={invalid}
+        // The visible button below is what people and screen readers use; this box only holds the file.
+        aria-hidden="true"
         onChange={async (e) => {
           // Large phone photos are made smaller in the browser before sending (src/lib/shrink-image.ts).
           await shrinkInputFile(e.currentTarget);
