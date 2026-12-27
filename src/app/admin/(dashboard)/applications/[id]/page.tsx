@@ -62,105 +62,7 @@ export default async function ApplicationDetail({
   const homeZip = homeZipOf(r.home_address);
   const started = isApplicationStarted(r.agreements);
 
-  return (
-    <div className="space-y-5">
-      <Link href="/admin/applications" className="text-sm text-navy hover:underline">
-        Back to applications
-      </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl text-navy">{r.name}</h1>
-        <StatusBadge status={r.status} />
-      </div>
-
-      {started ? (
-        <div className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm text-navy" data-testid="started-notice">
-          <p className="font-medium">Started, not finished (step 1 of 2).</p>
-          <p className="mt-1">
-            This person gave their name, phone, email and home ZIP. They have not added their address, vehicle, license, insurance, washer and dryer or
-            documents yet, so there is nothing to approve. Reminder emails sent: {finishRemindersSent(r.agreements)} of 2. Use the buttons at the bottom of this page
-            to call, text or email them. Their own link to finish:
-          </p>
-          <p className="mt-1 break-all font-mono text-xs">{`${env.appUrl}/apply/finish?r=${r.id}&c=${applicationToken(r.id)}&lang=${r.language === "es" ? "es" : "en"}`}</p>
-        </div>
-      ) : null}
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="card">
-          <h2 className="text-lg text-navy mb-2">Contact and travel distance</h2>
-          <Row label="Email" value={r.email} />
-          <Row label="Phone" value={formatPhone(r.phone)} />
-          <Row label="Home" value={`${s(addr.street)}, ${s(addr.city)}, ${s(addr.state)} ${s(addr.zip)}`} />
-          <Row label="Home area" value={homeZip ? `${areaForZip(homeZip)} (${homeZip})` : "Home ZIP unknown"} />
-          <Row label="Travels up to" value={`${r.travel_miles} miles from home`} />
-          <Row label="Applied" value={formatDateTime(r.created_at)} />
-          <Row label="Source" value={r.channel} />
-          <Row label="Stripe payouts" value={<StripeStatus runner={r} />} />
-        </div>
-        <div className="card">
-          <h2 className="text-lg text-navy mb-2">Vehicle, license, insurance</h2>
-          {!s(vehicle.plate) && !s(dl.number) ? (
-            <p className="text-xs text-muted mb-2">Two-step applications do not type these in: read them from the photos under Documents.</p>
-          ) : null}
-          <Row label="Vehicle" value={`${s(vehicle.year)} ${s(vehicle.make)} ${s(vehicle.model)}`} />
-          <Row label="Plate" value={s(vehicle.plate)} />
-          <Row label="License" value={`${s(dl.number)} (${s(dl.state)})`} />
-          <Row label="License expires" value={formatDate(s(dl.expires_on))} />
-          <Row label="Insurance" value={`${s(ins.carrier)}, policy ${s(ins.policy_number)}`} />
-          <Row label="Insurance expires" value={formatDate(s(ins.expires_on))} />
-        </div>
-        <div className="card">
-          <h2 className="text-lg text-navy mb-2">Equipment and reference</h2>
-          <Row label="Washer" value={`${s(washer.brand)} (${s(washer.type).replace("_", " ")})`} />
-          <Row label="Dryer" value={`${s(dryer.brand)} (${s(dryer.type)})`} />
-          <Row label="Reference" value={`${s(ref.name)}, ${formatPhone(s(ref.phone))}`} />
-          <Row label="Relationship" value={s(ref.relationship)} />
-        </div>
-        <div className="card">
-          <h2 className="text-lg text-navy mb-2">History</h2>
-          {events?.length ? (
-            <ul className="text-sm space-y-2">
-              {events.map((e) => (
-                <li key={e.id}>
-                  <span className="text-muted">{formatDateTime(e.created_at)}</span> {e.event_type.replace(/_/g, " ")}
-                  {e.note ? <span className="block text-muted">{e.note}</span> : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted">No history yet.</p>
-          )}
-        </div>
-      </div>
-
-      <div className="card">
-        <h2 className="text-lg text-navy mb-3">Documents</h2>
-        {!docsWithUrls.length ? <p className="text-sm text-muted">No documents uploaded.</p> : null}
-        <div className="grid gap-4 md:grid-cols-2" data-testid="documents">
-          {docsWithUrls.map((d) => (
-            <figure key={d.id} className="rounded-lg border border-stone overflow-hidden bg-cream">
-              <figcaption className="flex items-center justify-between px-3 py-2 text-sm bg-cream-2">
-                <span className="font-medium">{DOC_LABELS[d.type] ?? d.type}</span>
-                {d.url ? (
-                  <a href={d.url} target="_blank" rel="noreferrer" className="text-navy underline">
-                    Open
-                  </a>
-                ) : null}
-              </figcaption>
-              {!d.url ? (
-                <p className="p-3 text-sm text-red-800">File could not be loaded.</p>
-              ) : d.mime_type === "application/pdf" ? (
-                <iframe src={d.url} title={DOC_LABELS[d.type] ?? d.type} className="w-full h-80 bg-white" />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={d.url} alt={DOC_LABELS[d.type] ?? d.type} className="w-full max-h-80 object-contain bg-white" />
-              )}
-            </figure>
-          ))}
-        </div>
-        <p className="text-xs text-muted mt-3">Document links expire after 10 minutes. Reload the page for fresh links.</p>
-      </div>
-
-      {r.status !== "approved" ? (
+  const decision = r.status !== "approved" ? (
         <div className="space-y-4" data-testid="decision">
           <h2 className="text-2xl text-navy">What do you want to do?</h2>
 
@@ -269,7 +171,108 @@ export default async function ApplicationDetail({
             </ActionForm>
           ) : null}
         </div>
-      )}
+      );
+
+  return (
+    <div className="space-y-5">
+      <Link href="/admin/applications" className="text-sm text-navy hover:underline">
+        Back to applications
+      </Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-3xl text-navy">{r.name}</h1>
+        <StatusBadge status={r.status} />
+      </div>
+
+      {started ? (
+        <div className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm text-navy" data-testid="started-notice">
+          <p className="text-lg font-semibold">Started, not finished. This is not a full application yet.</p>
+          <p className="mt-1">
+            {firstName(r.name)} only gave a name, phone, email and ZIP. No pictures and no address have been sent yet, so the rest of this page is
+            empty on purpose. Call or text them with the buttons below. Reminder emails sent so far: {finishRemindersSent(r.agreements)} of 2. Their own
+            link to finish:
+          </p>
+          <p className="mt-1 break-all font-mono text-xs">{`${env.appUrl}/apply/finish?r=${r.id}&c=${applicationToken(r.id)}&lang=${r.language === "es" ? "es" : "en"}`}</p>
+        </div>
+      ) : null}
+      {started ? decision : null}
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="card">
+          <h2 className="text-lg text-navy mb-2">Contact and travel distance</h2>
+          <Row label="Email" value={r.email} />
+          <Row label="Phone" value={formatPhone(r.phone)} />
+          {started ? null : <Row label="Home" value={`${s(addr.street)}, ${s(addr.city)}, ${s(addr.state)} ${s(addr.zip)}`} />}
+          <Row label="Home area" value={homeZip ? `${areaForZip(homeZip)} (${homeZip})` : "Home ZIP unknown"} />
+          {started ? null : <Row label="Travels up to" value={`${r.travel_miles} miles from home`} />}
+          <Row label={started ? "Started" : "Applied"} value={formatDateTime(r.created_at)} />
+          <Row label="Source" value={r.channel} />
+          {started ? null : <Row label="Stripe payouts" value={<StripeStatus runner={r} />} />}
+        </div>
+        <div className="card" hidden={started}>
+          <h2 className="text-lg text-navy mb-2">Vehicle, license, insurance</h2>
+          {!s(vehicle.plate) && !s(dl.number) ? (
+            <p className="text-xs text-muted mb-2">Two-step applications do not type these in: read them from the photos under Documents.</p>
+          ) : null}
+          <Row label="Vehicle" value={`${s(vehicle.year)} ${s(vehicle.make)} ${s(vehicle.model)}`} />
+          <Row label="Plate" value={s(vehicle.plate)} />
+          <Row label="License" value={`${s(dl.number)} (${s(dl.state)})`} />
+          <Row label="License expires" value={formatDate(s(dl.expires_on))} />
+          <Row label="Insurance" value={`${s(ins.carrier)}, policy ${s(ins.policy_number)}`} />
+          <Row label="Insurance expires" value={formatDate(s(ins.expires_on))} />
+        </div>
+        <div className="card" hidden={started}>
+          <h2 className="text-lg text-navy mb-2">Equipment and reference</h2>
+          <Row label="Washer" value={`${s(washer.brand)} (${s(washer.type).replace("_", " ")})`} />
+          <Row label="Dryer" value={`${s(dryer.brand)} (${s(dryer.type)})`} />
+          <Row label="Reference" value={`${s(ref.name)}, ${formatPhone(s(ref.phone))}`} />
+          <Row label="Relationship" value={s(ref.relationship)} />
+        </div>
+        <div className="card">
+          <h2 className="text-lg text-navy mb-2">History</h2>
+          {events?.length ? (
+            <ul className="text-sm space-y-2">
+              {events.map((e) => (
+                <li key={e.id}>
+                  <span className="text-muted">{formatDateTime(e.created_at)}</span> {e.event_type.replace(/_/g, " ")}
+                  {e.note ? <span className="block text-muted">{e.note}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">No history yet.</p>
+          )}
+        </div>
+      </div>
+
+      <div className="card" hidden={started}>
+        <h2 className="text-lg text-navy mb-3">Documents</h2>
+        {!docsWithUrls.length ? <p className="text-sm text-muted">No documents uploaded.</p> : null}
+        <div className="grid gap-4 md:grid-cols-2" data-testid="documents">
+          {docsWithUrls.map((d) => (
+            <figure key={d.id} className="rounded-lg border border-stone overflow-hidden bg-cream">
+              <figcaption className="flex items-center justify-between px-3 py-2 text-sm bg-cream-2">
+                <span className="font-medium">{DOC_LABELS[d.type] ?? d.type}</span>
+                {d.url ? (
+                  <a href={d.url} target="_blank" rel="noreferrer" className="text-navy underline">
+                    Open
+                  </a>
+                ) : null}
+              </figcaption>
+              {!d.url ? (
+                <p className="p-3 text-sm text-red-800">File could not be loaded.</p>
+              ) : d.mime_type === "application/pdf" ? (
+                <iframe src={d.url} title={DOC_LABELS[d.type] ?? d.type} className="w-full h-80 bg-white" />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={d.url} alt={DOC_LABELS[d.type] ?? d.type} className="w-full max-h-80 object-contain bg-white" />
+              )}
+            </figure>
+          ))}
+        </div>
+        <p className="text-xs text-muted mt-3">Document links expire after 10 minutes. Reload the page for fresh links.</p>
+      </div>
+
+      {started ? null : decision}
     </div>
   );
 }

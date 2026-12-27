@@ -13,8 +13,8 @@ export type AdminApplicationStartedProps = {
 /** Step 1 of a Linen Concierge application was saved (LAUNCH_PLAN.md section 18). Step 2 is not done yet. */
 export default function AdminApplicationStarted({ applicantName, email, phone, homeZip, source, language, adminApplicationUrl }: AdminApplicationStartedProps) {
   return (
-    <EmailLayout preview={`New Linen Concierge sign-up (step 1): ${applicantName}`} heading="New Linen Concierge sign-up (step 1)" badge="ADMIN">
-      <P>Someone started a Linen Concierge application. They gave their contact details and still have to add their documents (step 2).</P>
+    <EmailLayout preview={`Started, not finished: ${applicantName}`} heading="Started, not finished (call or text them)" badge="ADMIN">
+      <P>This is not a finished application. This person only gave a name, phone, email and ZIP. They have not sent their 4 pictures yet. A quick call or text from you is the best way to get them to finish.</P>
       <Details
         rows={[
           ["Name", applicantName],

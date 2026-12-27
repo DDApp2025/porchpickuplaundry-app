@@ -76,7 +76,7 @@ export async function alertAdminsNewApplication(a: { runnerId: string; name: str
 /** Step 1 of a two-step Linen Concierge application was saved (LAUNCH_PLAN.md section 18). Never throws. */
 export async function alertAdminsApplicationStarted(a: { runnerId: string; name: string; email: string; phone: string; homeZip: string | null; source: string; language: string }) {
   await emailAdmins({
-    subject: `New Linen Concierge sign-up (step 1): ${a.name}`,
+    subject: `Started, not finished: ${a.name} (call or text them)`,
     template: "admin-application-started",
     relatedRunnerId: a.runnerId,
     react: createElement(AdminApplicationStarted, {

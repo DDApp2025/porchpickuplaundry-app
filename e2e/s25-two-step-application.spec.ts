@@ -56,7 +56,7 @@ test("Two-step application: step 1 saves the person and emails their link, step 
       const { data } = await service().from("email_log").select("subject").eq("template", "admin-application-started").eq("related_runner_id", started!.id);
       return data?.[0]?.subject ?? "";
     })
-    .toBe("New Linen Concierge sign-up (step 1): Tessa Twostep");
+    .toBe("Started, not finished: Tessa Twostep (call or text them)");
 
   // Step 2 opens from the emailed link: two short screens. Screen 1 is the home and the travel distance,
   // with the ZIP from step 1 already there. Nothing asks again for the name, phone or email.
