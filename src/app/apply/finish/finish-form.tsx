@@ -7,7 +7,8 @@ import { useT } from "@/i18n/client";
 import { TRAVEL_MILES_CHOICES } from "@/lib/distance";
 import { MAX_FORM_UPLOAD_BYTES, totalUploadBytes } from "@/lib/shrink-image";
 import { finishApplication } from "../actions";
-import { Check, Err, FileField, Input, val } from "../apply-form";
+import { Check, Err, Input, val } from "../apply-form";
+import { PhotoButton } from "./photo-button";
 import { FINISH_SCREEN_ONE_FIELDS, type ApplyState } from "../schema";
 
 /**
@@ -130,14 +131,14 @@ export function FinishForm({ rid, c, zip }: { rid: string; c: string; zip: strin
             <h2 className="text-xl text-navy">{t("finishScreen2Title")}</h2>
             <p className="text-sm text-muted mt-1">{t("photoHint")}</p>
           </div>
-          <FileField state={state} name="doc_drivers_license" label={t("licensePhoto")} hint={t("fileHint")} />
-          <FileField state={state} name="doc_vehicle_reg" label={t("vehicleReg")} hint={t("fileHint")} />
-          <FileField state={state} name="doc_insurance_card" label={t("insuranceCard")} hint={t("fileHint")} />
+          <PhotoButton state={state} name="doc_drivers_license" number={1} label={t("photoLicense")} />
+          <PhotoButton state={state} name="doc_vehicle_reg" number={2} label={t("photoRegistration")} />
+          <PhotoButton state={state} name="doc_insurance_card" number={3} label={t("photoInsurance")} />
+          <PhotoButton state={state} name="doc_equipment_photo" number={4} label={t("photoEquipment")} />
           <div>
             <Input state={state} name="insurance_expires" label={t("insuranceExpiresLabel")} type="date" />
             <span className="mt-1 block text-xs text-muted">{t("insuranceExpiresNote")}</span>
           </div>
-          <FileField state={state} name="doc_equipment_photo" label={t("equipmentPhoto")} hint={t("fileHint")} />
         </fieldset>
 
         <fieldset className="card space-y-4">

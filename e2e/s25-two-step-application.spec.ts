@@ -82,7 +82,14 @@ test("Two-step application: step 1 saves the person and emails their link, step 
   await expect(form.locator('[name="vehicle_make"]')).toHaveCount(0);
   await expect(form.locator('[name="dl_number"]')).toHaveCount(0);
   const nextYear = `${new Date().getFullYear() + 1}-06-30`;
+  // Four big buttons in plain words; each one turns "done" once its picture is in.
+  for (const name of ["Take a picture of your driver's license", "Take a picture of your car registration", "Take a picture of your car insurance card", "Take a picture of your washer and dryer"]) {
+    await expect(form.getByRole("button", { name })).toBeVisible();
+  }
+  await expect(page.getByTestId("photo-doc_drivers_license")).not.toHaveAttribute("data-done", "1");
   await form.locator('input[name="doc_drivers_license"]').setInputFiles(FILES.jpg("license.jpg"));
+  await expect(page.getByTestId("photo-doc_drivers_license")).toHaveAttribute("data-done", "1");
+  await expect(page.getByTestId("photo-doc_drivers_license")).toContainText("Got it. Tap to take it again.");
   await form.locator('input[name="doc_vehicle_reg"]').setInputFiles(FILES.pdf("registration.pdf"));
   await form.locator('input[name="doc_insurance_card"]').setInputFiles(FILES.png("insurance.png"));
   await form.locator('input[name="doc_equipment_photo"]').setInputFiles(FILES.jpg("washer.jpg"));
@@ -230,7 +237,34 @@ test("Two-step application: admin sees who started, cannot approve them, and rem
   await expect(page.getByRole("link", { name: new RegExp(email) })).toHaveCount(0);
   await page.goto(`/admin/applications/${seeded.id}`);
   await expect(page.getByTestId("started-notice")).toContainText("Started, not finished");
-  await page.getByRole("button", { name: "Approve and email sign-in link" }).click();
-  await expect(page.getByText("They cannot be approved until they finish the application")).toBeVisible();
+  // A step 1 person has nothing to approve: the page offers Call, Text and "Email their link again" instead.
+  await expect(page.getByRole("button", { name: "Approve and email sign-in link" })).toHaveCount(0);
+  const contact = page.getByTestId("contact-box");
+  await expect(contact.getByRole("link", { name: "Call" })).toHaveAttribute("href", /^tel:/);
+  await expect(contact.getByRole("link", { name: "Text" })).toHaveAttribute("href", /^sms:/);
+  const finishMails = async () => {
+    const { data } = await service().from("email_log").select("id").eq("template", "application-finish").eq("related_runner_id", seeded.id);
+    return data?.length ?? 0;
+  };
+  const mailsBefore = await finishMails();
+  await contact.getByRole("button", { name: "Email their link again" }).click();
+  await expect.poll(finishMails).toBe(mailsBefore + 1);
   expect((await rowFor(email))?.status).toBe("needs_info");
+
+  // Turning a person down is tucked away, needs the "Yes, I am sure" box, and can be undone.
+  await page.goto(`/admin/applications/${seeded.id}`);
+  const reject = page.getByTestId("reject-box");
+  await expect(reject.getByRole("button", { name: "Turn down and email them" })).toBeHidden();
+  await reject.locator("summary").click();
+  await reject.getByRole("button", { name: "Turn down and email them" }).click();
+  expect((await rowFor(email))?.status).toBe("needs_info");
+  await reject.locator('input[name="sure"]').check();
+  await reject.getByRole("button", { name: "Turn down and email them" }).click();
+  await expect.poll(async () => (await rowFor(email))?.status).toBe("rejected");
+
+  await page.goto(`/admin/applications/${seeded.id}`);
+  await expect(page.getByTestId("reject-box")).toHaveCount(0);
+  await page.getByTestId("undo-box").getByRole("button", { name: "Undo. Open it again" }).click();
+  await expect.poll(async () => (await rowFor(email))?.status).toBe("needs_info");
+  await expect.poll(finishMails).toBe(mailsBefore + 2);
 });

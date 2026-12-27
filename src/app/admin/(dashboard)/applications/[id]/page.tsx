@@ -4,7 +4,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { StripeStatus } from "@/components/stripe-status";
 import { SubmitButton } from "@/components/submit-button";
 import { formatDate, formatDateTime, formatPhone } from "@/lib/format";
-import { signedDocumentUrl } from "@/lib/runners";
+import { firstName, signedDocumentUrl } from "@/lib/runners";
 import { homeZipOf } from "@/lib/distance";
 import { areaForZip } from "@/lib/service-areas";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -60,7 +60,7 @@ export default async function ApplicationDetail({
   const dryer = j(r.dryer);
   const ref = j(r.reference);
   const homeZip = homeZipOf(r.home_address);
-  const decided = r.status === "approved" || r.status === "rejected";
+  const started = isApplicationStarted(r.agreements);
 
   return (
     <div className="space-y-5">
@@ -72,13 +72,13 @@ export default async function ApplicationDetail({
         <StatusBadge status={r.status} />
       </div>
 
-      {isApplicationStarted(r.agreements) ? (
+      {started ? (
         <div className="rounded-lg border border-gold bg-gold-light px-4 py-3 text-sm text-navy" data-testid="started-notice">
           <p className="font-medium">Started, not finished (step 1 of 2).</p>
           <p className="mt-1">
             This person gave their name, phone, email and home ZIP. They have not added their address, vehicle, license, insurance, washer and dryer or
-            documents yet, so there is nothing to approve. Reminder emails sent: {finishRemindersSent(r.agreements)} of 2. You can call or text them, or
-            send them their own link to finish:
+            documents yet, so there is nothing to approve. Reminder emails sent: {finishRemindersSent(r.agreements)} of 2. Use the buttons at the bottom of this page
+            to call, text or email them. Their own link to finish:
           </p>
           <p className="mt-1 break-all font-mono text-xs">{`${env.appUrl}/apply/finish?r=${r.id}&c=${applicationToken(r.id)}&lang=${r.language === "es" ? "es" : "en"}`}</p>
         </div>
@@ -160,36 +160,96 @@ export default async function ApplicationDetail({
         <p className="text-xs text-muted mt-3">Document links expire after 10 minutes. Reload the page for fresh links.</p>
       </div>
 
-      {!decided || r.status !== "approved" ? (
-        <div className="card space-y-5">
-          <h2 className="text-lg text-navy">Decision</h2>
-          <ActionForm action="application-approve">
-            <input type="hidden" name="runner_id" value={r.id} />
-            <SubmitButton className="btn btn-gold" pendingLabel="Approving...">
-              Approve and email sign-in link
-            </SubmitButton>
-          </ActionForm>
-          <ActionForm action="application-request-info" className="space-y-2">
-            <input type="hidden" name="runner_id" value={r.id} />
-            <label className="block">
-              <span className="field-label">Request more information</span>
-              <textarea name="note" rows={2} className="field" placeholder="For example: your insurance card photo is blurry, please send a clearer one." />
-            </label>
-            <SubmitButton className="btn btn-outline" pendingLabel="Sending...">
-              Send request
-            </SubmitButton>
-          </ActionForm>
+      {r.status !== "approved" ? (
+        <div className="space-y-4" data-testid="decision">
+          <h2 className="text-2xl text-navy">What do you want to do?</h2>
+
+          {r.status === "rejected" ? (
+            <div className="rounded-2xl border-2 border-navy bg-white p-5 space-y-3" data-testid="undo-box">
+              <p className="text-lg font-semibold text-navy">This person was turned down.</p>
+              <p className="text-sm text-muted">
+                Was that a mistake? Press the button to open the application again.
+                {started ? " They will be emailed their link to finish." : " Nobody is emailed."}
+              </p>
+              <ActionForm action="application-reopen">
+                <input type="hidden" name="runner_id" value={r.id} />
+                <SubmitButton className="btn btn-outline btn-lg w-full sm:w-auto" pendingLabel="Opening...">
+                  Undo. Open it again
+                </SubmitButton>
+              </ActionForm>
+            </div>
+          ) : null}
+
+          {started ? (
+            <div className="rounded-2xl border-2 border-green-700 bg-green-50 p-5 space-y-3" data-testid="contact-box">
+              <p className="text-lg font-semibold text-navy">Help {firstName(r.name)} finish</p>
+              <p className="text-sm">They still need to send 4 pictures. There is nothing to approve yet.</p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <a href={`tel:${r.phone}`} className="btn btn-gold btn-lg w-full">
+                  Call
+                </a>
+                <a href={`sms:${r.phone}`} className="btn btn-gold btn-lg w-full">
+                  Text
+                </a>
+                {r.status === "needs_info" ? (
+                  <ActionForm action="application-send-link">
+                    <input type="hidden" name="runner_id" value={r.id} />
+                    <SubmitButton className="btn btn-gold btn-lg w-full" pendingLabel="Sending...">
+                      Email their link again
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null}
+              </div>
+              <p className="text-sm text-muted">Phone: {formatPhone(r.phone)}</p>
+            </div>
+          ) : (
+            <>
+              <div className="rounded-2xl border-2 border-green-700 bg-green-50 p-5 space-y-3" data-testid="approve-box">
+                <p className="text-lg font-semibold text-navy">Yes. Approve this person</p>
+                <p className="text-sm">They get an email with a link to sign in and start.</p>
+                <ActionForm action="application-approve">
+                  <input type="hidden" name="runner_id" value={r.id} />
+                  <SubmitButton className="btn btn-gold btn-lg w-full sm:w-auto" pendingLabel="Approving...">
+                    Approve and email sign-in link
+                  </SubmitButton>
+                </ActionForm>
+              </div>
+
+              <div className="rounded-2xl border-2 border-gold bg-gold-light p-5" data-testid="ask-box">
+                <ActionForm action="application-request-info" className="space-y-3">
+                  <input type="hidden" name="runner_id" value={r.id} />
+                  <label className="block">
+                    <span className="block text-lg font-semibold text-navy">Not yet. Ask them for something</span>
+                    <span className="block text-sm mb-2">Type what you need. They get it by email. This does not turn them down.</span>
+                    <textarea name="note" rows={2} className="field" placeholder="For example: your insurance card photo is blurry, please send a clearer one." />
+                  </label>
+                  <SubmitButton className="btn btn-outline btn-lg w-full sm:w-auto" pendingLabel="Sending...">
+                    Send my question
+                  </SubmitButton>
+                </ActionForm>
+              </div>
+            </>
+          )}
+
           {r.status !== "rejected" ? (
-            <ActionForm action="application-reject" className="space-y-2">
-              <input type="hidden" name="runner_id" value={r.id} />
-              <label className="block">
-                <span className="field-label">Reject (reason is included in the email, optional)</span>
-                <textarea name="reason" rows={2} className="field" />
-              </label>
-              <SubmitButton className="btn btn-danger" pendingLabel="Rejecting...">
-                Reject application
-              </SubmitButton>
-            </ActionForm>
+            <details className="rounded-2xl border border-stone bg-white p-4" data-testid="reject-box">
+              <summary className="cursor-pointer text-sm text-muted">No. Turn this person down (tap to open)</summary>
+              <ActionForm action="application-reject" className="space-y-3 mt-4">
+                <input type="hidden" name="runner_id" value={r.id} />
+                <p className="text-sm text-red-900 font-medium">This emails the person to say they were not accepted.</p>
+                <label className="block">
+                  <span className="field-label">Why (optional, they will see this)</span>
+                  <textarea name="reason" rows={2} className="field" />
+                </label>
+                <label className="flex items-center gap-3 text-sm font-medium">
+                  <input type="checkbox" name="sure" required className="h-5 w-5" />
+                  <span>Yes, I am sure</span>
+                </label>
+                <SubmitButton className="btn btn-danger" pendingLabel="Sending...">
+                  Turn down and email them
+                </SubmitButton>
+              </ActionForm>
+            </details>
           ) : null}
         </div>
       ) : (

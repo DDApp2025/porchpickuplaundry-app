@@ -1,6 +1,6 @@
 import "server-only";
 import type { ActionResult } from "@/lib/action-result";
-import { approveAction, rejectAction, requestInfoAction } from "@/app/admin/(dashboard)/applications/[id]/actions";
+import { approveAction, rejectAction, reopenAction, requestInfoAction, sendLinkAction } from "@/app/admin/(dashboard)/applications/[id]/actions";
 import { markInvoicePaidAction, sendReminderAction, waiveInvoiceAction } from "@/app/admin/(dashboard)/invoices/actions";
 import {
   addNoteAction,
@@ -24,6 +24,8 @@ export const ADMIN_ACTIONS = {
   "application-approve": approveAction,
   "application-request-info": requestInfoAction,
   "application-reject": rejectAction,
+  "application-send-link": sendLinkAction,
+  "application-reopen": reopenAction,
   "order-status": overrideStatusAction,
   "order-cancel": cancelOrderAction,
   "order-assign": assignRunnerAction,
