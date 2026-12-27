@@ -51,12 +51,9 @@ test("Two-step application: step 1 saves the person and emails their link, step 
   expect(mail.subject).toBe("Finish your Linen Concierge application");
   const link = new URL(extractLink(mail.body_text, "/apply/finish?r="));
   expect(link.searchParams.get("r")).toBe(started!.id);
-  await expect
-    .poll(async () => {
-      const { data } = await service().from("email_log").select("subject").eq("template", "admin-application-started").eq("related_runner_id", started!.id);
-      return data?.[0]?.subject ?? "";
-    })
-    .toBe("Started, not finished: Tessa Twostep (call or text them)");
+  // Admins are not emailed about step 1: they hear about an application only when it is complete.
+  const { data: startedAlerts } = await service().from("email_log").select("id").eq("template", "admin-application-started").eq("related_runner_id", started!.id);
+  expect(startedAlerts ?? []).toHaveLength(0);
 
   // Step 2 opens from the emailed link: two short screens. Screen 1 is the home and the travel distance,
   // with the ZIP from step 1 already there. Nothing asks again for the name, phone or email.

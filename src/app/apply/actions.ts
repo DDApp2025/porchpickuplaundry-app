@@ -13,7 +13,6 @@ import { normalizeZip } from "@/lib/service-areas";
 import { checkUpload } from "@/lib/uploads";
 import ApplicationReceived from "@/emails/application-received";
 import ApplicationFinish from "@/emails/application-finish";
-import { alertAdminsApplicationStarted } from "@/lib/admin-alerts";
 import { applicationTokenValid, finishApplicationPath, finishApplicationUrl } from "@/lib/application-access";
 import { APPLICATION_STEP_KEY, FINISH_REMINDERS_KEY, isApplicationStarted } from "@/lib/application-steps";
 import { getLocale } from "@/i18n/server";
@@ -258,15 +257,8 @@ export async function startApplication(_prev: ApplyState, formData: FormData): P
   await saveRunnerLanguage(runner.id, locale);
   await logRunnerEvent({ runnerId: runner.id, eventType: "application_started", to: "needs_info", note: "Step 1 of 2 saved" });
   await sendFinishLink(runner.id, input.name, input.email);
-  await alertAdminsApplicationStarted({
-    runnerId: runner.id,
-    name: input.name,
-    email: input.email,
-    phone: input.phone,
-    homeZip: normalizeZip(input.zip),
-    source: runner.channel,
-    language: locale,
-  });
+  // No admin email for step 1: admins are emailed only when the whole application, with all four pictures, is sent.
+  // Unfinished sign-ups stay under "Started, not finished" on the admin Applications page and get the reminder emails.
 
   redirect(finishApplicationPath(runner.id));
 }
